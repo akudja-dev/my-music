@@ -8,6 +8,12 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from .db import Database
+from .downloads.manager import DownloadManager
+from .downloads.preview import PreviewService
+from .downloads.probe import Prober
+from .downloads.store import JobStore
+from .downloads.ytdl import YtdlFactory
+from .downloads.ytmusic import YTMusicSource
 from .events import EventBus
 from .keycheck import JsonGetter, requests_get_json
 from .keystore import SECRET_NAMES, KeyringSecretStore, SecretStore
@@ -45,6 +51,12 @@ class AppContext:
     bus: EventBus
     tools: ToolsService
     runtime: RuntimePackages
+    jobs: Optional[JobStore] = None
+    ytmusic: Optional[YTMusicSource] = None
+    ytdl: Optional[YtdlFactory] = None
+    prober: Optional[Prober] = None
+    downloads: Optional[DownloadManager] = None
+    preview: Optional[PreviewService] = None
     services: list[Any] = field(default_factory=list)
     http_json: JsonGetter = requests_get_json
     exit_handler: Optional[Callable[[int], None]] = None
@@ -75,6 +87,12 @@ def build_context(
     which: Which = shutil.which,
     version_of: VersionOf = run_text,
     runtime: Optional[RuntimePackages] = None,
+    ydl_class: Optional[type] = None,
+    ytmusic_factory: Optional[Callable[[], Any]] = None,
+    http_session: Any = None,
+    retry_delays: tuple[float, ...] = (5.0, 15.0),
+    download_poll: float = 0.5,
+    cover_get: Optional[Callable[..., Any]] = None,
 ) -> AppContext:
     paths.ensure()
     db = Database(paths.db)
@@ -87,7 +105,15 @@ def build_context(
     secret_store = secrets if secrets is not None else KeyringSecretStore()
     for name in SECRET_NAMES:
         MASKER.add(secret_store.get(name))
-    return AppContext(
+    tools = ToolsService(paths, settings, bus, which=which, version_of=version_of)
+    jobs = JobStore(db)
+    ytmusic = YTMusicSource(ytmusic_factory)
+    ytdl = YtdlFactory(settings, tools, ydl_class)
+    prober = Prober(ytdl, ytmusic, jobs.archive_has)
+    downloads = DownloadManager(jobs, bus, settings, ytdl, prober, paths,
+                                retry_delays=retry_delays, poll_interval=download_poll, cover_get=cover_get)
+    preview = PreviewService(prober, ytdl, paths.preview_cache, tools.ffmpeg_location, session=http_session)
+    context = AppContext(
         paths=paths,
         token=token,
         origins=origins,
@@ -96,6 +122,14 @@ def build_context(
         secrets=secret_store,
         presets=PresetStore(db),
         bus=bus,
-        tools=ToolsService(paths, settings, bus, which=which, version_of=version_of),
+        tools=tools,
         runtime=runtime or RuntimePackages(paths.packages),
+        jobs=jobs,
+        ytmusic=ytmusic,
+        ytdl=ytdl,
+        prober=prober,
+        downloads=downloads,
+        preview=preview,
     )
+    context.services.append(downloads)
+    return context

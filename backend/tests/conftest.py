@@ -51,6 +51,8 @@ def silence_files(tmp_path_factory) -> dict[str, Path]:
 
 @pytest.fixture()
 def ctx(paths):
+    from fakes import FakeYTMusicClient
+
     from mymusic.context import build_context
     from mymusic.keystore import MemorySecretStore
     from mymusic.settings import Settings
@@ -62,6 +64,9 @@ def ctx(paths):
         settings_defaults=Settings,
         which=lambda name: None,
         version_of=lambda cmd: None,
+        ytmusic_factory=lambda: FakeYTMusicClient(),
+        retry_delays=(0.01, 0.01),
+        download_poll=0.02,
     )
     context.http_json = lambda url, params: None
     context.exit_codes = []

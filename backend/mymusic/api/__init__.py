@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from . import settings_api, system, tools_api
+from . import downloads_api, files_api, settings_api, system, tools_api
 
 
 def register(app: FastAPI) -> None:
-    for module in (system, settings_api, tools_api):
+    for module in (system, settings_api, tools_api, downloads_api, files_api):
         app.include_router(module.router, prefix="/api")
