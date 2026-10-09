@@ -54,6 +54,7 @@ def ctx(paths):
     from fakes import FakeYTMusicClient
 
     from mymusic.context import build_context
+    from mymusic.downloads.sponsorblock import SponsorBlockGate
     from mymusic.keystore import MemorySecretStore
     from mymusic.settings import Settings
 
@@ -67,6 +68,7 @@ def ctx(paths):
         ytmusic_factory=lambda: FakeYTMusicClient(),
         retry_delays=(0.01, 0.01),
         download_poll=0.02,
+        sponsorblock_gate=SponsorBlockGate(get=lambda url, **kwargs: object()),
     )
     context.http_json = lambda url, params: None
     context.exit_codes = []

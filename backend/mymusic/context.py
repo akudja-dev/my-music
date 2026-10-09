@@ -11,6 +11,7 @@ from .db import Database
 from .downloads.manager import DownloadManager
 from .downloads.preview import PreviewService
 from .downloads.probe import Prober
+from .downloads.sponsorblock import SponsorBlockGate
 from .downloads.store import JobStore
 from .downloads.ytdl import YtdlFactory
 from .downloads.ytmusic import YTMusicSource
@@ -93,6 +94,7 @@ def build_context(
     retry_delays: tuple[float, ...] = (5.0, 15.0),
     download_poll: float = 0.5,
     cover_get: Optional[Callable[..., Any]] = None,
+    sponsorblock_gate: Optional[SponsorBlockGate] = None,
 ) -> AppContext:
     paths.ensure()
     db = Database(paths.db)
@@ -111,7 +113,8 @@ def build_context(
     ytdl = YtdlFactory(settings, tools, ydl_class)
     prober = Prober(ytdl, ytmusic, jobs.archive_has)
     downloads = DownloadManager(jobs, bus, settings, ytdl, prober, paths,
-                                retry_delays=retry_delays, poll_interval=download_poll, cover_get=cover_get)
+                                retry_delays=retry_delays, poll_interval=download_poll, cover_get=cover_get,
+                                sponsorblock=sponsorblock_gate)
     preview = PreviewService(prober, ytdl, paths.preview_cache, tools.ffmpeg_location, session=http_session)
     context = AppContext(
         paths=paths,

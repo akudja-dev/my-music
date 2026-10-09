@@ -34,6 +34,8 @@ _RULES: list[tuple[str, UserError]] = [
      UserError("no_js_runtime", "Для YouTube нужен JS-рантайм: Deno, Node или Bun", "open_tools")),
     (r"(?:ffmpeg|ffprobe)(?: and ffmpeg)?(?: is)? not (?:found|installed)",
      UserError("no_ffmpeg", "Не найден ffmpeg", "open_tools")),
+    (r"sponsorblock",
+     UserError("sponsorblock", "SponsorBlock недоступен: вставки не вырезаны", "retry")),
     (r"http error 403|signature|nsig|requested format is not available|precondition check failed|"
      r"po.?token|unable to extract",
      UserError("ytdlp_outdated", "YouTube изменил защиту: обновите yt-dlp", "update_ytdlp")),

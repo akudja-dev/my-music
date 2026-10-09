@@ -53,7 +53,8 @@ def env(tmp_path, paths):
     prober = FakeProber()
     done_jobs = []
     manager = DownloadManager(store, bus, settings, factory, prober, paths,
-                              on_job_done=done_jobs.append, retry_delays=(0.01, 0.01), poll_interval=0.02)
+                              on_job_done=done_jobs.append, retry_delays=(0.01, 0.01), poll_interval=0.02,
+                              sponsorblock=Gate(ok=True))
     environment = {"db": db, "settings": settings, "store": store, "factory": factory, "prober": prober,
                    "manager": manager, "library": library, "inbox": library / "_inbox",
                    "events": events, "done_jobs": done_jobs}
@@ -282,3 +283,53 @@ def test_history(env, silence_files):
     assert (history[0].title, history[0].artist, history[0].exists) == ("Song", "Band", True)
     assert env["store"].history(query="nothing-like-this") == []
     assert env["store"].item_by_file(history[0].path).id == history[0].item_id
+
+
+class Gate:
+    def __init__(self, ok):
+        self.ok = ok
+        self.marked = False
+
+    def available(self):
+        return self.ok and not self.marked
+
+    def mark_down(self):
+        self.marked = True
+
+
+def postprocessor_keys(params):
+    return [pp["key"] for pp in params.get("postprocessors", [])]
+
+
+def test_unavailable_sponsorblock_is_skipped(env, silence_files):
+    env["manager"].sponsorblock = Gate(ok=False)
+    probe = single_probe(env)
+    respond(env, {probe.entries[0].url: fake_download(silence_files["mp3"], "vid1")})
+    job = start_job(env, probe)
+    assert wait_until(lambda: state_of(env, job.id) == "done")
+    created = env["factory"].ydl_class.created
+    assert "SponsorBlock" not in postprocessor_keys(created[-1])
+
+
+def test_sponsorblock_failure_retries_without_it(env, silence_files):
+    from yt_dlp.utils import DownloadError
+
+    gate = Gate(ok=True)
+    env["manager"].sponsorblock = gate
+    probe = single_probe(env)
+    download = fake_download(silence_files["mp3"], "vid1")
+    seen = []
+
+    def behaviour(ydl, url, is_download):
+        keys = postprocessor_keys(ydl.params)
+        seen.append(keys)
+        if "SponsorBlock" in keys:
+            raise DownloadError("ERROR: Preprocessing: Unable to communicate with SponsorBlock API: timed out")
+        return download(ydl, url, is_download)
+
+    respond(env, {probe.entries[0].url: behaviour})
+    job = start_job(env, probe)
+    assert wait_until(lambda: state_of(env, job.id) == "done")
+    assert "SponsorBlock" in seen[0] and "SponsorBlock" not in seen[-1]
+    assert len(seen) == 2
+    assert gate.marked is True

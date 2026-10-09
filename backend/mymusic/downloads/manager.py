@@ -19,6 +19,7 @@ from ..paths import AppPaths
 from ..settings import SettingsStore
 from .errors import UserError, classify_error
 from .models import CreateJobRequest, Job, JobItem, TagGuess
+from .sponsorblock import SponsorBlockGate
 from .store import JobStore
 from .tagging import fetch_cover, finalize_file, find_thumbnail, square_cover
 from .ytdl import download_params, file_stem
@@ -108,6 +109,7 @@ class DownloadManager:
         retry_delays: tuple[float, ...] = (5.0, 15.0),
         poll_interval: float = 0.5,
         cover_get: Optional[Callable[..., Any]] = None,
+        sponsorblock: Optional[SponsorBlockGate] = None,
     ) -> None:
         self.store = store
         self.bus = bus
@@ -119,6 +121,7 @@ class DownloadManager:
         self.retry_delays = retry_delays
         self.poll_interval = poll_interval
         self.cover_get = cover_get
+        self.sponsorblock = sponsorblock or SponsorBlockGate()
         self._lock = threading.RLock()
         self._controls: dict[str, _Control] = {}
         self._wake = threading.Event()
@@ -351,11 +354,17 @@ class DownloadManager:
         home.mkdir(parents=True, exist_ok=True)
         temp.mkdir(parents=True, exist_ok=True)
 
+        is_youtube = (item.extractor or "").lower().startswith("youtube")
+        wants_sponsorblock = settings.download.sponsorblock and job.options.sponsorblock and is_youtube
+        if wants_sponsorblock and not self.sponsorblock.available():
+            # Сервис не отвечает: качаем без вырезания вставок, а не падаем.
+            wants_sponsorblock = False
+            self._update(item, stage="SponsorBlock недоступен, вставки не вырезаются")
         params = download_params(
             job.options, home=home, temp=temp,
             stem=file_stem(item.tags, item.video_id, item.title or "track"),
-            is_youtube=(item.extractor or "").lower().startswith("youtube"),
-            sponsorblock=settings.download.sponsorblock,
+            is_youtube=is_youtube,
+            sponsorblock=wants_sponsorblock,
         )
         params["progress_hooks"] = [self._progress_hook(item, control)]
         params["postprocessor_hooks"] = [self._postprocessor_hook(item)]
@@ -401,6 +410,11 @@ class DownloadManager:
                 raise
             except Exception as exc:  # noqa: BLE001
                 error = classify_error(str(exc))
+                if error.code == "sponsorblock" and _drop_sponsorblock(params):
+                    # Повтор сразу и без SponsorBlock: попыткой это не считается.
+                    self.sponsorblock.mark_down()
+                    self._update(item, stage="SponsorBlock недоступен, вставки не вырезаются")
+                    continue
                 if error.code == "network" and attempt < len(self.retry_delays):
                     delay = self.retry_delays[attempt]
                     attempt += 1
@@ -546,6 +560,14 @@ class DownloadManager:
             except Exception:  # noqa: BLE001
                 log.exception("обработчик завершения задания упал")
         return job
+
+
+def _drop_sponsorblock(params: dict[str, Any]) -> bool:
+    """Убирает SponsorBlock из постпроцессоров. True, если было что убирать."""
+    before = params.get("postprocessors") or []
+    after = [pp for pp in before if pp.get("key") not in ("SponsorBlock", "ModifyChapters")]
+    params["postprocessors"] = after
+    return len(after) != len(before)
 
 
 def _final_path(info: dict[str, Any]) -> Optional[Path]:
