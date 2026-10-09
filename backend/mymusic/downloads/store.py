@@ -1,0 +1,210 @@
+"""Задания и история загрузок в SQLite."""
+
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Iterable, Optional
+
+from ..db import Database
+from ..models import DownloadOptions
+from .errors import ACTIONS
+from .models import ErrorInfo, HistoryItem, Job, JobItem, TagGuess
+
+JOB_FIELDS = {
+    "title", "subtitle", "thumbnail", "state", "error", "error_code", "organize_state",
+    "organize_summary", "journal", "folder",
+}
+ITEM_FIELDS = {
+    "state", "progress", "downloaded_bytes", "total_bytes", "speed", "eta", "file_path",
+    "final_path", "organize_note", "error", "error_code", "title", "tags",
+}
+ITEM_COLUMNS = (
+    "id", "job_id", "idx", "url", "extractor", "video_id", "title", "tags", "cover_url", "duration",
+    "state", "progress", "file_path", "updated_at",
+)
+
+
+def _now() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def _error(code: Optional[str], message: Optional[str]) -> Optional[ErrorInfo]:
+    if not message:
+        return None
+    code = code or "unknown"
+    return ErrorInfo(code=code, message=message, action=ACTIONS.get(code))
+
+
+def _normcase(path: str) -> str:
+    return os.path.normcase(os.path.abspath(path))
+
+
+class JobStore:
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    # --- Запись ------------------------------------------------------------
+
+    def insert(self, job: dict[str, Any], items: list[dict[str, Any]]) -> None:
+        with self.db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO jobs(id, created_at, updated_at, source_url, title, subtitle, thumbnail, "
+                "kind, mode, options, album, folder, state) VALUES(:id, :created_at, :updated_at, "
+                ":source_url, :title, :subtitle, :thumbnail, :kind, :mode, :options, :album, :folder, :state)",
+                job,
+            )
+            for item in items:
+                conn.execute(self._item_sql(), self._item_row(item))
+
+    def insert_items(self, items: list[dict[str, Any]]) -> None:
+        with self.db.transaction() as conn:
+            for item in items:
+                conn.execute(self._item_sql(), self._item_row(item))
+
+    @staticmethod
+    def _item_sql() -> str:
+        columns = ", ".join(ITEM_COLUMNS)
+        values = ", ".join(f":{name}" for name in ITEM_COLUMNS)
+        return f"INSERT INTO job_items({columns}) VALUES({values})"
+
+    @staticmethod
+    def _item_row(item: dict[str, Any]) -> dict[str, Any]:
+        row = {name: item.get(name) for name in ITEM_COLUMNS}
+        row["progress"] = row["progress"] or 0.0
+        row["updated_at"] = row["updated_at"] or _now()
+        return row
+
+    def update_job(self, job_id: str, **fields: Any) -> None:
+        self._update("jobs", JOB_FIELDS, job_id, fields)
+
+    def update_item(self, item_id: str, **fields: Any) -> None:
+        self._update("job_items", ITEM_FIELDS, item_id, fields)
+
+    def _update(self, table: str, allowed: set[str], row_id: str, fields: dict[str, Any]) -> None:
+        unknown = set(fields) - allowed
+        if unknown:
+            raise ValueError(f"нельзя обновить поля {sorted(unknown)}")
+        values = {key: (json.dumps(value, ensure_ascii=False) if isinstance(value, dict) else value)
+                  for key, value in fields.items()}
+        values["updated_at"] = _now()
+        assignments = ", ".join(f"{key} = :{key}" for key in values)
+        self.db.execute(f"UPDATE {table} SET {assignments} WHERE id = :row_id", {**values, "row_id": row_id})
+
+    def delete_job(self, job_id: str) -> bool:
+        return self.db.execute("DELETE FROM jobs WHERE id = ?", (job_id,)).rowcount > 0
+
+    # --- Чтение ------------------------------------------------------------
+
+    def item(self, item_id: str) -> Optional[JobItem]:
+        row = self.db.query_one("SELECT * FROM job_items WHERE id = ?", (item_id,))
+        return self._to_item(row) if row else None
+
+    def job_items(self, job_id: str) -> list[JobItem]:
+        rows = self.db.query("SELECT * FROM job_items WHERE job_id = ? ORDER BY idx", (job_id,))
+        return [self._to_item(row) for row in rows]
+
+    def job(self, job_id: str) -> Optional[Job]:
+        row = self.db.query_one("SELECT * FROM jobs WHERE id = ?", (job_id,))
+        return self._to_job(row) if row else None
+
+    def jobs(self, active_only: bool = False, limit: int = 200) -> list[Job]:
+        sql = "SELECT * FROM jobs"
+        if active_only:
+            sql += " WHERE state IN ('queued', 'running', 'paused')"
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        return [self._to_job(row) for row in self.db.query(sql, (limit,))]
+
+    def items_in(self, states: Iterable[str]) -> list[JobItem]:
+        states = list(states)
+        marks = ", ".join("?" for _ in states)
+        rows = self.db.query(f"SELECT * FROM job_items WHERE state IN ({marks})", tuple(states))
+        return [self._to_item(row) for row in rows]
+
+    def queued_items(self, limit: int) -> list[JobItem]:
+        rows = self.db.query(
+            "SELECT i.* FROM job_items i JOIN jobs j ON j.id = i.job_id "
+            "WHERE i.state = 'queued' ORDER BY j.created_at, i.idx LIMIT ?",
+            (limit,),
+        )
+        return [self._to_item(row) for row in rows]
+
+    def finished_job_ids(self) -> list[str]:
+        rows = self.db.query(
+            "SELECT id FROM jobs WHERE state IN ('done', 'partial', 'failed', 'canceled') "
+            "AND (organize_state IS NULL OR organize_state NOT IN ('pending', 'running'))"
+        )
+        return [row["id"] for row in rows]
+
+    def item_by_file(self, path: str) -> Optional[JobItem]:
+        target = _normcase(path)
+        rows = self.db.query("SELECT * FROM job_items WHERE file_path IS NOT NULL OR final_path IS NOT NULL")
+        for row in rows:
+            for column in ("final_path", "file_path"):
+                if row[column] and _normcase(row[column]) == target:
+                    return self._to_item(row)
+        return None
+
+    # --- Архив и история ---------------------------------------------------
+
+    def archive_has(self, extractor: str, video_id: str) -> bool:
+        row = self.db.query_one(
+            "SELECT 1 FROM archive WHERE extractor = ? AND video_id = ?", (extractor.lower(), video_id)
+        )
+        return row is not None
+
+    def archive_add(self, extractor: str, video_id: str, item_id: str, path: Optional[str]) -> None:
+        self.db.execute(
+            "INSERT OR REPLACE INTO archive(extractor, video_id, item_id, path, downloaded_at) "
+            "VALUES(?, ?, ?, ?, ?)",
+            (extractor.lower(), video_id, item_id, path, _now()),
+        )
+
+    def history(self, query: str = "", limit: int = 100, offset: int = 0) -> list[HistoryItem]:
+        rows = self.db.query(
+            "SELECT * FROM job_items WHERE state = 'done' AND (file_path IS NOT NULL OR final_path IS NOT NULL) "
+            "ORDER BY updated_at DESC, idx"
+        )
+        needle = query.strip().casefold()
+        result: list[HistoryItem] = []
+        for row in rows:
+            item = self._to_item(row)
+            haystack = " ".join(filter(None, [item.title, item.tags.artist, item.tags.album])).casefold()
+            if needle and needle not in haystack:
+                continue
+            path = item.final_path or item.file_path
+            result.append(HistoryItem(
+                item_id=item.id, job_id=item.job_id, title=item.tags.title or item.title,
+                artist=item.tags.artist, album=item.tags.album, source_url=item.url, path=path,
+                downloaded_at=item.updated_at, exists=bool(path and Path(path).exists()),
+            ))
+        return result[offset: offset + limit]
+
+    # --- Преобразование ----------------------------------------------------
+
+    @staticmethod
+    def _to_item(row) -> JobItem:
+        return JobItem(
+            id=row["id"], job_id=row["job_id"], idx=row["idx"], url=row["url"],
+            extractor=row["extractor"], video_id=row["video_id"], title=row["title"],
+            tags=TagGuess.model_validate_json(row["tags"]) if row["tags"] else TagGuess(),
+            cover_url=row["cover_url"], duration=row["duration"], state=row["state"],
+            progress=row["progress"] or 0.0, downloaded_bytes=row["downloaded_bytes"],
+            total_bytes=row["total_bytes"], speed=row["speed"], eta=row["eta"],
+            file_path=row["file_path"], final_path=row["final_path"], organize_note=row["organize_note"],
+            error=_error(row["error_code"], row["error"]), updated_at=row["updated_at"],
+        )
+
+    def _to_job(self, row) -> Job:
+        return Job(
+            id=row["id"], created_at=row["created_at"], updated_at=row["updated_at"],
+            source_url=row["source_url"], title=row["title"], subtitle=row["subtitle"],
+            thumbnail=row["thumbnail"], kind=row["kind"], mode=row["mode"],
+            options=DownloadOptions.model_validate_json(row["options"]),
+            album=TagGuess.model_validate_json(row["album"]) if row["album"] else None,
+            folder=row["folder"], state=row["state"], organize_state=row["organize_state"],
+            organize_summary=json.loads(row["organize_summary"]) if row["organize_summary"] else None,
+            journal=row["journal"], items=self.job_items(row["id"]),
+        )

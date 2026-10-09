@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+from pathlib import Path
+
 import pytest
 
 from mymusic.paths import AppPaths
 
 TOKEN = "test-token-0123456789"
+
+FORMAT_ARGS = {
+    "mp3": ["-c:a", "libmp3lame", "-q:a", "9"],
+    "m4a": ["-c:a", "aac", "-b:a", "64k"],
+    "opus": ["-c:a", "libopus", "-b:a", "32k"],
+    "flac": ["-c:a", "flac"],
+}
 
 
 @pytest.fixture()
@@ -17,6 +28,25 @@ def token() -> str:
 @pytest.fixture()
 def paths(tmp_path) -> AppPaths:
     return AppPaths(tmp_path / "data").ensure()
+
+
+@pytest.fixture(scope="session")
+def silence_files(tmp_path_factory) -> dict[str, Path]:
+    """Двухсекундная тишина в нескольких форматах."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("ffmpeg не найден в PATH")
+    folder = tmp_path_factory.mktemp("silence")
+    created: dict[str, Path] = {}
+    for extension, args in FORMAT_ARGS.items():
+        target = folder / f"sample.{extension}"
+        command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+                   "-i", "anullsrc=r=44100:cl=stereo", "-t", "2", *args, str(target)]
+        if subprocess.run(command, capture_output=True).returncode == 0 and target.exists():
+            created[extension] = target
+    if "mp3" not in created:
+        pytest.skip("ffmpeg не смог создать тестовые файлы")
+    return created
 
 
 @pytest.fixture()
