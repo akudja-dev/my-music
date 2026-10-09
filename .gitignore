@@ -13,3 +13,5 @@ app/src-tauri/resources/runtime/
 app/src-tauri/gen/
 .DS_Store
 Thumbs.db
+*.egg-info/
+.superpowers/
