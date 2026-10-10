@@ -18,7 +18,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from musictidy.choices import ChoiceStore, choice_key
 from musictidy.config import Config
-from musictidy.engine import Clients, Engine, GroupResult, describe, journals, undo_run
+from musictidy.engine import Clients, Engine, GroupResult, describe, journals, parse_release_id, undo_run
 from musictidy.grouping import group_tracks
 from musictidy.journal import read_entries
 from musictidy.models import Track
@@ -268,6 +268,7 @@ class OrganizerService:
             self._note(group, "требует решения")
         if pending:
             self.bus.publish("decisions", {"count": len(self.decisions.pending())})
+        self._settle_decisions(files)
         self.bus.publish("inbox", {})
         counts = {
             "groups": len(groups), "applied": sum(1 for group in ready if group.group_id in applied),
@@ -277,8 +278,9 @@ class OrganizerService:
         return {"journal": journal, "counts": counts, "pending": [group.group_id for group in pending]}
 
     def enqueue_job(self, job_id: str) -> Future:
-        return self.queue.submit(PRIORITY_DOWNLOAD, f"Организация загрузки {job_id}",
-                                 lambda: self._organize_job(job_id))
+        job = self.jobs.job(job_id)
+        label = f"Организация «{job.title}»" if job else "Организация загрузки"
+        return self.queue.submit(PRIORITY_DOWNLOAD, label, lambda: self._organize_job(job_id))
 
     def _organize_job(self, job_id: str):
         job = self.jobs.job(job_id)
@@ -463,6 +465,7 @@ class OrganizerService:
         applied = set(result.applied_groups)
         journal = self.record_journal(result, source="inbox", job_id=None, title="Принято как есть", root=root)
         self.update_items(moves, applied)
+        self._settle_decisions(files)
         self.bus.publish("inbox", {})
         return {"journal": journal, "moved": result.stats.files_moved, "errors": errors}
 
@@ -472,8 +475,54 @@ class OrganizerService:
         files = self._inbox_paths(paths)
         for path in files:
             send2trash(str(path))
+        self._settle_decisions(files)
         self.bus.publish("inbox", {})
         return len(files)
+
+    def assign(self, paths: Iterable[str], release: str) -> Future:
+        """Файлы входящих по указанному релизу MusicBrainz: каждая их группа сопоставляется с ним."""
+        if parse_release_id(release) is None:
+            raise ValueError("нужна ссылка или ID релиза MusicBrainz, а не исполнителя или записи")
+        files = self._inbox_paths(paths)
+        return self.queue.submit(PRIORITY_USER, "Указанный релиз", lambda: self._assign(files, release))
+
+    def _assign(self, files: list[Path], release: str) -> dict[str, Any]:
+        root, inbox = self.library()
+        config = self.config(for_downloads=False)
+        resolved: list[GroupResult] = []
+        errors: list[str] = []
+        with self.engine(config) as engine:
+            scan = engine.scan(files=files)
+            for candidate in group_tracks(scan.tracks, config):
+                group = GroupResult(choice_key(candidate), candidate, "unsorted")
+                try:
+                    resolved.append(engine.resolve(group, root, release))
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(str(exc))
+            moves = planned_moves(resolved)
+            result = engine.apply(resolved, root, protect=[inbox])
+        applied = set(result.applied_groups)
+        journal = self.record_journal(result, source="inbox", job_id=None, title="Указанный релиз", root=root)
+        self.update_items(moves, applied)
+        self._settle_decisions(files)
+        self.bus.publish("inbox", {})
+        return {"journal": journal, "moved": result.stats.files_moved, "errors": errors}
+
+    def _settle_decisions(self, files: Iterable[Path]) -> None:
+        """Решения, чьи файлы разобрали иначе (принять, релиз, корзина), больше не ждут выбора."""
+        gone = {_norm(path) for path in files if not Path(path).exists()}
+        if not gone:
+            return
+        settled = [record for record in self.decisions.pending()
+                   if any(_norm(path) in gone for path in record.files)
+                   and not any(Path(path).exists() for path in record.files)]
+        for record in settled:
+            self.decisions.set_state(record.group_id, "resolved")
+            self._cache.pop(record.group_id, None)
+            if record.job_id:
+                self._refresh_job(record.job_id)
+        if settled:
+            self.bus.publish("decisions", {"count": len(self.decisions.pending())})
 
     # --- Журнал ------------------------------------------------------------
 
@@ -523,6 +572,7 @@ class OrganizerService:
         self.runs.mark_undone(path.name)
         if record is not None and record.job_id:
             self._after_undo(path, record.job_id)
+        self._reopen_decisions(path)
         self.bus.publish("journals", {})
         self.bus.publish("inbox", {})
         return counters
@@ -543,6 +593,19 @@ class OrganizerService:
                 fields["organize_note"] = "возвращено откатом"
                 self.jobs.update_item(item.id, **fields)
         self._set_job(job_id, "in_inbox")
+
+    def _reopen_decisions(self, journal: Path) -> None:
+        """Откат вернул файлы решённой группы во входящие: группа снова ждёт выбора."""
+        back = {_norm(entry["src"]) for entry in read_entries(journal)
+                if entry.get("op") == "move" and entry.get("src")}
+        reopened = [record for record in self.decisions.closed()
+                    if record.files and all(_norm(path) in back and Path(path).is_file() for path in record.files)]
+        for record in reopened:
+            self.decisions.set_state(record.group_id, "pending")
+            if record.job_id:
+                self._set_job(record.job_id, "needs_decision")
+        if reopened:
+            self.bus.publish("decisions", {"count": len(self.decisions.pending())})
 
     # --- Прочее ------------------------------------------------------------
 

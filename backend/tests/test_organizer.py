@@ -288,3 +288,54 @@ def test_clear_choices_and_check(org):
     org.service.resolve_decision(group_id, ChoiceRequest(kind="release", value="r2")).result(10)
     assert org.service.clear_choices().result(10) >= 1
     assert org.service.check() == []
+
+
+MBID = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+
+
+def test_assign_release_moves_inbox_file(org):
+    org.fake.fetched[MBID] = release(MBID, "Meddle", track_title="Echoes", date="1971")
+    path = put_audio(org.silence, org.inbox, "e.mp3", TagSet(title="Echoes", artist=PF))
+    result = org.service.assign([str(path)], f"https://musicbrainz.org/release/{MBID}").result(10)
+    assert result["moved"] == 1 and result["errors"] == [] and result["journal"]
+    assert target(org, PF, "Meddle (1971)", "01 - Echoes.mp3").exists() and not path.exists()
+    assert org.service.runs.get(result["journal"]).source == "inbox"
+
+
+def test_assign_checks_release_text_and_reports_unknown_release(org):
+    path = put_audio(org.silence, org.inbox, "e.mp3", TagSet(title="Echoes", artist=PF))
+    with pytest.raises(ValueError):
+        org.service.assign([str(path)], f"https://musicbrainz.org/artist/{MBID}")
+    result = org.service.assign([str(path)], MBID).result(10)
+    assert result["moved"] == 0 and "не найден" in result["errors"][0]
+    assert path.exists()
+
+
+def test_inbox_action_settles_pending_decision(org):
+    org.fake.by_title["Pigs"] = [release("r2", score=0.7, track_title="Pigs")]
+    job_id, (path,) = add_job(org, [("Pigs", PF)])
+    org.service.enqueue_job(job_id).result(10)
+    assert len(org.service.list_decisions()) == 1
+    org.service.accept([str(path)]).result(10)
+    assert org.service.list_decisions() == []
+    assert org.jobs.job(job_id).organize_state == "done"
+    assert any(e["type"] == "decisions" and e["data"] == {"count": 0} for e in org.events)
+
+
+def test_undo_reopens_decision(org):
+    org.fake.by_title["Pigs"] = [release("r2", score=0.7, track_title="Pigs")]
+    job_id, (path,) = add_job(org, [("Pigs", PF)])
+    org.service.enqueue_job(job_id).result(10)
+    group_id = org.service.list_decisions()[0].group_id
+    result = org.service.resolve_decision(group_id, ChoiceRequest(kind="release", value="r2")).result(10)
+    org.service.undo(result.journal, dry_run=False).result(10)
+    assert path.exists()
+    assert [decision.group_id for decision in org.service.list_decisions()] == [group_id]
+    assert org.jobs.job(job_id).organize_state == "needs_decision"
+
+
+def test_organizer_task_names_the_job(org):
+    org.fake.by_title["Dogs"] = [release("r1")]
+    job_id, _ = add_job(org, [("Dogs", PF)])
+    org.service.enqueue_job(job_id).result(10)
+    assert any(e["type"] == "organizer" and e["data"]["task"] == "Организация «Dogs»" for e in org.events)

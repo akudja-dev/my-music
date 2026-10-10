@@ -226,6 +226,10 @@ class ReidentifyRequest(PathsRequest):
     mode: Mode = "normal"
 
 
+class AssignRequest(PathsRequest):
+    release: str = Field(min_length=1)
+
+
 class RunRequest(BaseModel):
     root: str
     mode: Mode = "normal"

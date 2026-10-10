@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from ..context import AppContext
 from ..organize.dto import (
     ApplyDTO,
+    AssignRequest,
     ChoiceRequest,
     DecisionSummary,
     GroupDTO,
@@ -77,6 +78,11 @@ def reidentify(request: ReidentifyRequest, ctx: AppContext = Depends(get_ctx)) -
 @router.post("/organize/inbox/accept", response_model=AcceptResult)
 def accept(request: PathsRequest, ctx: AppContext = Depends(get_ctx)) -> AcceptResult:
     return AcceptResult(**_call(lambda: ctx.organizer.accept(request.paths).result(timeout=WAIT)))
+
+
+@router.post("/organize/inbox/assign", response_model=AcceptResult)
+def assign(request: AssignRequest, ctx: AppContext = Depends(get_ctx)) -> AcceptResult:
+    return AcceptResult(**_call(lambda: ctx.organizer.assign(request.paths, request.release).result(timeout=WAIT)))
 
 
 @router.post("/organize/inbox/trash", response_model=TrashedResult)

@@ -65,6 +65,19 @@ def test_inbox_endpoints(client, ctx, lib, silence_files, monkeypatch):
     assert client.post("/api/organize/inbox/reidentify", json={"paths": [str(drop)], "mode": "normal"}).status_code == 202
 
 
+def test_inbox_assign(client, ctx, lib, silence_files):
+    mbid = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+    fake = TitleIdentifier()
+    fake.fetched[mbid] = release(mbid, "Meddle", track_title="Echoes", date="1971")
+    ctx.organizer.engine_factory = engine_factory(fake)
+    path = put_audio(silence_files["mp3"], lib / "_inbox", "e.mp3", TagSet(title="Echoes", artist=PF))
+    bad = client.post("/api/organize/inbox/assign", json={"paths": [str(path)], "release": "Meddle"})
+    assert bad.status_code == 422
+    assigned = client.post("/api/organize/inbox/assign", json={"paths": [str(path)], "release": mbid}).json()
+    assert assigned["moved"] == 1 and assigned["errors"] == [] and assigned["journal"]
+    assert (lib / PF / "Meddle (1971)" / "01 - Echoes.mp3").exists()
+
+
 def test_runs_endpoints(client, ctx, lib, silence_files):
     old = lib / "Old"
     put_audio(silence_files["mp3"], old, "dogs.mp3", TagSet(title="Dogs", artist=PF, album="A1"))

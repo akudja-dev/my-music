@@ -49,6 +49,10 @@ class DecisionStore:
         )
         return [self._record(row) for row in rows]
 
+    def closed(self) -> list[DecisionRecord]:
+        rows = self.db.query("SELECT * FROM decisions WHERE state IN ('resolved', 'skipped') ORDER BY created_at")
+        return [self._record(row) for row in rows]
+
     def set_state(self, group_id: str, state: str) -> None:
         self.db.execute("UPDATE decisions SET state = ? WHERE group_id = ?", (state, group_id))
 
