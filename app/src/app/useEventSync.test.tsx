@@ -5,12 +5,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { EventSocket } from "@/api/events"
 import { keys } from "@/api/queries"
 import type { Job } from "@/api/types"
+import { notifyInBackground } from "@/lib/platform"
 import { makeItem, makeJob } from "@/test/fixtures"
 import { FakeSocket } from "@/test/fake-socket"
 import { createTestClient } from "@/test/render"
 import { useEventSync } from "./useEventSync"
 
 vi.mock("sonner", () => ({ toast: { info: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
+vi.mock("@/lib/platform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform")>()),
+  notifyInBackground: vi.fn(async () => undefined),
+}))
 
 function setup() {
   const client = createTestClient()
@@ -70,5 +75,22 @@ describe("useEventSync", () => {
     const invalidate = vi.spyOn(client, "invalidateQueries")
     server.send({ type: "decisions", data: { count: 2 }, ts: 1 })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.decisions })
+  })
+
+  it("итог задания даёт уведомление Windows один раз", () => {
+    const { client, server } = setup()
+    client.setQueryData(keys.jobs, [makeJob({ state: "running" })])
+    server.send({ type: "job", data: makeJob({ state: "done", organize_state: "pending" }), ts: 1 })
+    expect(notifyInBackground).not.toHaveBeenCalled()
+    server.send({ type: "job", data: makeJob({ state: "done", organize_state: "done" }), ts: 2 })
+    server.send({ type: "job", data: makeJob({ state: "done", organize_state: "done" }), ts: 3 })
+    expect(notifyInBackground).toHaveBeenCalledTimes(1)
+    expect(notifyInBackground).toHaveBeenCalledWith("Загрузка готова", "«Song» в библиотеке")
+  })
+
+  it("о задании, которое уже было готово до открытия, уведомления нет", () => {
+    const { server } = setup()
+    server.send({ type: "job", data: makeJob({ state: "done", organize_state: "done" }), ts: 1 })
+    expect(notifyInBackground).not.toHaveBeenCalled()
   })
 })

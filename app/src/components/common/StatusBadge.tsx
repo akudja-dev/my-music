@@ -17,11 +17,13 @@ interface StatusBadgeProps {
   tone: StatusTone
   icon: LucideIcon
   children: ReactNode
+  /** Идёт работа: иконка вращается (без вращения при reduced motion). */
+  spin?: boolean
   className?: string
 }
 
 /** Статус иконкой и текстом, не только цветом. */
-export function StatusBadge({ tone, icon: Icon, children, className }: StatusBadgeProps) {
+export function StatusBadge({ tone, icon: Icon, children, spin = false, className }: StatusBadgeProps) {
   return (
     <span
       className={cn(
@@ -30,7 +32,11 @@ export function StatusBadge({ tone, icon: Icon, children, className }: StatusBad
         className,
       )}
     >
-      <Icon className="size-3.5" strokeWidth={2} aria-hidden="true" />
+      <Icon
+        className={cn("size-3.5", spin && "animate-spin motion-reduce:animate-none")}
+        strokeWidth={2}
+        aria-hidden="true"
+      />
       {children}
     </span>
   )
