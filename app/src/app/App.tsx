@@ -3,6 +3,7 @@ import { queryClient } from "@/api/queries"
 import { AppShell } from "@/components/shell/AppShell"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { PlayerHost } from "@/features/player/PlayerHost"
 import { ThemeProvider } from "./theme"
 import { ThemeSync } from "./ThemeSync"
 import { useBackendConnection } from "./useBackendConnection"
@@ -13,7 +14,12 @@ function Runtime() {
   useBackendConnection()
   useEventSync()
   useGlobalHotkeys()
-  return <ThemeSync />
+  return (
+    <>
+      <ThemeSync />
+      <PlayerHost />
+    </>
+  )
 }
 
 export function App() {

@@ -1,5 +1,6 @@
 import type { ComponentType } from "react"
 import { DownloadPage } from "@/features/download/DownloadPage"
+import { MiniPlayer } from "@/features/player/MiniPlayer"
 import { OrganizePage } from "@/features/organize/OrganizePage"
 import { QueuePage } from "@/features/queue/QueuePage"
 import { SettingsPage } from "@/features/settings/SettingsPage"
@@ -24,7 +25,7 @@ export function AppShell() {
     <div className="flex h-full flex-col">
       <TitleBar />
       <div className="flex min-h-0 flex-1">
-        <Sidebar />
+        <Sidebar footer={<MiniPlayer />} />
         <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-xl border-l border-t border-border bg-layer">
           <ConnectionBanner />
           <div key={section} className="min-h-0 flex-1 animate-page-in">

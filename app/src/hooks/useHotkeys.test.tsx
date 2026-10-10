@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react"
+import { createEvent, fireEvent, render } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { isEditableTarget, matchHotkey, useHotkeys } from "./useHotkeys"
 
@@ -44,5 +44,16 @@ describe("useHotkeys", () => {
     expect(onPalette).toHaveBeenCalledTimes(1)
     fireEvent.keyDown(document.body, { code: "KeyS", key: "s" })
     expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it("обработчик, вернувший false, отдаёт клавишу браузеру", () => {
+    function Declining() {
+      useHotkeys({ KeyS: () => false })
+      return null
+    }
+    render(<Declining />)
+    const event = createEvent.keyDown(document.body, { code: "KeyS", key: "s" })
+    fireEvent(document.body, event)
+    expect(event.defaultPrevented).toBe(false)
   })
 })

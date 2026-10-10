@@ -27,11 +27,12 @@ export function matchHotkey(event: KeyboardEvent, combo: string): boolean {
   )
 }
 
-export type HotkeyMap = Record<string, (event: KeyboardEvent) => void>
+export type HotkeyMap = Record<string, (event: KeyboardEvent) => boolean | void>
 
 /**
  * Клавиши окна. Сочетания с Ctrl работают и в полях ввода, простые клавиши
  * там отдаются тексту. Обработчики берутся свежие на каждое нажатие.
+ * Обработчик, вернувший false, отказывается от клавиши: браузер обработает её сам.
  */
 export function useHotkeys(map: HotkeyMap, enabled = true): void {
   const latest = useRef(map)
@@ -45,8 +46,8 @@ export function useHotkeys(map: HotkeyMap, enabled = true): void {
       for (const [combo, action] of Object.entries(latest.current)) {
         if (!matchHotkey(event, combo)) continue
         if (!combo.startsWith("mod+") && isEditableTarget(event.target)) return
+        if (action(event) === false) return
         event.preventDefault()
-        action(event)
         return
       }
     }

@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest"
 import { cleanup } from "@testing-library/react"
-import { afterEach } from "vitest"
+import { afterEach, vi } from "vitest"
 
 // jsdom не умеет ResizeObserver и scrollIntoView, а Radix и cmdk их вызывают.
 class ResizeObserverStub {
@@ -10,6 +10,21 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
 Element.prototype.scrollIntoView ??= function scrollIntoView() {}
+
+// jsdom не воспроизводит медиа: play и pause заглушки, currentTime просто хранится.
+Object.defineProperty(HTMLMediaElement.prototype, "play", { configurable: true, value: vi.fn(() => Promise.resolve()) })
+Object.defineProperty(HTMLMediaElement.prototype, "pause", { configurable: true, value: vi.fn() })
+Object.defineProperty(HTMLMediaElement.prototype, "load", { configurable: true, value: vi.fn() })
+const mediaTimes = new WeakMap<HTMLMediaElement, number>()
+Object.defineProperty(HTMLMediaElement.prototype, "currentTime", {
+  configurable: true,
+  get(this: HTMLMediaElement) {
+    return mediaTimes.get(this) ?? 0
+  },
+  set(this: HTMLMediaElement, value: number) {
+    mediaTimes.set(this, value)
+  },
+})
 
 afterEach(() => {
   cleanup()
