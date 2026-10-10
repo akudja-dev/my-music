@@ -26,5 +26,8 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     clearMocks: true,
     restoreMocks: true,
+    // Каждый воркер jsdom занимает сотни мегабайт: на загруженной машине их
+    // число по ядрам упирается в лимит памяти, и воркеры падают при старте.
+    maxWorkers: 4,
   },
 })

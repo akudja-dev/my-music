@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend-dev",
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "mymusic", "--dev", "--token", "devtoken", "--port", "8765", "--data-dir", ".dev-data"],
+      "port": 8765
+    },
+    {
+      "name": "app-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "app", "dev"],
+      "port": 1420
+    }
+  ]
+}

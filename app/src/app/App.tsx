@@ -1,9 +1,31 @@
+import { QueryClientProvider } from "@tanstack/react-query"
+import { queryClient } from "@/api/queries"
+import { AppShell } from "@/components/shell/AppShell"
+import { Toaster } from "@/components/ui/sonner"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { ThemeProvider } from "./theme"
+import { ThemeSync } from "./ThemeSync"
+import { useBackendConnection } from "./useBackendConnection"
+import { useEventSync } from "./useEventSync"
+import { useGlobalHotkeys } from "./useGlobalHotkeys"
+
+function Runtime() {
+  useBackendConnection()
+  useEventSync()
+  useGlobalHotkeys()
+  return <ThemeSync />
+}
 
 export function App() {
   return (
     <ThemeProvider>
-      <div className="flex h-full items-center justify-center text-display font-semibold">My Music</div>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider delayDuration={400}>
+          <Runtime />
+          <AppShell />
+          <Toaster position="bottom-right" duration={4000} closeButton />
+        </TooltipProvider>
+      </QueryClientProvider>
     </ThemeProvider>
   )
 }

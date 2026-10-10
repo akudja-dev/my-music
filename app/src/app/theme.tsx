@@ -55,8 +55,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     const root = document.documentElement
+    // Тема меняется мгновенно, как в Windows: на время смены класса переходы
+    // отключены, иначе цвета элементов с transition плавно перетекают.
+    const freeze = document.createElement("style")
+    freeze.dataset.themeSwitch = ""
+    freeze.textContent = "*, *::before, *::after { transition: none !important; }"
+    document.head.appendChild(freeze)
     root.classList.toggle("dark", resolved === "dark")
     root.style.colorScheme = resolved
+    void window.getComputedStyle(document.body).color
+    const timer = window.setTimeout(() => freeze.remove(), 0)
+    return () => {
+      window.clearTimeout(timer)
+      freeze.remove()
+    }
   }, [resolved])
 
   const setTheme = useCallback((next: ThemeChoice) => {
