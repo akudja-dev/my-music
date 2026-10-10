@@ -24,10 +24,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { PlayButton } from "@/features/player/PlayButton"
-import { capitalize, formatDuration, formatRelative } from "@/lib/format"
+import { capitalize, formatRelative } from "@/lib/format"
 import { openUrl, revealPath } from "@/lib/platform"
 import { cn } from "@/lib/utils"
-import { canAcceptAsIs, inboxTitle, sourceHost } from "./labels"
+import { canAcceptAsIs, fileDuration, inboxTitle, sourceHost } from "./labels"
 import { fileTrack } from "./tracks"
 
 export type InboxAction = "identify" | "fingerprint" | "release" | "accept" | "trash"
@@ -82,7 +82,7 @@ export function InboxRow({ file, selected, onSelect, onAction, onDecide }: Inbox
         </StatusBadge>
       ) : null}
       <span className="w-12 shrink-0 text-right text-caption text-muted-foreground tabular-nums">
-        {formatDuration(file.duration)}
+        {fileDuration(file.duration)}
       </span>
       <span className="hidden w-28 shrink-0 text-right text-caption text-muted-foreground xl:block">
         {formatRelative(file.modified)}

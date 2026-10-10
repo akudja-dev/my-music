@@ -1,7 +1,6 @@
 import type { GroupFile } from "@/api/organize"
 import { PlayButton } from "@/features/player/PlayButton"
-import { formatDuration } from "@/lib/format"
-import { fileTags } from "./labels"
+import { fileDuration, fileTags } from "./labels"
 import { fileTrack } from "./tracks"
 
 /** Файлы спорной группы: имя, текущие теги, длительность, прослушивание. */
@@ -18,7 +17,7 @@ export function GroupFiles({ files }: { files: GroupFile[] }) {
             <p className="truncate text-caption text-muted-foreground">{fileTags(file)}</p>
           </div>
           <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-            {formatDuration(file.duration)}
+            {fileDuration(file.duration)}
           </span>
           <PlayButton size="sm" track={fileTrack(file.path, file.title ?? file.name, file.artist, file.has_art)} />
         </li>

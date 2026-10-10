@@ -4,6 +4,7 @@ import {
   breakdownRows,
   canAcceptAsIs,
   candidateFacts,
+  fileDuration,
   fileTags,
   formatDiff,
   formatSigned,
@@ -79,6 +80,8 @@ describe("входящие", () => {
     expect(inboxTitle(makeInboxFile({ title: null, name: "x.opus" }))).toBe("x.opus")
     expect(fileTags(makeGroupFile({ artist: "Band", title: "Song", album: "LP" }))).toBe("Band · Song · LP")
     expect(fileTags(makeGroupFile({ artist: null, title: null, album: null }))).toBe("Без тегов")
+    expect(fileDuration(0)).toBe("-:--")
+    expect(fileDuration(61)).toBe("1:01")
     expect(canAcceptAsIs(makeInboxFile())).toBe(true)
     expect(canAcceptAsIs(makeInboxFile({ artist: " " }))).toBe(false)
     expect(inboxMatches(makeInboxFile({ artist: "Pink Floyd" }), "  floyd ")).toBe(true)

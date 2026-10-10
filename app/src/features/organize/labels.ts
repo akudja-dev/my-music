@@ -1,6 +1,6 @@
 import type { Candidate, GroupFile, InboxFile, TrackRef } from "@/api/organize"
 import type { StatusTone } from "@/components/common/StatusBadge"
-import { DISCS, TRACKS, countLabel } from "@/lib/format"
+import { DISCS, TRACKS, countLabel, formatDuration } from "@/lib/format"
 import { releaseYear } from "@/lib/release"
 
 /** Допуск music-tidy на расхождение длительностей файла и трека релиза, секунды. */
@@ -132,6 +132,11 @@ export function mapFiles(files: GroupFile[], candidate: Candidate): { rows: Mapp
     return { file, track, diff, far: diff !== null && Math.abs(diff) > DURATION_TOLERANCE }
   })
   return { rows, missing: candidate.tracks.filter((_, index) => !used.has(index)) }
+}
+
+/** Длительность файла: 0 у бэкенда значит, что она не прочиталась, тогда «-:--». */
+export function fileDuration(seconds: number): string {
+  return formatDuration(seconds || null)
 }
 
 /** Текущие теги файла одной строкой или «Без тегов». */

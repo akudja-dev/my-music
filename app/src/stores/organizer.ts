@@ -20,6 +20,8 @@ export const useOrganizer = create<OrganizerState>()((set) => ({
   task: null,
   queued: 0,
   progress: null,
-  setBusy: ({ busy, task, queued }) => set(busy ? { busy, task, queued } : { busy, task, queued, progress: null }),
-  setProgress: (progress) => set({ progress }),
+  // Прогресс прореживается шиной и может прийти после конца задачи: тогда он уже не нужен.
+  setBusy: ({ busy, task, queued }) =>
+    set((state) => ({ busy, task, queued, progress: busy && task === state.task ? state.progress : null })),
+  setProgress: (progress) => set((state) => (state.busy ? { progress } : {})),
 }))

@@ -14,7 +14,7 @@ const RELEASE = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
 const initialNavigation = useNavigation.getState()
 const FILES = [
   makeInboxFile({ path: "C:\\in\\a.opus", name: "a.opus", title: "Song A", artist: "Band" }),
-  makeInboxFile({ path: "C:\\in\\b.opus", name: "b.opus", title: null, artist: null, note: null }),
+  makeInboxFile({ path: "C:\\in\\b.opus", name: "b.opus", title: null, artist: null, note: null, duration: 0 }),
   makeInboxFile({ path: "C:\\in\\c.opus", name: "c.opus", title: "Song C", note: "требует решения", pending_decision: "g1" }),
 ]
 
@@ -35,6 +35,7 @@ describe("InboxTab", () => {
     renderWithProviders(<InboxTab />)
     expect(await screen.findByText("Song A")).toBeInTheDocument()
     expect(screen.getByText("Релиз не найден")).toBeInTheDocument()
+    expect(screen.getByText("-:--")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("checkbox", { name: "Выбрать: Song A" }))
     await userEvent.click(screen.getByRole("checkbox", { name: "Выбрать: b.opus" }))
     expect(screen.getByText("Выбрано: 2")).toBeInTheDocument()
