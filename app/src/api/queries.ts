@@ -17,6 +17,8 @@ export const keys = {
   jobs: ["jobs", "all"] as const,
   activeJobs: ["jobs", "active"] as const,
   decisions: ["decisions"] as const,
+  presets: ["presets"] as const,
+  history: ["history"] as const,
 }
 
 export type DeepPartial<T> = T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T

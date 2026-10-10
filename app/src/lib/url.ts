@@ -78,3 +78,13 @@ export function sourceOf(url: string): Source {
   if (host === "music.yandex.ru" || host === "music.yandex.com") return "yandex"
   return "other"
 }
+
+/** Ссылка для показа: без схемы и www. */
+export function displayUrl(url: string): string {
+  try {
+    const parsed = new URL(url)
+    return `${parsed.host.replace(/^www\./, "")}${parsed.pathname === "/" ? "" : parsed.pathname}${parsed.search}`
+  } catch {
+    return url
+  }
+}

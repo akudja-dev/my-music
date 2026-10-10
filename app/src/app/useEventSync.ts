@@ -21,6 +21,7 @@ export function useEventSync(socket: EventSocket = events): void {
       socket.on("job", (job) => {
         client.setQueryData<Job[]>(keys.jobs, (list) => upsertJob(list, job))
         client.setQueryData<Job[]>(keys.activeJobs, (list) => upsertJob(list, job, true))
+        if (job.state === "done" || job.state === "partial") void client.invalidateQueries({ queryKey: keys.history })
       }),
       socket.on("job_item", (item) => patchLists(client, item)),
       socket.on("job_progress", (progress) => patchLists(client, progress)),

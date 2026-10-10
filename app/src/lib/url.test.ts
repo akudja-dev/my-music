@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { extractUrls, parseInput, sourceOf } from "./url"
+import { displayUrl, extractUrls, parseInput, sourceOf } from "./url"
 
 describe("extractUrls", () => {
   it("по строкам", () => {
@@ -50,4 +50,11 @@ describe("sourceOf", () => {
     ["https://notyoutube.com/x", "other"],
     ["мусор", "other"],
   ])("%s", (url, source) => expect(sourceOf(url)).toBe(source))
+})
+
+describe("displayUrl", () => {
+  it("без схемы и www", () => {
+    expect(displayUrl("https://www.youtube.com/watch?v=abc")).toBe("youtube.com/watch?v=abc")
+    expect(displayUrl("не ссылка")).toBe("не ссылка")
+  })
 })

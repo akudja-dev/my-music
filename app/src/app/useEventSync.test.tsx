@@ -58,6 +58,13 @@ describe("useEventSync", () => {
     expect(client.getQueryData(keys.activeJobs)).toBeUndefined()
   })
 
+  it("завершённое задание перечитывает историю", () => {
+    const { client, server } = setup()
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+    server.send({ type: "job", data: makeJob({ state: "done" }), ts: 1 })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.history })
+  })
+
   it("решения перечитываются по событию", () => {
     const { client, server } = setup()
     const invalidate = vi.spyOn(client, "invalidateQueries")
