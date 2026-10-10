@@ -3,6 +3,7 @@ import { queryClient } from "@/api/queries"
 import { AppShell } from "@/components/shell/AppShell"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { useLinkIntake } from "@/features/download/useLinkIntake"
 import { PlayerHost } from "@/features/player/PlayerHost"
 import { ThemeProvider } from "./theme"
 import { ThemeSync } from "./ThemeSync"
@@ -14,6 +15,7 @@ function Runtime() {
   useBackendConnection()
   useEventSync()
   useGlobalHotkeys()
+  useLinkIntake()
   return (
     <>
       <ThemeSync />
