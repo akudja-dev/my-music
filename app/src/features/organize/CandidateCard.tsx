@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react"
+import { releaseCoverUrl } from "@/api/client"
 import type { Candidate } from "@/api/organize"
 import { CoverArt } from "@/components/common/CoverArt"
 import { IconAction } from "@/components/common/IconAction"
@@ -19,6 +20,9 @@ interface CandidateCardProps {
 /** Кандидат-релиз: обложка, альбом и исполнитель, факты, скор с разбивкой, ссылка на MusicBrainz. */
 export function CandidateCard({ candidate, index, selected, onSelect }: CandidateCardProps) {
   const musicbrainz = candidate.musicbrainz_url
+  const cover = candidate.release_id
+    ? releaseCoverUrl(candidate.release_id, candidate.artist, candidate.title)
+    : candidate.cover_url
   return (
     <div
       className={cn(
@@ -34,7 +38,7 @@ export function CandidateCard({ candidate, index, selected, onSelect }: Candidat
         className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Kbd className={cn("w-5 justify-center", selected && "border-primary/40 text-primary")}>{index + 1}</Kbd>
-        <CoverArt src={candidate.cover_url} className="size-14" rounded="lg" />
+        <CoverArt src={cover} className="size-14" rounded="lg" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{candidate.title}</span>
           <span className="block truncate text-small text-muted-foreground">{candidate.artist}</span>

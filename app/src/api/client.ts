@@ -98,5 +98,8 @@ export function mediaUrl(path: string, params: Record<string, string> = {}): str
 
 export const fileAudioUrl = (filePath: string) => mediaUrl("/api/files/audio", { path: filePath })
 export const fileCoverUrl = (filePath: string) => mediaUrl("/api/covers/file", { path: filePath })
+/** Миниатюра обложки релиза через бэкенд: кэш на диске и запасной Deezer, если archive.org недоступен. */
+export const releaseCoverUrl = (releaseId: string, artist: string, album: string) =>
+  mediaUrl(`/api/covers/release/${encodeURIComponent(releaseId)}`, { artist, album })
 export const previewAudioUrl = (probeId: string, entryId: string) =>
   mediaUrl(`/api/preview/${encodeURIComponent(probeId)}/${encodeURIComponent(entryId)}/audio`)

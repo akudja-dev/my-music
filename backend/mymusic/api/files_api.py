@@ -56,6 +56,18 @@ def file_audio(path: str, ctx: AppContext = Depends(get_ctx)) -> FileResponse:
     return FileResponse(target, media_type=media)
 
 
+@router.get("/covers/release/{release_id}")
+def release_cover(release_id: str, artist: str = "", album: str = "", ctx: AppContext = Depends(get_ctx)) -> Response:
+    """Миниатюра обложки кандидата-релиза: кэш, Cover Art Archive, запасной Deezer."""
+    try:
+        data = ctx.covers.get(release_id, artist, album) if ctx.covers else None
+    except LookupError as exc:
+        raise HTTPException(404, detail=str(exc)) from exc
+    if data is None:
+        raise HTTPException(404, detail="обложки нет")
+    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+
 @router.get("/covers/file")
 def file_cover(path: str, ctx: AppContext = Depends(get_ctx)) -> Response:
     target = checked_path(ctx, path, AUDIO_EXTS)

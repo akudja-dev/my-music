@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { ApiError, api, call, configureApi, errorMessage, mediaUrl } from "./client"
+import { ApiError, api, call, configureApi, errorMessage, mediaUrl, releaseCoverUrl } from "./client"
 
 afterEach(() => configureApi(null))
 
@@ -64,4 +64,11 @@ describe("configureApi", () => {
   })
 
   it("без адреса mediaUrl пуст", () => expect(mediaUrl("/api/files/audio")).toBeNull())
+
+  it("обложка релиза идёт через бэкенд: кэш и запасной Deezer", () => {
+    configureApi({ url: "http://127.0.0.1:9", token: "tok" })
+    expect(releaseCoverUrl("r1", "Band", "Album")).toBe(
+      "http://127.0.0.1:9/api/covers/release/r1?artist=Band&album=Album&t=tok",
+    )
+  })
 })

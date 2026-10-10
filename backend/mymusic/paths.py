@@ -38,6 +38,10 @@ class AppPaths:
         return self.root / "cache" / "preview"
 
     @property
+    def release_covers(self) -> Path:
+        return self.root / "cache" / "covers"
+
+    @property
     def logs(self) -> Path:
         return self.root / "logs"
 

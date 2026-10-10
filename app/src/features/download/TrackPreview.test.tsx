@@ -31,6 +31,7 @@ describe("TrackPreview", () => {
     expect(screen.getByText("Opus 160 kbps, без перекодирования")).toBeInTheDocument()
     expect(await screen.findByText("Надёжное совпадение")).toBeInTheDocument()
     expect(screen.getByText("Band\\Album (2001)\\01 - Song.opus")).toBeInTheDocument()
+    expect(document.querySelector('img[src*="/api/covers/release/r1"]')).not.toBeNull()
   })
 
   it("правка названия уходит в задание, после постановки экран сбрасывается", async () => {

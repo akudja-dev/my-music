@@ -7,6 +7,7 @@ import shutil
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from . import __version__
 from .db import Database
 from .downloads.manager import DownloadManager
 from .downloads.preview import PreviewService
@@ -19,6 +20,8 @@ from .events import EventBus
 from .keycheck import JsonGetter, requests_get_json
 from .keystore import SECRET_NAMES, KeyringSecretStore, SecretStore
 from .logs import MASKER
+from .organize.config import FALLBACK_CONTACT
+from .organize.covers import ReleaseCovers
 from .organize.service import OrganizerService
 from .paths import AppPaths
 from .presets import PresetStore
@@ -60,6 +63,7 @@ class AppContext:
     downloads: Optional[DownloadManager] = None
     preview: Optional[PreviewService] = None
     organizer: Optional[OrganizerService] = None
+    covers: Optional[ReleaseCovers] = None
     services: list[Any] = field(default_factory=list)
     http_json: JsonGetter = requests_get_json
     exit_handler: Optional[Callable[[int], None]] = None
@@ -142,6 +146,7 @@ def build_context(
         downloads=downloads,
         preview=preview,
         organizer=organizer,
+        covers=ReleaseCovers(paths.release_covers, f"MyMusic/{__version__} ( {FALLBACK_CONTACT} )"),
     )
     context.services.extend([organizer, downloads])
     return context

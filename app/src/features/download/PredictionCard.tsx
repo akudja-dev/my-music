@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query"
 import { CircleCheck, CircleHelp, ExternalLink, Inbox, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
+import { releaseCoverUrl } from "@/api/client"
 import type { Prediction } from "@/api/downloads"
 import { CoverArt } from "@/components/common/CoverArt"
 import { StatusBadge } from "@/components/common/StatusBadge"
@@ -72,7 +73,13 @@ function PredictionBody({ prediction }: { prediction: Prediction }) {
       </div>
       {match && (
         <div className="flex items-center gap-3">
-          <CoverArt src={prediction.cover_url ?? match.cover_url} className="size-14" />
+          <CoverArt
+            src={
+              (match.release_id && releaseCoverUrl(match.release_id, match.artist, match.title)) ||
+              prediction.cover_url
+            }
+            className="size-14"
+          />
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{match.title}</p>
             <p className="truncate text-small text-muted-foreground">{candidateMeta(match)}</p>

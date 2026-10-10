@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
+import { mockApi } from "@/test/api"
 import { makeCandidate } from "@/test/fixtures"
 import { renderWithProviders } from "@/test/render"
 import { CandidateCard } from "./CandidateCard"
@@ -27,6 +28,16 @@ describe("CandidateCard", () => {
     expect(await screen.findByText("Названия треков")).toBeInTheDocument()
     expect(screen.getByText("-5%")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Открыть в MusicBrainz" })).toBeInTheDocument()
+  })
+
+  it("обложка кандидата берётся через бэкенд", () => {
+    mockApi({})
+    const { container } = renderWithProviders(
+      <CandidateCard candidate={makeCandidate()} index={0} selected={false} onSelect={() => {}} />,
+    )
+    expect(container.querySelector("img")?.getAttribute("src")).toContain(
+      "/api/covers/release/r1?artist=Band&album=Album",
+    )
   })
 
   it("выбранный кандидат отмечен для экранных дикторов", () => {
