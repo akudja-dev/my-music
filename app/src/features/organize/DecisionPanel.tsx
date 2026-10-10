@@ -86,7 +86,7 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 id="decision-title" className="truncate text-title font-semibold">
-            {group.title}
+            {summary.title}
           </h2>
           <p className="mt-1 text-small text-muted-foreground">
             {countLabel(group.files.length, FILES)} во входящих{group.reason ? `: ${group.reason}` : ""}
@@ -158,7 +158,7 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
       <ReleaseDialog
         open={manual}
         onOpenChange={setManual}
-        description={`Релиз для «${group.title}»: файлы лягут по его трекам и тегам.`}
+        description={`Релиз для «${summary.title}»: файлы лягут по его трекам и тегам.`}
         pending={resolve.isPending}
         onSubmit={(releaseId) =>
           decide({ kind: "musicbrainz", value: releaseId }, `«${summary.title}» в библиотеке по указанному релизу`)

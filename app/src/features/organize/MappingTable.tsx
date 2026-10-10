@@ -3,6 +3,9 @@ import type { Candidate, GroupFile } from "@/api/organize"
 import { cn } from "@/lib/utils"
 import { DURATION_TOLERANCE, formatDiff, mapFiles, trackNumber } from "./labels"
 
+/** Сколько треков без файла назвать по имени: у сборника их бывает три десятка. */
+const MISSING_SHOWN = 5
+
 /** Какой файл ляжет на какой трек выбранного релиза; далёкие длительности и пропуски подсвечены. */
 export function MappingTable({ files, candidate }: { files: GroupFile[]; candidate: Candidate }) {
   const { rows, missing } = mapFiles(files, candidate)
@@ -62,7 +65,12 @@ export function MappingTable({ files, candidate }: { files: GroupFile[]; candida
       </table>
       {missing.length > 0 && (
         <p className="border-t border-border px-3 py-2 text-caption text-muted-foreground">
-          Без файла: {missing.map((track) => `${trackNumber(track)}. ${track.title}`).join(", ")}
+          {missing.length > MISSING_SHOWN ? `Без файла (${missing.length}): ` : "Без файла: "}
+          {missing
+            .slice(0, MISSING_SHOWN)
+            .map((track) => `${trackNumber(track)}. ${track.title}`)
+            .join(", ")}
+          {missing.length > MISSING_SHOWN && ` и ещё ${missing.length - MISSING_SHOWN}`}
         </p>
       )}
     </div>

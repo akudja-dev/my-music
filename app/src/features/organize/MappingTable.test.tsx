@@ -23,4 +23,11 @@ describe("MappingTable", () => {
     expect(within(second).getByText("Не сопоставлен")).toBeInTheDocument()
     expect(screen.getByText("Без файла: 2. Two, 3. Three")).toBeInTheDocument()
   })
+
+  it("длинный список треков без файла сокращается", () => {
+    const tracks = Array.from({ length: 8 }, (_, index) => makeTrackRef({ position: index + 1, title: `T${index + 1}` }))
+    const candidate = makeCandidate({ tracks, mapping: [{ file_index: 0, track_index: 0, duration_diff: 0 }] })
+    renderWithProviders(<MappingTable files={[makeGroupFile()]} candidate={candidate} />)
+    expect(screen.getByText("Без файла (7): 2. T2, 3. T3, 4. T4, 5. T5, 6. T6 и ещё 2")).toBeInTheDocument()
+  })
 })

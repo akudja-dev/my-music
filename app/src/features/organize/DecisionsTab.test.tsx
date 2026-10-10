@@ -85,6 +85,16 @@ describe("DecisionsTab", () => {
     await vi.waitFor(() => expect(resolveCall(api)?.body).toEqual({ kind: "musicbrainz", value: RELEASE }))
   })
 
+  it("заголовок панели совпадает с названием в списке", async () => {
+    mockApi({
+      "GET /api/organize/decisions": () => [makeDecision({ title: "Band - Song" })],
+      "GET /api/organize/decisions/g1": () => makeGroup({ title: "Band - Folder Guess" }),
+      "GET /api/settings": () => makeSettings(),
+    })
+    renderWithProviders(<DecisionsTab />)
+    expect(await screen.findByRole("heading", { name: "Band - Song" })).toBeInTheDocument()
+  })
+
   it("после последнего решения пустое состояние без ошибки", async () => {
     setup(["g1"])
     await screen.findByText("Album (Deluxe)")
