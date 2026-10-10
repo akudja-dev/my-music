@@ -70,7 +70,9 @@ def test_single_video():
     assert result.kind == "single"
     entry = result.entries[0]
     assert (entry.tags.artist, entry.tags.title) == ("Rick Astley", "Never Gonna Give You Up")
-    assert [f.format_id for f in result.formats] == ["140", "251"]
+    # Порядок yt-dlp (лучший последним) сохраняется: bestaudio выберет Opus 251,
+    # хотя у AAC 140 битрейт чуть выше. Превью должно обещать то, что скачается.
+    assert [f.format_id for f in result.formats] == ["251", "140"]
     assert [c.title for c in result.chapters] == ["Intro", "Часть 2"]
     assert prober.get(result.probe_id) == result
     assert prober.raw(result.probe_id, "dQw4w9WgXcQ")["id"] == "dQw4w9WgXcQ"

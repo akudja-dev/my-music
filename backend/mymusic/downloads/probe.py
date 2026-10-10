@@ -244,7 +244,12 @@ class Prober:
 
 
 def audio_formats(info: dict[str, Any]) -> list[FormatInfo]:
-    """Только аудиопотоки, лучшие первыми. Раскадровки и видео отбрасываются."""
+    """Только аудиопотоки, лучшие первыми. Раскадровки и видео отбрасываются.
+
+    yt-dlp уже отсортировал formats по своему предпочтению (лучший последним),
+    поэтому порядок только переворачивается: первым идёт тот поток, который
+    выберет bestaudio, а не тот, у которого битрейт на килобит выше.
+    """
     formats = [
         FormatInfo(
             format_id=str(item.get("format_id")),
@@ -258,7 +263,7 @@ def audio_formats(info: dict[str, Any]) -> list[FormatInfo]:
         for item in info.get("formats") or []
         if item.get("vcodec") in ("none", None) and item.get("acodec") not in (None, "none")
     ]
-    return sorted(formats, key=lambda item: item.abr or 0, reverse=True)
+    return list(reversed(formats))
 
 
 def _chapters(info: dict[str, Any]) -> list[Chapter]:

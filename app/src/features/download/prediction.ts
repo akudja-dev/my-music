@@ -17,13 +17,19 @@ export function predictionStatus(status: string): { label: string; tone: Predict
   }
 }
 
+function yearLabel(candidate: Candidate): string | null {
+  if (candidate.year && candidate.original_year && candidate.original_year !== candidate.year) {
+    return `${candidate.year} (оригинал ${candidate.original_year})`
+  }
+  return candidate.year ? String(candidate.year) : null
+}
+
 /** «Band · Album · 2001 · GB», год оригинала в скобках, если отличается. */
 export function candidateLine(candidate: Candidate): string {
-  const year =
-    candidate.year && candidate.original_year && candidate.original_year !== candidate.year
-      ? `${candidate.year} (оригинал ${candidate.original_year})`
-      : candidate.year
-        ? String(candidate.year)
-        : null
-  return [candidate.artist, candidate.title, year, candidate.country].filter(Boolean).join(" · ")
+  return [candidate.artist, candidate.title, yearLabel(candidate), candidate.country].filter(Boolean).join(" · ")
+}
+
+/** Строка под названием релиза: «Band · 2001 · GB», название уже стоит выше. */
+export function candidateMeta(candidate: Candidate): string {
+  return [candidate.artist, yearLabel(candidate), candidate.country].filter(Boolean).join(" · ")
 }

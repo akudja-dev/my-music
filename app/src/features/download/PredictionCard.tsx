@@ -9,7 +9,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Skeleton } from "@/components/ui/skeleton"
 import { FILES, countLabel, formatPercent } from "@/lib/format"
 import { openUrl } from "@/lib/platform"
-import { type PredictionTone, candidateLine, predictionStatus } from "./prediction"
+import { type PredictionTone, candidateMeta, predictionStatus } from "./prediction"
 
 const ICONS: Record<PredictionTone, LucideIcon> = { success: CircleCheck, warning: CircleHelp, muted: Inbox }
 
@@ -75,7 +75,7 @@ function PredictionBody({ prediction }: { prediction: Prediction }) {
           <CoverArt src={prediction.cover_url ?? match.cover_url} className="size-14" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{match.title}</p>
-            <p className="truncate text-small text-muted-foreground">{candidateLine(match)}</p>
+            <p className="truncate text-small text-muted-foreground">{candidateMeta(match)}</p>
             <p className="text-caption text-muted-foreground tabular-nums">Совпадение {formatPercent(match.score)}</p>
           </div>
           {musicbrainz && (
