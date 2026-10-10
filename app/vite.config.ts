@@ -20,6 +20,8 @@ export default defineConfig({
   },
   build: {
     sourcemap: Boolean(process.env.TAURI_ENV_DEBUG),
+    // Бандл грузится с локального диска окна, а не по сети: полмегабайта не проблема.
+    chunkSizeWarningLimit: 1500,
   },
   test: {
     environment: "jsdom",
