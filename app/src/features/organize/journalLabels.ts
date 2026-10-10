@@ -1,4 +1,4 @@
-import type { Journal } from "@/api/runs"
+import type { Journal, UndoCounts } from "@/api/runs"
 
 const SOURCES: Record<string, string> = {
   download: "Загрузка",
@@ -36,4 +36,10 @@ export function journalCounts(journal: Pick<Journal, "counts">): { moved: number
     tagged: count(counts.files_tagged),
     covers: count(counts.covers_embedded) + count(counts.covers_written),
   }
+}
+
+/** Что вернёт откат: итог сухого прогона для подтверждения. */
+export function undoSummary(counts: UndoCounts): string {
+  const base = `Вернётся файлов: ${counts.moves}, теги: ${counts.tags}, обложки: ${counts.covers}, папки: ${counts.dirs}.`
+  return counts.errors ? `${base} Не получится: ${counts.errors}.` : base
 }
