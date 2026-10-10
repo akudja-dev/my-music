@@ -198,7 +198,7 @@ function SavePresetDialog({ open, onOpenChange, options, onSaved }: SavePresetDi
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
-        <form onSubmit={save} className="grid gap-4">
+        <form onSubmit={save} className="grid grid-cols-1 gap-4">
           <DialogHeader>
             <DialogTitle>Новый пресет</DialogTitle>
             <DialogDescription>Запомнит формат, качество и SponsorBlock для следующих загрузок.</DialogDescription>

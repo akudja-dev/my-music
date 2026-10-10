@@ -35,7 +35,7 @@ export function PredictionCard({ query, idle = false, action }: PredictionCardPr
             Проверка найдёт релиз и покажет, куда лягут файлы и какая будет обложка.
           </p>
         ) : query.isPending ? (
-          <div aria-busy="true" aria-label="Ищу релиз" className="grid gap-3">
+          <div aria-busy="true" aria-label="Ищу релиз" className="grid grid-cols-1 gap-3">
             <Skeleton className="h-6 w-44 rounded-full" />
             <div className="flex items-center gap-3">
               <Skeleton className="size-14 rounded-md" />
@@ -63,7 +63,7 @@ function PredictionBody({ prediction }: { prediction: Prediction }) {
   const paths = prediction.tracks.map((track) => track.target_relative)
   const musicbrainz = match?.musicbrainz_url ?? null
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge tone={status.tone} icon={ICONS[status.tone]}>
           {status.label}
@@ -92,7 +92,7 @@ function PredictionBody({ prediction }: { prediction: Prediction }) {
         </div>
       )}
       {paths.length > 0 && (
-        <ul className="grid gap-1 rounded-lg bg-muted/60 p-2.5 font-mono text-caption">
+        <ul className="grid grid-cols-1 gap-1 rounded-lg bg-muted/60 p-2.5 font-mono text-caption">
           {paths.slice(0, 4).map((path) => (
             <li key={path} className="truncate" title={path}>
               {path}

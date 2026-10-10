@@ -33,12 +33,16 @@ export function ActiveJobs() {
 
   const active = jobs.data.filter(isActiveJob).length
   const finished = jobs.data.length - active
+  const failed = jobs.data.filter((job) => job.state === "failed" || job.state === "partial").length
+  const summary = active
+    ? `${countLabel(active, JOBS)} в работе`
+    : failed
+      ? `С ошибками: ${countLabel(failed, JOBS)}`
+      : "Всё скачано"
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <p className="text-small text-muted-foreground">
-          {active ? `${countLabel(active, JOBS)} в работе` : "Всё скачано"}
-        </p>
+        <p className="text-small text-muted-foreground">{summary}</p>
         {finished > 0 && (
           <Button
             variant="ghost"
@@ -64,7 +68,7 @@ export function ActiveJobs() {
 
 function JobsSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Загружаю очередь" className="grid gap-3">
+    <div aria-busy="true" aria-label="Загружаю очередь" className="grid grid-cols-1 gap-3">
       {Array.from({ length: 3 }, (_, index) => (
         <div key={index} className="flex items-center gap-3 rounded-xl border border-border p-3">
           <Skeleton className="size-14 rounded-lg" />

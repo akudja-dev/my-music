@@ -102,7 +102,7 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
           </>
         }
       />
-      <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <MetadataCard tags={tags} onChange={setTags} />
         <PredictionCard query={prediction} />
         {probe.chapters.length > 0 && (

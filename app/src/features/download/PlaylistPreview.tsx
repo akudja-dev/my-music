@@ -128,7 +128,7 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
         onToggle={(id) => setSelection(toggleEntry(selection, id))}
         probeId={probe.probe_id}
       />
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {mode === "album" && <AlbumCard value={album} onChange={setAlbum} />}
         <PredictionCard
           query={prediction}

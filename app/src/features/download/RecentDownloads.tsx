@@ -17,7 +17,7 @@ export function RecentDownloads() {
       <h2 id="recent-downloads" className="mb-3 text-subtitle font-semibold">
         Недавние загрузки
       </h2>
-      <ul className="grid gap-1">
+      <ul className="grid grid-cols-1 gap-1">
         {items.map((item, index) => (
           <RecentRow key={item.item_id} item={item} index={index} />
         ))}

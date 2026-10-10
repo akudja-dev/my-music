@@ -55,6 +55,19 @@ describe("jobStatus", () => {
     })
     expect(jobStatus(job)).toMatchObject({ label: "Готово частично: 1 из 2", tone: "warning" })
   })
+
+  it("частичный итог не прячется за «Входящими»", () => {
+    const items = [makeItem({ id: "a", state: "done" }), makeItem({ id: "b", state: "failed" })]
+    for (const organize_state of ["in_inbox", null] as const) {
+      expect(jobStatus(playlist({ state: "partial", organize_state, items }))).toMatchObject({
+        label: "Готово частично: 1 из 2",
+        tone: "warning",
+      })
+    }
+    expect(jobStatus(playlist({ state: "partial", organize_state: "needs_decision", items })).label).toBe(
+      "Требует решения",
+    )
+  })
 })
 
 describe("itemStatus", () => {
@@ -121,6 +134,9 @@ describe("jobMilestone", () => {
   it("входящие, частичный итог и ошибка", () => {
     expect(jobMilestone(running, makeJob({ state: "done", organize_state: null }))?.body).toBe("«Song» во «Входящих»")
     expect(jobMilestone(running, makeJob({ state: "partial", organize_state: "done" }))?.body).toBe(
+      "«Song»: скачано не всё",
+    )
+    expect(jobMilestone(running, makeJob({ state: "partial", organize_state: "in_inbox" }))?.body).toBe(
       "«Song»: скачано не всё",
     )
     expect(jobMilestone(running, makeJob({ state: "failed" }))).toEqual({ title: "Загрузка не удалась", body: "Song" })

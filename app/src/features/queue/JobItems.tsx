@@ -14,22 +14,28 @@ export function JobItems({ job }: { job: Job }) {
   const command = useJobCommand()
   const retry = (name: JobCommand) => command.mutate({ id: job.id, command: name })
   return (
-    <ol aria-label={`Треки: ${job.title}`} className="mt-1 grid gap-0.5">
-      {job.items.map((item) => (
-        <ItemRow key={item.id} item={item} onRetry={() => retry("retry")} />
+    <ol aria-label={`Треки: ${job.title}`} className="mt-1 grid grid-cols-1 gap-0.5">
+      {job.items.map((item, index) => (
+        <ItemRow
+          key={item.id}
+          item={item}
+          number={item.tags.tracknumber ?? index + 1}
+          onRetry={() => retry("retry")}
+        />
       ))}
     </ol>
   )
 }
 
-function ItemRow({ item, onRetry }: { item: JobItem; onRetry: () => void }) {
+/** Номер: трек альбома, иначе место в задании (idx бэкенда с единицы и у глав бывает 1001). */
+function ItemRow({ item, number, onRetry }: { item: JobItem; number: number; onRetry: () => void }) {
   const status = itemStatus(item)
   const title = item.tags.title ?? item.title ?? item.url
   const path = item.final_path ?? (item.state === "done" ? item.file_path : null)
   return (
     <li className="rounded-lg px-2 py-1.5 transition-colors duration-120 hover:bg-accent/60">
       <div className="flex items-center gap-3">
-        <span className="w-6 shrink-0 text-right text-caption text-muted-foreground tabular-nums">{item.idx + 1}</span>
+        <span className="w-6 shrink-0 text-right text-caption text-muted-foreground tabular-nums">{number}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-small">{title}</p>
           {item.state === "downloading" && (

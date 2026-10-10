@@ -78,7 +78,7 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
           <BatchRow key={url} url={url} query={probes[index]} />
         ))}
       </ul>
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <OptionsCard state={download} formats={[]} />
       </div>
       <DownloadBar

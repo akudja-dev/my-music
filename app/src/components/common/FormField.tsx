@@ -13,7 +13,7 @@ export function FormField({ label, hint, className, ...input }: FormFieldProps) 
   const id = useId()
   const hintId = hint ? `${id}-hint` : undefined
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid grid-cols-1 gap-1.5", className)}>
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} aria-describedby={hintId} {...input} />
       {hint && (

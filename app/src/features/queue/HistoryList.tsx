@@ -27,7 +27,7 @@ export function HistoryList() {
   const items = history.data?.pages.flat() ?? []
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <Input
         type="search"
         aria-label="Поиск по истории"

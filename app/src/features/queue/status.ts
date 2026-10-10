@@ -49,30 +49,23 @@ export function jobStatus(job: Job): StatusView {
   }
 }
 
+/** Организация в работе или ждёт решения важнее итога; частичный итог важнее «Входящих». */
 function finishedStatus(job: Job): StatusView {
-  const partial = job.state === "partial"
   switch (job.organize_state) {
     case "pending":
     case "running":
       return { label: "Организация", tone: "info", icon: Sparkles }
     case "needs_decision":
       return { label: "Требует решения", tone: "warning", icon: CircleHelp }
-    case "in_inbox":
-      return { label: "Во входящих", tone: "info", icon: Inbox }
     case "failed":
       return { label: "Ошибка организации", tone: "destructive", icon: CircleAlert }
-    default:
-      if (partial) {
-        return {
-          label: `Готово частично: ${job.counts.done} из ${job.counts.total}`,
-          tone: "warning",
-          icon: CircleAlert,
-        }
-      }
-      return job.organize_state === "done"
-        ? { label: "Готово", tone: "success", icon: CircleCheck }
-        : { label: "Во входящих", tone: "info", icon: Inbox }
   }
+  if (job.state === "partial") {
+    return { label: `Готово частично: ${job.counts.done} из ${job.counts.total}`, tone: "warning", icon: CircleAlert }
+  }
+  return job.organize_state === "done"
+    ? { label: "Готово", tone: "success", icon: CircleCheck }
+    : { label: "Во входящих", tone: "info", icon: Inbox }
 }
 
 function capitalize(text: string): string {
@@ -156,13 +149,10 @@ export function jobMilestone(previousKey: string | undefined, job: Job): { title
       return null
     case "failed":
       return { title: "Загрузка готова", body: `«${job.title}»: организация не удалась` }
-    case "in_inbox":
-    case null:
-      return { title: "Загрузка готова", body: `«${job.title}» во «Входящих»` }
-    default:
-      return {
-        title: "Загрузка готова",
-        body: job.state === "partial" ? `«${job.title}»: скачано не всё` : `«${job.title}» в библиотеке`,
-      }
+  }
+  if (job.state === "partial") return { title: "Загрузка готова", body: `«${job.title}»: скачано не всё` }
+  return {
+    title: "Загрузка готова",
+    body: job.organize_state === "done" ? `«${job.title}» в библиотеке` : `«${job.title}» во «Входящих»`,
   }
 }
