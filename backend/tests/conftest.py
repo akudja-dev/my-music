@@ -49,26 +49,36 @@ def silence_files(tmp_path_factory) -> dict[str, Path]:
     return created
 
 
+def offline_settings():
+    """Настройки тестов API: без автоорганизации, чтобы загрузки не запускали опознание."""
+    from mymusic.settings import Settings
+
+    settings = Settings()
+    settings.organize.auto_organize = False
+    return settings
+
+
 @pytest.fixture()
 def ctx(paths):
     from fakes import FakeYTMusicClient
+    from organize_fakes import TitleIdentifier, engine_factory
 
     from mymusic.context import build_context
     from mymusic.downloads.sponsorblock import SponsorBlockGate
     from mymusic.keystore import MemorySecretStore
-    from mymusic.settings import Settings
 
     context = build_context(
         paths,
         TOKEN,
         secrets=MemorySecretStore(),
-        settings_defaults=Settings,
+        settings_defaults=offline_settings,
         which=lambda name: None,
         version_of=lambda cmd: None,
         ytmusic_factory=lambda: FakeYTMusicClient(),
         retry_delays=(0.01, 0.01),
         download_poll=0.02,
         sponsorblock_gate=SponsorBlockGate(get=lambda url, **kwargs: object()),
+        engine_factory=engine_factory(TitleIdentifier()),
     )
     context.http_json = lambda url, params: None
     context.exit_codes = []

@@ -19,6 +19,7 @@ from .events import EventBus
 from .keycheck import JsonGetter, requests_get_json
 from .keystore import SECRET_NAMES, KeyringSecretStore, SecretStore
 from .logs import MASKER
+from .organize.service import OrganizerService
 from .paths import AppPaths
 from .presets import PresetStore
 from .settings import Settings, SettingsStore, default_settings
@@ -58,6 +59,7 @@ class AppContext:
     prober: Optional[Prober] = None
     downloads: Optional[DownloadManager] = None
     preview: Optional[PreviewService] = None
+    organizer: Optional[OrganizerService] = None
     services: list[Any] = field(default_factory=list)
     http_json: JsonGetter = requests_get_json
     exit_handler: Optional[Callable[[int], None]] = None
@@ -95,6 +97,7 @@ def build_context(
     download_poll: float = 0.5,
     cover_get: Optional[Callable[..., Any]] = None,
     sponsorblock_gate: Optional[SponsorBlockGate] = None,
+    engine_factory: Optional[Callable[..., Any]] = None,
 ) -> AppContext:
     paths.ensure()
     db = Database(paths.db)
@@ -116,6 +119,11 @@ def build_context(
                                 retry_delays=retry_delays, poll_interval=download_poll, cover_get=cover_get,
                                 sponsorblock=sponsorblock_gate)
     preview = PreviewService(prober, ytdl, paths.preview_cache, tools.ffmpeg_location, session=http_session)
+    organizer = OrganizerService(
+        settings=settings, secrets=secret_store, tools=tools, paths=paths, db=db, bus=bus,
+        jobs=jobs, prober=prober, engine_factory=engine_factory,
+    )
+    downloads.on_job_done = organizer.enqueue_job
     context = AppContext(
         paths=paths,
         token=token,
@@ -133,6 +141,7 @@ def build_context(
         prober=prober,
         downloads=downloads,
         preview=preview,
+        organizer=organizer,
     )
-    context.services.append(downloads)
+    context.services.extend([organizer, downloads])
     return context
