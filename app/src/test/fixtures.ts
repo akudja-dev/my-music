@@ -9,6 +9,7 @@ import type {
   SearchItem,
 } from "@/api/downloads"
 import type { DecisionSummary, Job, JobItem, Settings } from "@/api/types"
+import type { Group, GroupFile, InboxFile, TrackRef } from "@/api/organize"
 
 export function makeItem(overrides: Partial<JobItem> = {}): JobItem {
   return {
@@ -290,6 +291,66 @@ export function makeHistoryItem(overrides: Partial<HistoryItem> = {}): HistoryIt
     path: "C:\\Music\\Band\\Album (2001)\\01 - Song.opus",
     downloaded_at: "2026-10-10T12:00:00",
     exists: true,
+    ...overrides,
+  }
+}
+
+export function makeGroupFile(overrides: Partial<GroupFile> = {}): GroupFile {
+  return {
+    path: "C:\\Music\\_inbox\\Band - Song.opus",
+    name: "Band - Song.opus",
+    title: "Song",
+    artist: "Band",
+    album: null,
+    tracknumber: null,
+    duration: 215,
+    has_art: true,
+    ...overrides,
+  }
+}
+
+export function makeTrackRef(overrides: Partial<TrackRef> = {}): TrackRef {
+  return { position: 1, disc: 1, title: "Song", length: 214, artist: "Band", ...overrides }
+}
+
+export function makeGroup(overrides: Partial<Group> = {}): Group {
+  const mapping = [{ file_index: 0, track_index: 0, duration_diff: 1 }]
+  return {
+    group_id: "g1",
+    status: "ask",
+    reason: null,
+    title: "Band - Album",
+    source_dir: "C:\\Music\\_inbox",
+    files: [makeGroupFile()],
+    alternatives: [
+      makeCandidate({ release_id: "r1", title: "Album", score: 0.72, tracks: [makeTrackRef()], mapping }),
+      makeCandidate({ release_id: "r2", title: "Album (Deluxe)", score: 0.64, tracks: [makeTrackRef()], mapping }),
+    ],
+    match: null,
+    plan: null,
+    applicable: false,
+    applied: false,
+    job_id: "j1",
+    ...overrides,
+  }
+}
+
+export function makeInboxFile(overrides: Partial<InboxFile> = {}): InboxFile {
+  return {
+    path: "C:\\Music\\_inbox\\Band - Song.opus",
+    relative: "Band - Song.opus",
+    name: "Band - Song.opus",
+    title: "Song",
+    artist: "Band",
+    album: null,
+    duration: 215,
+    size: 3_400_000,
+    has_art: true,
+    modified: "2026-10-10T12:00:00",
+    job_id: "j1",
+    source_url: "https://www.youtube.com/watch?v=x",
+    note: "релиз не найден",
+    pending_decision: null,
     ...overrides,
   }
 }

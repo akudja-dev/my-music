@@ -7,6 +7,7 @@ import type { Job } from "@/api/types"
 import { jobMilestone, milestoneKey } from "@/features/queue/status"
 import { notifyInBackground } from "@/lib/platform"
 import { useNavigation } from "@/stores/navigation"
+import { useOrganizer } from "@/stores/organizer"
 import { showNotice } from "./notices"
 
 function patchLists(client: QueryClient, patch: ItemPatch): void {
@@ -50,6 +51,14 @@ export function useEventSync(socket: EventSocket = events): void {
       socket.on("job_progress", (progress) => patchLists(client, progress)),
       socket.on("job_removed", ({ id }) => dropJob(client, id)),
       socket.on("decisions", () => void client.invalidateQueries({ queryKey: keys.decisions })),
+      // Разбор входящих двигает файлы: пути в истории тоже меняются.
+      socket.on("inbox", () => {
+        void client.invalidateQueries({ queryKey: keys.inbox })
+        void client.invalidateQueries({ queryKey: keys.history })
+      }),
+      socket.on("journals", () => void client.invalidateQueries({ queryKey: keys.journals })),
+      socket.on("organizer", (event) => useOrganizer.getState().setBusy(event)),
+      socket.on("organizer_progress", (event) => useOrganizer.getState().setProgress(event)),
       socket.on("notice", (notice) => showNotice(notice, useNavigation.getState().navigate)),
     ]
     return () => {

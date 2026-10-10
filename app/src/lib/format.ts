@@ -44,6 +44,7 @@ export const FILES: PluralForms = ["файл", "файла", "файлов"]
 export const JOBS: PluralForms = ["задание", "задания", "заданий"]
 export const GROUPS: PluralForms = ["группа", "группы", "групп"]
 export const CHAPTERS: PluralForms = ["глава", "главы", "глав"]
+export const DISCS: PluralForms = ["диск", "диска", "дисков"]
 
 /** Форма слова для числа: 1 трек, 2 трека, 5 треков, 11 треков, 21 трек. */
 export function plural(count: number, forms: PluralForms): string {
@@ -58,6 +59,11 @@ export function plural(count: number, forms: PluralForms): string {
 
 export function countLabel(count: number, forms: PluralForms): string {
   return `${count} ${plural(count, forms)}`
+}
+
+/** Первая буква заглавная: заметки бэкенда приходят строчными. */
+export function capitalize(text: string): string {
+  return text ? text.charAt(0).toLocaleUpperCase("ru") + text.slice(1) : text
 }
 
 const timeFormat = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" })

@@ -6,6 +6,7 @@ import { EventSocket } from "@/api/events"
 import { keys } from "@/api/queries"
 import type { Job } from "@/api/types"
 import { notifyInBackground } from "@/lib/platform"
+import { useOrganizer } from "@/stores/organizer"
 import { makeItem, makeJob } from "@/test/fixtures"
 import { FakeSocket } from "@/test/fake-socket"
 import { createTestClient } from "@/test/render"
@@ -16,6 +17,8 @@ vi.mock("@/lib/platform", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform")>()),
   notifyInBackground: vi.fn(async () => undefined),
 }))
+
+const idleOrganizer = useOrganizer.getState()
 
 function setup() {
   const client = createTestClient()
@@ -32,6 +35,7 @@ function setup() {
 
 beforeEach(() => {
   FakeSocket.all = []
+  useOrganizer.setState(idleOrganizer, true)
 })
 
 describe("useEventSync", () => {
@@ -85,6 +89,30 @@ describe("useEventSync", () => {
     const invalidate = vi.spyOn(client, "invalidateQueries")
     server.send({ type: "decisions", data: { count: 2 }, ts: 1 })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.decisions })
+  })
+
+  it("входящие и журнал перечитываются, организатор сообщает, чем занят", () => {
+    const { client, server } = setup()
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+    server.send({ type: "inbox", data: {}, ts: 1 })
+    server.send({ type: "journals", data: {}, ts: 2 })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.inbox })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.history })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.journals })
+    server.send({ type: "organizer", data: { busy: true, task: "Опознаю входящие", queued: 2 }, ts: 3 })
+    server.send({
+      type: "organizer_progress",
+      data: { task: "Входящие", stage: "identify", current: 1, total: 3, message: "Band - Song" },
+      ts: 4,
+    })
+    expect(useOrganizer.getState()).toMatchObject({
+      busy: true,
+      task: "Опознаю входящие",
+      queued: 2,
+      progress: { current: 1, total: 3, message: "Band - Song" },
+    })
+    server.send({ type: "organizer", data: { busy: false, task: null, queued: 0 }, ts: 5 })
+    expect(useOrganizer.getState()).toMatchObject({ busy: false, task: null, progress: null })
   })
 
   it("итог задания даёт уведомление Windows один раз", () => {

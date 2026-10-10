@@ -17,6 +17,9 @@ export const keys = {
   jobs: ["jobs", "all"] as const,
   activeJobs: ["jobs", "active"] as const,
   decisions: ["decisions"] as const,
+  decision: (groupId: string) => ["decision", groupId] as const,
+  inbox: ["inbox"] as const,
+  journals: ["journals"] as const,
   presets: ["presets"] as const,
   history: ["history"] as const,
 }

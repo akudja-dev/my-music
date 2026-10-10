@@ -15,6 +15,7 @@ import {
 import { ACTIVE_JOB_STATES } from "@/api/cache"
 import type { Job, JobItem } from "@/api/types"
 import type { StatusTone } from "@/components/common/StatusBadge"
+import { capitalize } from "@/lib/format"
 
 export interface StatusView {
   label: string
@@ -66,10 +67,6 @@ function finishedStatus(job: Job): StatusView {
   return job.organize_state === "done"
     ? { label: "Готово", tone: "success", icon: CircleCheck }
     : { label: "Во входящих", tone: "info", icon: Inbox }
-}
-
-function capitalize(text: string): string {
-  return text ? text.charAt(0).toLocaleUpperCase("ru") + text.slice(1) : text
 }
 
 /** Состояние трека внутри задания. */
