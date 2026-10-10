@@ -239,7 +239,9 @@ class DownloadManager:
         return job
 
     def job(self, job_id: str) -> Optional[Job]:
-        return self.store.job(job_id)
+        """Задание очереди; убранное из списка для очереди не существует."""
+        job = self.store.job(job_id)
+        return None if job is None or job.hidden else job
 
     def jobs(self, active_only: bool = False) -> list[Job]:
         return self.store.jobs(active_only=active_only)
@@ -282,19 +284,19 @@ class DownloadManager:
         job = self._require(job_id)
         if any(item.state in ACTIVE for item in job.items):
             raise ValueError("сначала остановите загрузку")
-        self.store.delete_job(job_id)
+        self.store.hide_job(job_id)
         self.bus.publish("job_removed", {"id": job_id})
 
     def clear_finished(self) -> int:
         removed = 0
         for job_id in self.store.finished_job_ids():
-            if self.store.delete_job(job_id):
+            if self.store.hide_job(job_id):
                 removed += 1
                 self.bus.publish("job_removed", {"id": job_id})
         return removed
 
     def _require(self, job_id: str) -> Job:
-        job = self.store.job(job_id)
+        job = self.job(job_id)
         if job is None:
             raise KeyError(job_id)
         return job
@@ -450,8 +452,9 @@ class DownloadManager:
                 done = status.get("downloaded_bytes") or 0
                 total = status.get("total_bytes") or status.get("total_bytes_estimate")
                 fields = {
+                    # Оценка размера у HLS дробная, а байты в модели целые.
                     "progress": min(0.98, done / total) if total else 0.0,
-                    "downloaded_bytes": done, "total_bytes": total,
+                    "downloaded_bytes": round(done), "total_bytes": round(total) if total else None,
                     "speed": status.get("speed"), "eta": status.get("eta"),
                 }
                 self.bus.publish_throttled(

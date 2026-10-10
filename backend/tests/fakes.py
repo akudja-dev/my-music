@@ -97,8 +97,12 @@ def fake_download(
     thumbnail_size: Optional[tuple[int, int]] = (1280, 720),
     chapters: Optional[list[str]] = None,
     counter: Optional[dict] = None,
+    estimate: bool = False,
 ) -> Callable:
-    """Поведение для make_fake_ydl: хуки прогресса, файл, миниатюра, главы."""
+    """Поведение для make_fake_ydl: хуки прогресса, файл, миниатюра, главы.
+
+    estimate: размер приходит дробной оценкой total_bytes_estimate, как у HLS.
+    """
 
     def behaviour(ydl, url: str, download: bool) -> dict:
         from PIL import Image
@@ -117,14 +121,15 @@ def fake_download(
             if part_file:
                 (temp / f"{stem}.webm.part").write_bytes(b"partial")
             total = 1000
+            size = {"total_bytes_estimate": total + 0.75} if estimate else {"total_bytes": total}
             for step in range(1, steps + 1):
                 for hook in hooks:
                     hook({"status": "downloading", "downloaded_bytes": step * total // steps,
-                          "total_bytes": total, "speed": 100.0, "eta": 1})
+                          **size, "speed": 100.0, "eta": 1})
             if wait is not None:
                 while not wait.is_set():
                     for hook in hooks:
-                        hook({"status": "downloading", "downloaded_bytes": 500, "total_bytes": total})
+                        hook({"status": "downloading", "downloaded_bytes": 500, **size})
                     time.sleep(0.01)
             for hook in hooks:
                 hook({"status": "finished", "downloaded_bytes": total, "total_bytes": total})

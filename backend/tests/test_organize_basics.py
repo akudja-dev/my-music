@@ -182,3 +182,33 @@ def test_items_by_paths(db, tmp_path):
     assert [item.id for item in found.values()] == ["i"]
     store.update_job("j", organize_state="pending")
     assert store.job_ids_with_organize_state(["pending", "running"]) == ["j"]
+
+
+def test_fractional_sizes_from_older_rows_are_read(db):
+    store = JobStore(db)
+    store.insert({"id": "j", "created_at": "t", "updated_at": "t", "source_url": "s", "title": "T", "subtitle": None,
+                  "thumbnail": None, "kind": "single", "mode": "tracks", "options": "{}", "album": None,
+                  "folder": "", "state": "running"},
+                 [{"id": "i", "job_id": "j", "idx": 1, "url": "u", "tags": "{}", "state": "downloading"}])
+    store.update_item("i", downloaded_bytes=10.25, total_bytes=3219166.75)
+    item = store.job("j").items[0]
+    assert (item.downloaded_bytes, item.total_bytes) == (10, 3219167)
+
+
+def test_hidden_job_leaves_queue_but_keeps_history(db, tmp_path):
+    store = JobStore(db)
+    path = tmp_path / "x.mp3"
+    path.write_bytes(b"x")
+    store.insert({"id": "j", "created_at": "t", "updated_at": "t", "source_url": "s", "title": "T", "subtitle": None,
+                  "thumbnail": None, "kind": "playlist", "mode": "tracks", "options": "{}", "album": None,
+                  "folder": "", "state": "partial"},
+                 [{"id": "i", "job_id": "j", "idx": 1, "url": "u", "tags": "{}", "state": "done",
+                   "file_path": str(path)},
+                  {"id": "q", "job_id": "j", "idx": 2, "url": "u2", "tags": "{}", "state": "queued"}])
+    assert store.hide_job("j") is True
+    assert store.hide_job("j") is False
+    assert store.jobs() == [] and store.finished_job_ids() == []
+    assert store.queued_items(10) == []
+    assert store.job("j").hidden is True
+    assert [entry.item_id for entry in store.history()] == ["i"]
+    assert store.item_by_file(str(path)).id == "i"

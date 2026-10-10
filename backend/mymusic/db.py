@@ -97,6 +97,11 @@ MIGRATIONS: list[str] = [
         undone_at  TEXT
     );
     """,
+    # Убранное из очереди задание скрывается, а не удаляется: на его треках
+    # держатся история загрузок и источник файлов во «Входящих».
+    """
+    ALTER TABLE jobs ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 

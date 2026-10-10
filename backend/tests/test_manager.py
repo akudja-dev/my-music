@@ -262,7 +262,39 @@ def test_remove_and_clear(env, silence_files):
     assert wait_until(lambda: state_of(env, job.id) == "done")
     env["store"].update_job(job.id, organize_state="done")
     assert env["manager"].clear_finished() == 1
-    assert env["store"].job(job.id) is None
+    assert env["manager"].job(job.id) is None
+    assert env["manager"].jobs() == []
+    assert env["manager"].clear_finished() == 0
+    assert len(env["store"].history()) == 1
+
+
+def test_removed_job_keeps_history_and_source(env, silence_files):
+    probe = single_probe(env)
+    respond(env, {probe.entries[0].url: fake_download(silence_files["mp3"], "vid1")})
+    job = start_job(env, probe)
+    assert wait_until(lambda: state_of(env, job.id) == "done")
+    path = env["store"].history()[0].path
+    env["manager"].remove_job(job.id)
+    assert env["manager"].job(job.id) is None
+    with pytest.raises(KeyError):
+        env["manager"].remove_job(job.id)
+    with pytest.raises(KeyError):
+        env["manager"].retry_job(job.id)
+    assert [entry.path for entry in env["store"].history()] == [path]
+    assert env["store"].item_by_file(path).job_id == job.id
+
+
+def test_estimated_size_is_stored_as_whole_bytes(env, silence_files):
+    probe = single_probe(env)
+    release = threading.Event()
+    respond(env, {probe.entries[0].url: fake_download(silence_files["mp3"], "vid1", wait=release, estimate=True)})
+    job = start_job(env, probe)
+    try:
+        assert wait_until(lambda: env["store"].job(job.id).items[0].total_bytes is not None)
+        assert env["manager"].job(job.id).items[0].total_bytes == 1001
+    finally:
+        release.set()
+    assert wait_until(lambda: state_of(env, job.id) == "done")
 
 
 def test_create_job_validation(env):

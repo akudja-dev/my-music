@@ -168,6 +168,7 @@ class Job(BaseModel):
     organize_state: Optional[OrganizeState] = None
     organize_summary: Optional[dict[str, Any]] = None
     journal: Optional[str] = None
+    hidden: bool = False
     items: list[JobItem] = Field(default_factory=list)
 
     @computed_field

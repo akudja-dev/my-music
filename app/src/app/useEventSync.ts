@@ -14,6 +14,11 @@ function patchLists(client: QueryClient, patch: ItemPatch): void {
   client.setQueryData<Job[]>(keys.activeJobs, (list) => patchJobItem(list, patch))
 }
 
+function dropJob(client: QueryClient, id: string): void {
+  client.setQueryData<Job[]>(keys.jobs, (list) => removeJob(list, id))
+  client.setQueryData<Job[]>(keys.activeJobs, (list) => removeJob(list, id))
+}
+
 function cachedMilestone(client: QueryClient, id: string): string | undefined {
   const cached =
     client.getQueryData<Job[]>(keys.jobs)?.find((job) => job.id === id) ??
@@ -32,19 +37,18 @@ export function useEventSync(socket: EventSocket = events): void {
     const stops = [
       socket.on("settings", (settings) => client.setQueryData(keys.settings, settings)),
       socket.on("job", (job) => {
+        if (job.state === "done" || job.state === "partial") void client.invalidateQueries({ queryKey: keys.history })
+        // Убранное из очереди задание ещё меняется организацией: история да, список нет.
+        if (job.hidden) return dropJob(client, job.id)
         const milestone = jobMilestone(seen.get(job.id) ?? cachedMilestone(client, job.id), job)
         seen.set(job.id, milestoneKey(job))
         client.setQueryData<Job[]>(keys.jobs, (list) => upsertJob(list, job))
         client.setQueryData<Job[]>(keys.activeJobs, (list) => upsertJob(list, job, true))
-        if (job.state === "done" || job.state === "partial") void client.invalidateQueries({ queryKey: keys.history })
         if (milestone) void notifyInBackground(milestone.title, milestone.body)
       }),
       socket.on("job_item", (item) => patchLists(client, item)),
       socket.on("job_progress", (progress) => patchLists(client, progress)),
-      socket.on("job_removed", ({ id }) => {
-        client.setQueryData<Job[]>(keys.jobs, (list) => removeJob(list, id))
-        client.setQueryData<Job[]>(keys.activeJobs, (list) => removeJob(list, id))
-      }),
+      socket.on("job_removed", ({ id }) => dropJob(client, id)),
       socket.on("decisions", () => void client.invalidateQueries({ queryKey: keys.decisions })),
       socket.on("notice", (notice) => showNotice(notice, useNavigation.getState().navigate)),
     ]

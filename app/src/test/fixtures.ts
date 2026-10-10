@@ -14,7 +14,7 @@ export function makeItem(overrides: Partial<JobItem> = {}): JobItem {
   return {
     id: "i1",
     job_id: "j1",
-    idx: 0,
+    idx: 1,
     url: "https://youtu.be/x",
     extractor: "Youtube",
     video_id: "x",
@@ -66,6 +66,7 @@ export function makeJob(overrides: Partial<Job> = {}): Job {
     organize_state: null,
     organize_summary: null,
     journal: null,
+    hidden: false,
     items,
     progress: 0,
     counts: { total: items.length, done: 0, failed: 0, active: 0, queued: items.length },

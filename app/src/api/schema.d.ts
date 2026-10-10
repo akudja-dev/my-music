@@ -1257,6 +1257,11 @@ export interface components {
             } | null;
             /** Journal */
             journal?: string | null;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
             /** Items */
             items?: components["schemas"]["JobItem"][];
             /** Progress */

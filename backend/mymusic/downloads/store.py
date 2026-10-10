@@ -38,6 +38,11 @@ def _error(code: Optional[str], message: Optional[str]) -> Optional[ErrorInfo]:
     return ErrorInfo(code=code, message=message, action=ACTIONS.get(code))
 
 
+def _whole(value: Optional[float]) -> Optional[int]:
+    """Байты целые: строки до исправления хранят дробную оценку размера HLS."""
+    return None if value is None else round(value)
+
+
 def _normcase(path: str) -> str:
     return os.path.normcase(os.path.abspath(path))
 
@@ -93,8 +98,9 @@ class JobStore:
         assignments = ", ".join(f"{key} = :{key}" for key in values)
         self.db.execute(f"UPDATE {table} SET {assignments} WHERE id = :row_id", {**values, "row_id": row_id})
 
-    def delete_job(self, job_id: str) -> bool:
-        return self.db.execute("DELETE FROM jobs WHERE id = ?", (job_id,)).rowcount > 0
+    def hide_job(self, job_id: str) -> bool:
+        """Убирает задание из очереди. Треки остаются: на них держится история."""
+        return self.db.execute("UPDATE jobs SET hidden = 1 WHERE id = ? AND hidden = 0", (job_id,)).rowcount > 0
 
     # --- Чтение ------------------------------------------------------------
 
@@ -111,9 +117,9 @@ class JobStore:
         return self._to_job(row) if row else None
 
     def jobs(self, active_only: bool = False, limit: int = 200) -> list[Job]:
-        sql = "SELECT * FROM jobs"
+        sql = "SELECT * FROM jobs WHERE hidden = 0"
         if active_only:
-            sql += " WHERE state IN ('queued', 'running', 'paused')"
+            sql += " AND state IN ('queued', 'running', 'paused')"
         sql += " ORDER BY created_at DESC LIMIT ?"
         return [self._to_job(row) for row in self.db.query(sql, (limit,))]
 
@@ -126,14 +132,14 @@ class JobStore:
     def queued_items(self, limit: int) -> list[JobItem]:
         rows = self.db.query(
             "SELECT i.* FROM job_items i JOIN jobs j ON j.id = i.job_id "
-            "WHERE i.state = 'queued' ORDER BY j.created_at, i.idx LIMIT ?",
+            "WHERE i.state = 'queued' AND j.hidden = 0 ORDER BY j.created_at, i.idx LIMIT ?",
             (limit,),
         )
         return [self._to_item(row) for row in rows]
 
     def finished_job_ids(self) -> list[str]:
         rows = self.db.query(
-            "SELECT id FROM jobs WHERE state IN ('done', 'partial', 'failed', 'canceled') "
+            "SELECT id FROM jobs WHERE hidden = 0 AND state IN ('done', 'partial', 'failed', 'canceled') "
             "AND (organize_state IS NULL OR organize_state NOT IN ('pending', 'running'))"
         )
         return [row["id"] for row in rows]
@@ -205,8 +211,8 @@ class JobStore:
             extractor=row["extractor"], video_id=row["video_id"], title=row["title"],
             tags=TagGuess.model_validate_json(row["tags"]) if row["tags"] else TagGuess(),
             cover_url=row["cover_url"], duration=row["duration"], state=row["state"],
-            progress=row["progress"] or 0.0, downloaded_bytes=row["downloaded_bytes"],
-            total_bytes=row["total_bytes"], speed=row["speed"], eta=row["eta"],
+            progress=row["progress"] or 0.0, downloaded_bytes=_whole(row["downloaded_bytes"]),
+            total_bytes=_whole(row["total_bytes"]), speed=row["speed"], eta=row["eta"],
             file_path=row["file_path"], final_path=row["final_path"], organize_note=row["organize_note"],
             error=_error(row["error_code"], row["error"]), updated_at=row["updated_at"],
         )
@@ -220,5 +226,5 @@ class JobStore:
             album=TagGuess.model_validate_json(row["album"]) if row["album"] else None,
             folder=row["folder"], state=row["state"], organize_state=row["organize_state"],
             organize_summary=json.loads(row["organize_summary"]) if row["organize_summary"] else None,
-            journal=row["journal"], items=self.job_items(row["id"]),
+            journal=row["journal"], hidden=bool(row["hidden"]), items=self.job_items(row["id"]),
         )

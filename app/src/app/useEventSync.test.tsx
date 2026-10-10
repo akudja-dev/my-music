@@ -70,6 +70,16 @@ describe("useEventSync", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.history })
   })
 
+  it("убранное из очереди задание не возвращается в список, история обновляется", () => {
+    const { client, server } = setup()
+    client.setQueryData(keys.jobs, [makeJob({ state: "done" }), makeJob({ id: "other", state: "done" })])
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+    server.send({ type: "job", data: makeJob({ state: "done", organize_state: "done", hidden: true }), ts: 1 })
+    expect(client.getQueryData<Job[]>(keys.jobs)?.map((job) => job.id)).toEqual(["other"])
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.history })
+    expect(notifyInBackground).not.toHaveBeenCalled()
+  })
+
   it("решения перечитываются по событию", () => {
     const { client, server } = setup()
     const invalidate = vi.spyOn(client, "invalidateQueries")

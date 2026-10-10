@@ -72,6 +72,11 @@ def test_job_lifecycle_and_history(client, ctx, tmp_path, silence_files):
     cover = client.get("/api/covers/file", params={"path": path})
     assert cover.status_code == 200 and cover.headers["content-type"] == "image/jpeg"
 
+    assert client.delete(f"/api/jobs/{job_id}").status_code == 204
+    assert client.get("/api/jobs").json() == []
+    assert client.get(f"/api/jobs/{job_id}").status_code == 404
+    assert [entry["path"] for entry in client.get("/api/history").json()] == [path]
+
 
 def test_files_are_restricted(client, ctx, tmp_path):
     setup_library(client, tmp_path)

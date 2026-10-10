@@ -27,6 +27,23 @@ def test_reopen_keeps_data(tmp_path):
     again.close()
 
 
+def test_upgrade_keeps_jobs_visible(tmp_path, monkeypatch):
+    import mymusic.db as module
+
+    monkeypatch.setattr(module, "MIGRATIONS", MIGRATIONS[:1])
+    old = module.Database(tmp_path / "app.db")
+    old.execute(
+        "INSERT INTO jobs(id, created_at, updated_at, source_url, title, kind, mode, options, folder, state) "
+        "VALUES('j', 't', 't', 's', 'T', 'single', 'tracks', '{}', '', 'done')"
+    )
+    old.close()
+    monkeypatch.setattr(module, "MIGRATIONS", MIGRATIONS)
+    db = Database(tmp_path / "app.db")
+    assert db.query_one("SELECT hidden FROM jobs WHERE id = 'j'")["hidden"] == 0
+    assert db.query_one("PRAGMA user_version")[0] == len(MIGRATIONS)
+    db.close()
+
+
 def test_transaction_rolls_back(tmp_path):
     db = Database(tmp_path / "app.db")
     with pytest.raises(RuntimeError):
