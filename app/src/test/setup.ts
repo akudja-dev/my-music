@@ -10,6 +10,12 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
 Element.prototype.scrollIntoView ??= function scrollIntoView() {}
+// Меню и списки Radix спрашивают захват указателя, которого в jsdom нет.
+Element.prototype.hasPointerCapture ??= function hasPointerCapture() {
+  return false
+}
+Element.prototype.setPointerCapture ??= function setPointerCapture() {}
+Element.prototype.releasePointerCapture ??= function releasePointerCapture() {}
 
 // jsdom не воспроизводит медиа: play и pause заглушки, currentTime просто хранится.
 Object.defineProperty(HTMLMediaElement.prototype, "play", { configurable: true, value: vi.fn(() => Promise.resolve()) })
