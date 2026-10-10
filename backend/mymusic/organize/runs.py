@@ -81,6 +81,12 @@ class ManualRuns:
     def get(self, run_id: str) -> RunDTO:
         return self.dto(self._require(run_id))
 
+    def all(self) -> list[RunDTO]:
+        """Разборы в памяти, новые первыми, без групп: интерфейс подхватывает идущий разбор."""
+        with self._lock:
+            runs = list(self._runs.values())
+        return [self.dto(run, include_groups=False) for run in reversed(runs)]
+
     def resolve(self, run_id: str, request: RunResolveRequest) -> GroupDTO:
         run = self._require(run_id)
         if request.group_id not in run.groups:

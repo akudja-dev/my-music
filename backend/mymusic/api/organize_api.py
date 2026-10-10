@@ -95,6 +95,11 @@ def start_run(request: RunRequest, ctx: AppContext = Depends(get_ctx)):
     return _call(lambda: ctx.organizer.manual.start(request))
 
 
+@router.get("/organize/runs", response_model=list[RunDTO])
+def list_runs(ctx: AppContext = Depends(get_ctx)):
+    return ctx.organizer.manual.all()
+
+
 @router.get("/organize/runs/{run_id}", response_model=RunDTO)
 def get_run(run_id: str, ctx: AppContext = Depends(get_ctx)):
     return _call(lambda: ctx.organizer.manual.get(run_id))

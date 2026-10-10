@@ -3,11 +3,13 @@ import { useEffect } from "react"
 import { type ItemPatch, patchJobItem, removeJob, upsertJob } from "@/api/cache"
 import { type EventSocket, events } from "@/api/events"
 import { keys } from "@/api/queries"
+import { type Run, mergeRun, patchProgress, upsertGroup } from "@/api/runs"
 import type { Job } from "@/api/types"
 import { jobMilestone, milestoneKey } from "@/features/queue/status"
 import { notifyInBackground } from "@/lib/platform"
 import { useNavigation } from "@/stores/navigation"
 import { useOrganizer } from "@/stores/organizer"
+import { useRunClock } from "@/stores/runClock"
 import { showNotice } from "./notices"
 
 function patchLists(client: QueryClient, patch: ItemPatch): void {
@@ -59,6 +61,14 @@ export function useEventSync(socket: EventSocket = events): void {
       socket.on("journals", () => void client.invalidateQueries({ queryKey: keys.journals })),
       socket.on("organizer", (event) => useOrganizer.getState().setBusy(event)),
       socket.on("organizer_progress", (event) => useOrganizer.getState().setProgress(event)),
+      socket.on("run", (run) => client.setQueryData<Run>(keys.run(run.id), (cached) => mergeRun(cached, run))),
+      socket.on("run_group", ({ run_id, group }) =>
+        client.setQueryData<Run>(keys.run(run_id), (cached) => upsertGroup(cached, group)),
+      ),
+      socket.on("run_progress", (progress) => {
+        client.setQueryData<Run>(keys.run(progress.run_id), (cached) => patchProgress(cached, progress))
+        useRunClock.getState().tick(progress)
+      }),
       socket.on("notice", (notice) => showNotice(notice, useNavigation.getState().navigate)),
     ]
     return () => {

@@ -4,10 +4,12 @@ import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { EventSocket } from "@/api/events"
 import { keys } from "@/api/queries"
+import type { Run } from "@/api/runs"
 import type { Job } from "@/api/types"
 import { notifyInBackground } from "@/lib/platform"
 import { useOrganizer } from "@/stores/organizer"
-import { makeItem, makeJob } from "@/test/fixtures"
+import { useRunClock } from "@/stores/runClock"
+import { makeGroup, makeItem, makeJob, makeRun } from "@/test/fixtures"
 import { FakeSocket } from "@/test/fake-socket"
 import { createTestClient } from "@/test/render"
 import { useEventSync } from "./useEventSync"
@@ -36,6 +38,7 @@ function setup() {
 beforeEach(() => {
   FakeSocket.all = []
   useOrganizer.setState(idleOrganizer, true)
+  useRunClock.setState({ clocks: {} })
 })
 
 describe("useEventSync", () => {
@@ -113,6 +116,22 @@ describe("useEventSync", () => {
     })
     server.send({ type: "organizer", data: { busy: false, task: null, queued: 0 }, ts: 5 })
     expect(useOrganizer.getState()).toMatchObject({ busy: false, task: null, progress: null })
+  })
+
+  it("события разбора дописывают кэш: группы, ход, состояние", () => {
+    const { client, server } = setup()
+    client.setQueryData(keys.run("run1"), makeRun({ groups: [makeGroup({ group_id: "a" })] }))
+    server.send({ type: "run_group", data: { run_id: "run1", group: makeGroup({ group_id: "b" }) }, ts: 1 })
+    server.send({
+      type: "run_progress",
+      data: { run_id: "run1", stage: "identify", current: 2, total: 5, message: "Band - Album" },
+      ts: 2,
+    })
+    server.send({ type: "run", data: makeRun({ state: "ready", stage: "identify", current: 5, total: 5 }), ts: 3 })
+    const run = client.getQueryData<Run>(keys.run("run1"))
+    expect(run?.groups.map((group) => group.group_id)).toEqual(["a", "b"])
+    expect(run).toMatchObject({ state: "ready", current: 5, total: 5 })
+    expect(useRunClock.getState().clocks.run1).toMatchObject({ stage: "identify" })
   })
 
   it("итог задания даёт уведомление Windows один раз", () => {

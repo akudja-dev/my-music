@@ -82,12 +82,14 @@ def test_runs_endpoints(client, ctx, lib, silence_files):
     old = lib / "Old"
     put_audio(silence_files["mp3"], old, "dogs.mp3", TagSet(title="Dogs", artist=PF, album="A1"))
     run = client.post("/api/organize/runs", json={"root": str(old)}).json()
+    assert [item["id"] for item in client.get("/api/organize/runs").json()] == [run["id"]]
     assert wait_until(lambda: client.get(f"/api/organize/runs/{run['id']}").json()["state"] == "ready", 10)
     groups = client.get(f"/api/organize/runs/{run['id']}").json()["groups"]
     applied = client.post(f"/api/organize/runs/{run['id']}/apply", json={"group_ids": [groups[0]["group_id"]]}).json()
     assert applied["files_moved"] == 1
     assert client.post(f"/api/organize/runs/{run['id']}/cancel").json()["state"] == "ready"
     assert client.delete(f"/api/organize/runs/{run['id']}").status_code == 204
+    assert client.get("/api/organize/runs").json() == []
     assert client.get(f"/api/organize/runs/{run['id']}").status_code == 404
     assert client.post("/api/organize/runs", json={"root": str(lib / "missing")}).status_code == 422
 

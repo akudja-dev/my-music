@@ -10,6 +10,7 @@ import type {
 } from "@/api/downloads"
 import type { DecisionSummary, Job, JobItem, Settings } from "@/api/types"
 import type { Group, GroupFile, InboxFile, TrackRef } from "@/api/organize"
+import type { Journal, Plan, Run, TrackPlan } from "@/api/runs"
 
 export function makeItem(overrides: Partial<JobItem> = {}): JobItem {
   return {
@@ -351,6 +352,64 @@ export function makeInboxFile(overrides: Partial<InboxFile> = {}): InboxFile {
     source_url: "https://www.youtube.com/watch?v=x",
     note: "релиз не найден",
     pending_decision: null,
+    ...overrides,
+  }
+}
+
+export function makeTrackPlan(overrides: Partial<TrackPlan> = {}): TrackPlan {
+  return {
+    source: "C:\\Old\\Band - Song.mp3",
+    target: "C:\\Music\\Band\\Album (2001)\\01 - Song.mp3",
+    target_relative: "Band\\Album (2001)\\01 - Song.mp3",
+    moves: true,
+    changes: [{ field: "album", old: null, new: "Album" }],
+    new_art: true,
+    ...overrides,
+  }
+}
+
+export function makePlan(overrides: Partial<Plan> = {}): Plan {
+  return {
+    cover_url: null,
+    cover_source: null,
+    target_dir: "Band\\Album (2001)",
+    tracks: [makeTrackPlan()],
+    files_moved: 1,
+    tags_changed: 1,
+    ...overrides,
+  }
+}
+
+export function makeRun(overrides: Partial<Run> = {}): Run {
+  return {
+    id: "run1",
+    root: "C:\\Old",
+    mode: "normal",
+    state: "analyzing",
+    error: null,
+    created_at: "2026-10-10T12:00:00",
+    stage: "scan",
+    current: 0,
+    total: null,
+    problems: [],
+    summary: {},
+    groups: [],
+    unreadable: [],
+    journals: [],
+    ...overrides,
+  }
+}
+
+export function makeJournal(overrides: Partial<Journal> = {}): Journal {
+  return {
+    name: "run-20261010-120000.jsonl",
+    created_at: "2026-10-10T12:00:00",
+    source: "manual",
+    title: "Old",
+    job_id: null,
+    root: "C:\\Music",
+    counts: { groups: 1, files_moved: 3, files_tagged: 3, covers_embedded: 1, covers_written: 0, missing: 0 },
+    undone_at: null,
     ...overrides,
   }
 }

@@ -20,6 +20,9 @@ export const keys = {
   decision: (groupId: string) => ["decision", groupId] as const,
   inbox: ["inbox"] as const,
   journals: ["journals"] as const,
+  journal: (name: string) => ["journal", name] as const,
+  runs: ["runs"] as const,
+  run: (runId: string) => ["run", runId] as const,
   presets: ["presets"] as const,
   history: ["history"] as const,
 }
