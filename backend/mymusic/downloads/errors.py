@@ -36,8 +36,10 @@ _RULES: list[tuple[str, UserError]] = [
      UserError("no_ffmpeg", "Не найден ffmpeg", "open_tools")),
     (r"sponsorblock",
      UserError("sponsorblock", "SponsorBlock недоступен: вставки не вырезаны", "retry")),
-    (r"http error 403|signature|nsig|requested format is not available|precondition check failed|"
-     r"po.?token|unable to extract",
+    (r"http error 403",
+     UserError("ytdlp_outdated", "Сайт отклонил загрузку: повторите, а если не поможет, обновите yt-dlp",
+               "update_ytdlp")),
+    (r"signature|nsig|requested format is not available|precondition check failed|po.?token|unable to extract",
      UserError("ytdlp_outdated", "YouTube изменил защиту: обновите yt-dlp", "update_ytdlp")),
     (r"timed out|getaddrinfo|connection (?:reset|refused|aborted)|forcibly closed|temporary failure|"
      r"network is unreachable|winerror 100(?:54|60|65)|winerror 11001|remote end closed|ssl",

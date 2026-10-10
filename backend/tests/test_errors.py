@@ -30,6 +30,13 @@ def test_known_errors(text, code, action):
     assert ACTIONS.get(code) == action
 
 
+def test_forbidden_suggests_retry_first():
+    # 403 от CDN часто разовый: в живой проверке повтор помогал без обновления.
+    forbidden = classify_error("ERROR: unable to download video data: HTTP Error 403: Forbidden")
+    assert forbidden.message == "Сайт отклонил загрузку: повторите, а если не поможет, обновите yt-dlp"
+    assert classify_error("ERROR: Requested format is not available").message == "YouTube изменил защиту: обновите yt-dlp"
+
+
 def test_unknown_error_keeps_text():
     error = classify_error("ERROR: [generic] something odd happened")
     assert error.code == "unknown"
