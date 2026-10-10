@@ -138,14 +138,28 @@ class JobStore:
         )
         return [row["id"] for row in rows]
 
-    def item_by_file(self, path: str) -> Optional[JobItem]:
-        target = _normcase(path)
+    def items_by_paths(self, paths: Iterable[str]) -> dict[str, JobItem]:
+        """Треки по путям файлов (file_path или final_path). Ключ: нормализованный путь."""
+        wanted = {_normcase(path) for path in paths}
+        found: dict[str, JobItem] = {}
+        if not wanted:
+            return found
         rows = self.db.query("SELECT * FROM job_items WHERE file_path IS NOT NULL OR final_path IS NOT NULL")
         for row in rows:
-            for column in ("final_path", "file_path"):
-                if row[column] and _normcase(row[column]) == target:
-                    return self._to_item(row)
-        return None
+            for column in ("file_path", "final_path"):
+                value = row[column]
+                if value and _normcase(value) in wanted and _normcase(value) not in found:
+                    found[_normcase(value)] = self._to_item(row)
+        return found
+
+    def item_by_file(self, path: str) -> Optional[JobItem]:
+        return self.items_by_paths([path]).get(_normcase(path))
+
+    def job_ids_with_organize_state(self, states: Iterable[str]) -> list[str]:
+        states = list(states)
+        marks = ", ".join("?" for _ in states)
+        rows = self.db.query(f"SELECT id FROM jobs WHERE organize_state IN ({marks}) ORDER BY created_at", tuple(states))
+        return [row["id"] for row in rows]
 
     # --- Архив и история ---------------------------------------------------
 

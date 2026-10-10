@@ -95,6 +95,30 @@ def unique_folder(inbox: Path, name: str) -> str:
             number += 1
 
 
+def planned_tags(
+    probe: Any,
+    chosen: list[Any],
+    mode: str,
+    overrides: dict[str, TagGuess],
+    album_override: Optional[TagGuess],
+) -> tuple[Optional[TagGuess], list[TagGuess]]:
+    """Теги выбранных треков: угаданные, поверх них альбом, поверх правки пользователя."""
+    album: Optional[TagGuess] = None
+    if mode == "album" and probe.kind == "playlist":
+        album = (probe.album or TagGuess(album=probe.title, albumartist=probe.uploader)).merged(album_override)
+    total = len(probe.entries)
+    result: list[TagGuess] = []
+    for position, entry in enumerate(chosen, 1):
+        tags = entry.tags
+        if album:
+            tags = tags.merged(TagGuess(
+                album=album.album, albumartist=album.albumartist, year=album.year,
+                tracknumber=entry.index or position, tracktotal=total,
+            ))
+        result.append(tags.merged(overrides.get(entry.id)))
+    return album, result
+
+
 class DownloadManager:
     def __init__(
         self,
@@ -175,11 +199,8 @@ class DownloadManager:
         if not chosen:
             raise ValueError("не выбрано ни одного доступного трека")
 
-        album_mode = request.mode == "album" and probe.kind == "playlist"
-        album: Optional[TagGuess] = None
-        if album_mode:
-            base = probe.album or TagGuess(album=probe.title, albumartist=probe.uploader)
-            album = base.merged(request.album_override)
+        album, tag_list = planned_tags(probe, chosen, request.mode, request.overrides, request.album_override)
+        album_mode = album is not None
         if probe.kind == "single" and not request.options.split_chapters:
             folder = ""
         else:
@@ -190,16 +211,8 @@ class DownloadManager:
 
         now = _now()
         job_id = uuid.uuid4().hex
-        total = len(probe.entries)
         items: list[dict[str, Any]] = []
-        for position, entry in enumerate(chosen, 1):
-            tags = entry.tags
-            if album:
-                tags = tags.merged(TagGuess(
-                    album=album.album, albumartist=album.albumartist, year=album.year,
-                    tracknumber=entry.index or position, tracktotal=total,
-                ))
-            tags = tags.merged(request.overrides.get(entry.id))
+        for position, (entry, tags) in enumerate(zip(chosen, tag_list), 1):
             items.append({
                 "id": uuid.uuid4().hex, "job_id": job_id, "idx": position, "url": entry.url,
                 "extractor": entry.extractor, "video_id": entry.id, "title": tags.title or entry.title,
