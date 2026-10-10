@@ -1,0 +1,207 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Шкала текста, движение и шрифт кнопок окна (спецификация, раздел 5). */
+@theme {
+  --font-chrome: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 1.45;
+  --text-small: 13px;
+  --text-small--line-height: 1.45;
+  --text-body: 14px;
+  --text-body--line-height: 1.5;
+  --text-subtitle: 16px;
+  --text-subtitle--line-height: 1.45;
+  --text-title: 20px;
+  --text-title--line-height: 1.35;
+  --text-display: 28px;
+  --text-display--line-height: 1.2;
+
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-page-in: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-rise-in: rise-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-window: var(--window);
+  --color-layer: var(--layer);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Контролы 6 px, карточки 8 px, диалоги 12 px. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+  --radius-4xl: 20px;
+}
+
+/* Светлая тема. --window прозрачный: под ним Mica; без Mica берётся --window-fallback. */
+:root {
+  color-scheme: light;
+  --window: transparent;
+  --window-fallback: #f3f3f5;
+  --layer: rgb(255 255 255 / 0.55);
+  --background: #f7f7f9;
+  --foreground: #17171c;
+  --card: rgb(255 255 255 / 0.8);
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.54 0.23 288);
+  --primary-foreground: #ffffff;
+  --secondary: rgb(0 0 0 / 0.045);
+  --secondary-foreground: var(--foreground);
+  --muted: rgb(0 0 0 / 0.045);
+  --muted-foreground: rgb(23 23 28 / 0.62);
+  --accent: rgb(0 0 0 / 0.05);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.56 0.22 27);
+  --success: oklch(0.55 0.15 150);
+  --warning: oklch(0.56 0.14 65);
+  --info: oklch(0.55 0.16 245);
+  --border: rgb(0 0 0 / 0.08);
+  --input: rgb(0 0 0 / 0.14);
+  --ring: var(--primary);
+  --scrollbar: rgb(0 0 0 / 0.24);
+
+  --radius: 8px;
+  --titlebar-height: 40px;
+  --sidebar-width: 232px;
+  --sidebar-width-collapsed: 64px;
+  --progress-height: 4px;
+}
+
+/* Тёмная тема. Текст на заливке акцента тёмный, как у кнопок с акцентом в Windows 11. */
+.dark {
+  color-scheme: dark;
+  --window-fallback: #141417;
+  --layer: rgb(255 255 255 / 0.035);
+  --background: #1c1c21;
+  --foreground: #f4f4f6;
+  --card: rgb(255 255 255 / 0.05);
+  --popover: #232329;
+  --primary: oklch(0.68 0.19 288);
+  --primary-foreground: #120f1a;
+  --secondary: rgb(255 255 255 / 0.06);
+  --muted: rgb(255 255 255 / 0.06);
+  --muted-foreground: rgb(244 244 246 / 0.66);
+  --accent: rgb(255 255 255 / 0.07);
+  --destructive: oklch(0.68 0.2 25);
+  --success: oklch(0.76 0.17 150);
+  --warning: oklch(0.82 0.16 80);
+  --info: oklch(0.74 0.13 240);
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.12);
+  --scrollbar: rgb(255 255 255 / 0.24);
+}
+
+/* Mica недоступна (Windows 10, отключена прозрачность, браузер): непрозрачный фон. */
+:root[data-mica="off"] {
+  --window: var(--window-fallback);
+}
+
+/* Системный акцент Windows вместо фирменного. */
+:root[data-accent="system"] {
+  --primary: var(--accent-system);
+  --primary-foreground: var(--accent-system-foreground);
+}
+
+:root.dark[data-accent="system"] {
+  --primary: var(--accent-system-dark);
+  --primary-foreground: var(--accent-system-dark-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-window text-body text-foreground antialiased;
+    overflow: hidden;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 32%, transparent);
+  }
+}
+
+@keyframes reduced-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-in,
+  .animate-rise-in {
+    animation: reduced-fade 120ms ease-out both;
+  }
+}
