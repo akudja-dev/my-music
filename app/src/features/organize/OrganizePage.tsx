@@ -1,16 +1,45 @@
-import { FolderTree } from "lucide-react"
-import { EmptyState } from "@/components/common/EmptyState"
+import { useInbox } from "@/api/organize"
+import { useDecisions } from "@/api/queries"
+import { CountBadge } from "@/components/common/CountBadge"
 import { Page } from "@/components/common/Page"
 import { PageHeader } from "@/components/common/PageHeader"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useNavigation } from "@/stores/navigation"
+import { DecisionsTab } from "./DecisionsTab"
+import { InboxTab } from "./InboxTab"
+import { OrganizerStatus } from "./OrganizerStatus"
 
+/** Экран «Организация»: спорные релизы и входящие. */
 export function OrganizePage() {
+  const tab = useNavigation((state) => state.tabs.organize ?? "decisions")
+  const setTab = useNavigation((state) => state.setTab)
+  const decisions = useDecisions().data?.length ?? 0
+  const inbox = useInbox().data?.length ?? 0
   return (
     <Page width="wide">
       <PageHeader
         title="Организация"
-        description="Спорные релизы, входящие, разбор папок и журнал с откатом."
+        description="Спорные релизы и входящие: выберите релиз, укажите свой или примите файлы как есть."
+        actions={<OrganizerStatus />}
       />
-      <EmptyState icon={FolderTree} title="Пока нечего решать" />
+      <Tabs value={tab} onValueChange={(value) => setTab("organize", value)}>
+        <TabsList>
+          <TabsTrigger value="decisions" className="gap-2 px-3">
+            Требует решения
+            {decisions > 0 && <CountBadge value={decisions} />}
+          </TabsTrigger>
+          <TabsTrigger value="inbox" className="gap-2 px-3">
+            Входящие
+            {inbox > 0 && <CountBadge value={inbox} className="bg-muted text-muted-foreground" />}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="decisions" className="mt-4">
+          <DecisionsTab />
+        </TabsContent>
+        <TabsContent value="inbox" className="mt-4">
+          <InboxTab />
+        </TabsContent>
+      </Tabs>
     </Page>
   )
 }

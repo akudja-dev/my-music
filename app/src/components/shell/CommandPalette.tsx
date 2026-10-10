@@ -1,4 +1,4 @@
-import { Monitor, Moon, PanelLeft, Sun } from "lucide-react"
+import { CircleHelp, Inbox, Monitor, Moon, PanelLeft, Sun } from "lucide-react"
 import { useChooseTheme, useSidebarToggle } from "@/app/appearance"
 import {
   Command,
@@ -47,6 +47,16 @@ export function CommandPalette() {
                 <CommandShortcut>{shortcut}</CommandShortcut>
               </CommandItem>
             ))}
+          </CommandGroup>
+          <CommandGroup heading="Организация">
+            <CommandItem value="Требует решения" onSelect={run(() => navigate("organize", "decisions"))}>
+              <CircleHelp strokeWidth={1.75} />
+              Требует решения
+            </CommandItem>
+            <CommandItem value="Входящие" onSelect={run(() => navigate("organize", "inbox"))}>
+              <Inbox strokeWidth={1.75} />
+              Входящие
+            </CommandItem>
           </CommandGroup>
           <CommandGroup heading="Оформление">
             <CommandItem value="Тема как в системе" onSelect={run(() => chooseTheme("system"))}>
