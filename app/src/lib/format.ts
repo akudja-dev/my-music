@@ -43,6 +43,7 @@ export const TRACKS: PluralForms = ["трек", "трека", "треков"]
 export const FILES: PluralForms = ["файл", "файла", "файлов"]
 export const JOBS: PluralForms = ["задание", "задания", "заданий"]
 export const GROUPS: PluralForms = ["группа", "группы", "групп"]
+export const CHAPTERS: PluralForms = ["глава", "главы", "глав"]
 
 /** Форма слова для числа: 1 трек, 2 трека, 5 треков, 11 треков, 21 трек. */
 export function plural(count: number, forms: PluralForms): string {
