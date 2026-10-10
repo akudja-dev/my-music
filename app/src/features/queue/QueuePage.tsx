@@ -1,13 +1,37 @@
-import { ListMusic } from "lucide-react"
-import { EmptyState } from "@/components/common/EmptyState"
+import { useActiveJobs } from "@/api/queries"
+import { CountBadge } from "@/components/common/CountBadge"
 import { Page } from "@/components/common/Page"
 import { PageHeader } from "@/components/common/PageHeader"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useNavigation } from "@/stores/navigation"
+import { ActiveJobs } from "./ActiveJobs"
+import { HistoryList } from "./HistoryList"
 
+/** Экран «Очередь»: задания в работе и история скачанного. */
 export function QueuePage() {
+  const tab = useNavigation((state) => state.tabs.queue ?? "active")
+  const setTab = useNavigation((state) => state.setTab)
+  const active = useActiveJobs().data?.length ?? 0
   return (
     <Page>
-      <PageHeader title="Очередь" description="Активные загрузки и история скачанного." />
-      <EmptyState icon={ListMusic} title="Очередь пуста" />
+      <PageHeader title="Очередь" description="Загрузки в работе и история скачанного." />
+      <Tabs value={tab} onValueChange={(value) => setTab("queue", value)}>
+        <TabsList>
+          <TabsTrigger value="active" className="gap-2 px-3">
+            Активные
+            {active > 0 && <CountBadge value={active} />}
+          </TabsTrigger>
+          <TabsTrigger value="history" className="px-3">
+            История
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="active" className="mt-4">
+          <ActiveJobs />
+        </TabsContent>
+        <TabsContent value="history" className="mt-4">
+          <HistoryList />
+        </TabsContent>
+      </Tabs>
     </Page>
   )
 }
