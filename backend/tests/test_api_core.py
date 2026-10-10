@@ -135,10 +135,10 @@ class TestEvents:
     def test_websocket_receives_published(self, client, ctx, token):
         with client.websocket_connect(f"/ws?t={token}") as ws:
             assert ws.receive_json()["type"] == "hello"
-            ctx.bus.publish("job", {"id": "j1"})
+            ctx.bus.publish("decisions", {"count": 3})
             message = ws.receive_json()
-        assert message["type"] == "job"
-        assert message["data"] == {"id": "j1"}
+        assert message["type"] == "decisions"
+        assert message["data"] == {"count": 3}
 
     def test_settings_change_is_published(self, client, token):
         with client.websocket_connect(f"/ws?t={token}") as ws:

@@ -11,6 +11,7 @@ from ..downloads.errors import classify_error
 from ..downloads.models import CreateJobRequest, HistoryItem, Job, ProbeResult, SearchResult, SearchSource
 from ..downloads.probe import ProbeError
 from .deps import get_ctx
+from .schemas import RemovedResult, YoutubeCheck
 
 router = APIRouter(tags=["downloads"])
 
@@ -50,9 +51,9 @@ def search(request: SearchRequest, ctx: AppContext = Depends(get_ctx)) -> Search
         raise HTTPException(422, detail=exc.error.to_dict()) from exc
 
 
-@router.post("/youtube/check")
-def youtube_check(ctx: AppContext = Depends(get_ctx)) -> dict:
-    return ctx.prober.check_access()
+@router.post("/youtube/check", response_model=YoutubeCheck)
+def youtube_check(ctx: AppContext = Depends(get_ctx)) -> YoutubeCheck:
+    return YoutubeCheck(**ctx.prober.check_access())
 
 
 @router.get("/preview/{probe_id}/{entry_id}/audio")
@@ -110,9 +111,9 @@ def create_job(request: CreateJobRequest, ctx: AppContext = Depends(get_ctx)) ->
         raise HTTPException(422, detail=str(exc)) from exc
 
 
-@router.post("/jobs/clear-finished")
-def clear_finished(ctx: AppContext = Depends(get_ctx)) -> dict:
-    return {"removed": ctx.downloads.clear_finished()}
+@router.post("/jobs/clear-finished", response_model=RemovedResult)
+def clear_finished(ctx: AppContext = Depends(get_ctx)) -> RemovedResult:
+    return RemovedResult(removed=ctx.downloads.clear_finished())
 
 
 @router.get("/jobs/{job_id}", response_model=Job)

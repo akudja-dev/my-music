@@ -129,6 +129,7 @@ def test_single_download(env, silence_files):
     assert env["done_jobs"] == [job.id]
     assert env["store"].job(job.id).organize_state == "pending"
     assert any(event["type"] == "job_item" for event in env["events"])
+    assert any(event["type"] == "job_progress" and 0 < event["data"]["progress"] < 1 for event in env["events"])
 
 
 def test_album_mode(env, silence_files):

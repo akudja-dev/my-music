@@ -6,7 +6,11 @@ import asyncio
 import threading
 import time
 
+import pytest
+
 from mymusic.events import EventBus
+
+pytestmark = pytest.mark.any_events
 
 
 def test_publish_reaches_subscriber_from_thread():

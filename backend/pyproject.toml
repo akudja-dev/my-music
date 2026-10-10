@@ -30,5 +30,5 @@ include = ["mymusic*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["network: тесты, которым нужен интернет"]
+markers = ["network: тесты, которым нужен интернет", "any_events: тест публикует события вне схемы (тесты самой шины)"]
 addopts = "-m 'not network'"

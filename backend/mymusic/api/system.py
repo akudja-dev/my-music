@@ -10,18 +10,19 @@ from .. import __version__
 from ..context import EXIT_RESTART, AppContext
 from ..ytdlp_runtime import runtime_info
 from .deps import get_ctx
+from .schemas import Health, OkResult, RuntimeInfo
 
 router = APIRouter(tags=["system"])
 
 
-@router.get("/health")
-def health(ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.get("/health", response_model=Health)
+def health(ctx: AppContext = Depends(get_ctx)) -> Health:
     channel = ctx.settings.get().tools.ytdlp_channel
-    return {"version": __version__, "pid": os.getpid(), "ytdlp": runtime_info(ctx.runtime, channel)}
+    return Health(version=__version__, pid=os.getpid(), ytdlp=RuntimeInfo(**runtime_info(ctx.runtime, channel)))
 
 
-@router.post("/system/restart")
-def restart(background: BackgroundTasks, ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.post("/system/restart", response_model=OkResult)
+def restart(background: BackgroundTasks, ctx: AppContext = Depends(get_ctx)) -> OkResult:
     """Просит оболочку перезапустить бэкенд: нужно после обновления yt-dlp."""
     background.add_task(ctx.request_exit, EXIT_RESTART)
-    return {"ok": True}
+    return OkResult(ok=True)

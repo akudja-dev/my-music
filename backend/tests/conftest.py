@@ -30,6 +30,29 @@ def paths(tmp_path) -> AppPaths:
     return AppPaths(tmp_path / "data").ensure()
 
 
+@pytest.fixture(autouse=True)
+def event_schema_guard(request, monkeypatch):
+    """Каждое событие, опубликованное в тесте, должно совпадать со схемой из OpenAPI."""
+    from mymusic.event_schemas import validate_event
+    from mymusic.events import EventBus
+
+    problems: list[str] = []
+    if request.node.get_closest_marker("any_events"):
+        yield problems
+        return
+    deliver = EventBus._deliver
+
+    def checked(self, message):
+        problem = validate_event(message)
+        if problem:
+            problems.append(problem)
+        deliver(self, message)
+
+    monkeypatch.setattr(EventBus, "_deliver", checked)
+    yield problems
+    assert not problems, "события не по схеме:\n" + "\n".join(problems)
+
+
 @pytest.fixture(scope="session")
 def silence_files(tmp_path_factory) -> dict[str, Path]:
     """Двухсекундная тишина в нескольких форматах."""

@@ -29,6 +29,7 @@ from ..organize.dto import (
     UndoRequest,
 )
 from .deps import get_ctx
+from .schemas import AcceptResult, QueuedResult, RemovedResult, TrashedResult, UndoResult
 
 router = APIRouter(tags=["organize"])
 WAIT = 180.0
@@ -67,20 +68,20 @@ def inbox(ctx: AppContext = Depends(get_ctx)):
     return _call(ctx.organizer.inbox_files)
 
 
-@router.post("/organize/inbox/reidentify", status_code=202)
-def reidentify(request: ReidentifyRequest, ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.post("/organize/inbox/reidentify", status_code=202, response_model=QueuedResult)
+def reidentify(request: ReidentifyRequest, ctx: AppContext = Depends(get_ctx)) -> QueuedResult:
     _call(lambda: ctx.organizer.reidentify(request.paths, request.mode))
-    return {"queued": True}
+    return QueuedResult(queued=True)
 
 
-@router.post("/organize/inbox/accept")
-def accept(request: PathsRequest, ctx: AppContext = Depends(get_ctx)) -> dict:
-    return _call(lambda: ctx.organizer.accept(request.paths).result(timeout=WAIT))
+@router.post("/organize/inbox/accept", response_model=AcceptResult)
+def accept(request: PathsRequest, ctx: AppContext = Depends(get_ctx)) -> AcceptResult:
+    return AcceptResult(**_call(lambda: ctx.organizer.accept(request.paths).result(timeout=WAIT)))
 
 
-@router.post("/organize/inbox/trash")
-def trash(request: PathsRequest, ctx: AppContext = Depends(get_ctx)) -> dict:
-    return {"trashed": _call(lambda: ctx.organizer.trash(request.paths))}
+@router.post("/organize/inbox/trash", response_model=TrashedResult)
+def trash(request: PathsRequest, ctx: AppContext = Depends(get_ctx)) -> TrashedResult:
+    return TrashedResult(trashed=_call(lambda: ctx.organizer.trash(request.paths)))
 
 
 @router.post("/organize/runs", response_model=RunDTO)
@@ -124,14 +125,14 @@ def journal(name: str, ctx: AppContext = Depends(get_ctx)):
     return _call(lambda: ctx.organizer.journal_detail(name))
 
 
-@router.post("/organize/journals/{name}/undo")
-def undo(name: str, request: UndoRequest, ctx: AppContext = Depends(get_ctx)) -> dict:
-    return _call(lambda: ctx.organizer.undo(name, request.dry_run).result(timeout=WAIT))
+@router.post("/organize/journals/{name}/undo", response_model=UndoResult)
+def undo(name: str, request: UndoRequest, ctx: AppContext = Depends(get_ctx)) -> UndoResult:
+    return UndoResult(**_call(lambda: ctx.organizer.undo(name, request.dry_run).result(timeout=WAIT)))
 
 
-@router.post("/organize/choices/clear")
-def clear_choices(ctx: AppContext = Depends(get_ctx)) -> dict:
-    return {"removed": _call(lambda: ctx.organizer.clear_choices().result(timeout=WAIT))}
+@router.post("/organize/choices/clear", response_model=RemovedResult)
+def clear_choices(ctx: AppContext = Depends(get_ctx)) -> RemovedResult:
+    return RemovedResult(removed=_call(lambda: ctx.organizer.clear_choices().result(timeout=WAIT)))
 
 
 @router.get("/organize/check", response_model=list[ProblemDTO])

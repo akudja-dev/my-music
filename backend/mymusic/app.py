@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import __version__
 from .api import register
 from .context import AppContext
+from .event_schemas import install_event_schemas
 
 
 class AuthMiddleware:
@@ -93,6 +94,7 @@ def create_app(ctx: AppContext) -> FastAPI:
         expose_headers=["Content-Range", "Accept-Ranges", "Content-Length"],
     )
     register(app)
+    install_event_schemas(app)
 
     @app.websocket("/ws")
     async def events(websocket: WebSocket) -> None:

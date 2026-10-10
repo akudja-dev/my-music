@@ -16,6 +16,7 @@ from ..models import DownloadOptions
 from ..presets import Preset
 from ..settings import Settings, check_library, discover_contact_email, ensure_inbox, suggest_library_root
 from .deps import get_ctx
+from .schemas import EnvCandidate, ImportEnvResult, Suggestions, VerifyResult
 
 router = APIRouter(tags=["settings"])
 
@@ -39,14 +40,14 @@ def put_settings(patch: dict[str, Any] = Body(...), ctx: AppContext = Depends(ge
     return saved
 
 
-@router.get("/onboarding/suggestions")
-def suggestions() -> dict:
+@router.get("/onboarding/suggestions", response_model=Suggestions)
+def suggestions() -> Suggestions:
     env_file = discover_env_file()
-    return {
-        "library_root": str(suggest_library_root()),
-        "env_file": str(env_file) if env_file else None,
-        "contact_email": discover_contact_email(),
-    }
+    return Suggestions(
+        library_root=str(suggest_library_root()),
+        env_file=str(env_file) if env_file else None,
+        contact_email=discover_contact_email(),
+    )
 
 
 @router.get("/secrets/status")
@@ -70,18 +71,18 @@ def put_secrets(values: dict[str, Optional[str]] = Body(...), ctx: AppContext = 
     return status
 
 
-@router.get("/secrets/env-candidate")
-def env_candidate() -> dict:
+@router.get("/secrets/env-candidate", response_model=EnvCandidate)
+def env_candidate() -> EnvCandidate:
     found = discover_env_file()
-    return {"path": str(found) if found else None}
+    return EnvCandidate(path=str(found) if found else None)
 
 
 class ImportEnvRequest(BaseModel):
     path: Optional[str] = None
 
 
-@router.post("/secrets/import-env")
-def post_import_env(request: ImportEnvRequest, ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.post("/secrets/import-env", response_model=ImportEnvResult)
+def post_import_env(request: ImportEnvRequest, ctx: AppContext = Depends(get_ctx)) -> ImportEnvResult:
     path = Path(request.path) if request.path else discover_env_file()
     if path is None or not path.is_file():
         raise HTTPException(404, detail="файл .env не найден")
@@ -90,15 +91,15 @@ def post_import_env(request: ImportEnvRequest, ctx: AppContext = Depends(get_ctx
         MASKER.add(ctx.secrets.get(name))
     status = secrets_status(ctx.secrets)
     ctx.bus.publish("secrets", status)
-    return {"imported": imported, "status": status}
+    return ImportEnvResult(imported=list(imported), status=status)
 
 
-@router.post("/secrets/verify")
-def verify(ctx: AppContext = Depends(get_ctx)) -> dict[str, str]:
-    return {
-        "lastfm": verify_lastfm(ctx.secrets.get("lastfm_api_key"), ctx.http_json),
-        "acoustid": verify_acoustid(ctx.secrets.get("acoustid_api_key"), ctx.http_json),
-    }
+@router.post("/secrets/verify", response_model=VerifyResult)
+def verify(ctx: AppContext = Depends(get_ctx)) -> VerifyResult:
+    return VerifyResult(
+        lastfm=verify_lastfm(ctx.secrets.get("lastfm_api_key"), ctx.http_json),
+        acoustid=verify_acoustid(ctx.secrets.get("acoustid_api_key"), ctx.http_json),
+    )
 
 
 @router.get("/presets", response_model=list[Preset])

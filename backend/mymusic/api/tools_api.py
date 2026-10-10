@@ -13,36 +13,36 @@ from ..context import AppContext
 from ..tools.service import TOOL_NAMES
 from ..ytdlp_runtime import UpdateError, loaded_versions, runtime_info
 from .deps import get_ctx
+from .schemas import RuntimeInfo, StartedResult, ToolsDTO, ToolStatusDTO, UpdateCheck
 
 log = logging.getLogger("mymusic.api.tools")
 router = APIRouter(tags=["tools"])
 
 
-@router.get("/tools")
-def list_tools(ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.get("/tools", response_model=ToolsDTO)
+def list_tools(ctx: AppContext = Depends(get_ctx)) -> ToolsDTO:
     tools = ctx.settings.get().tools
-    info = runtime_info(ctx.runtime, tools.ytdlp_channel)
-    info["last_check"] = tools.ytdlp_last_check
-    return {
-        "tools": [status.to_dict() for status in ctx.tools.statuses()],
-        "installing": sorted(ctx.tools.installing()),
-        "ytdlp": info,
-    }
+    info = RuntimeInfo(**runtime_info(ctx.runtime, tools.ytdlp_channel), last_check=tools.ytdlp_last_check)
+    return ToolsDTO(
+        tools=[ToolStatusDTO(**status.to_dict()) for status in ctx.tools.statuses()],
+        installing=sorted(ctx.tools.installing()),
+        ytdlp=info,
+    )
 
 
-@router.post("/tools/ytdlp/check")
-def check_ytdlp(ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.post("/tools/ytdlp/check", response_model=UpdateCheck)
+def check_ytdlp(ctx: AppContext = Depends(get_ctx)) -> UpdateCheck:
     channel = ctx.settings.get().tools.ytdlp_channel
     try:
         info = ctx.runtime.check(channel, loaded_versions()["yt-dlp"])
     except (UpdateError, requests.RequestException, ValueError, KeyError) as exc:
         raise HTTPException(502, detail=f"не удалось проверить обновления: {exc}") from exc
     ctx.settings.update({"tools": {"ytdlp_last_check": datetime.now().isoformat(timespec="seconds")}})
-    return info.to_dict()
+    return UpdateCheck(**info.to_dict())
 
 
-@router.post("/tools/ytdlp/update", status_code=202)
-def update_ytdlp(ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.post("/tools/ytdlp/update", status_code=202, response_model=StartedResult)
+def update_ytdlp(ctx: AppContext = Depends(get_ctx)) -> StartedResult:
     channel = ctx.settings.get().tools.ytdlp_channel
 
     def work() -> None:
@@ -56,11 +56,11 @@ def update_ytdlp(ctx: AppContext = Depends(get_ctx)) -> dict:
         ctx.bus.publish("ytdlp_update", {"state": "done", "versions": versions, "restart_required": True})
 
     threading.Thread(target=work, name="ytdlp-update", daemon=True).start()
-    return {"started": True}
+    return StartedResult(started=True)
 
 
-@router.post("/tools/{name}/install", status_code=202)
-def install_tool(name: str, ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.post("/tools/{name}/install", status_code=202, response_model=StartedResult)
+def install_tool(name: str, ctx: AppContext = Depends(get_ctx)) -> StartedResult:
     if name not in TOOL_NAMES:
         raise HTTPException(404, detail="неизвестный инструмент")
-    return {"started": ctx.tools.install(name) is not None}
+    return StartedResult(started=ctx.tools.install(name) is not None)

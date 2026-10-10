@@ -455,7 +455,7 @@ class DownloadManager:
                     "speed": status.get("speed"), "eta": status.get("eta"),
                 }
                 self.bus.publish_throttled(
-                    f"item:{item.id}", "job_item",
+                    f"item:{item.id}", "job_progress",
                     {"id": item.id, "job_id": item.job_id, "state": "downloading", **fields},
                 )
                 now = time.monotonic()
