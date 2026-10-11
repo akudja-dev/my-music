@@ -574,6 +574,7 @@ class OrganizerService:
         if record is not None and record.job_id:
             self._after_undo(path, record.job_id)
         self._reopen_decisions(path)
+        self.manual.reopen(path)
         self.bus.publish("journals", {})
         self.bus.publish("inbox", {})
         return counters

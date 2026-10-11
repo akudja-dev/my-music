@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Iterator, Optional
 
 from musictidy.engine import Cancelled, Engine, GroupResult
+from musictidy.journal import read_entries
 
 from .dto import ApplyDTO, GroupDTO, ProblemDTO, RunDTO, RunRequest, RunResolveRequest, group_dto, problem_dto
 from .queue import PRIORITY_ANALYZE, PRIORITY_APPLY, PRIORITY_USER
@@ -45,6 +46,8 @@ class ManualRun:
     problems: list[ProblemDTO] = field(default_factory=list)
     groups: dict[str, GroupResult] = field(default_factory=dict)
     applied: set[str] = field(default_factory=set)
+    # Какие группы применил каждый журнал: откат журнала возвращает их в план.
+    applied_by: dict[str, set[str]] = field(default_factory=dict)
     unreadable: list[str] = field(default_factory=list)
     journals: list[str] = field(default_factory=list)
     cancel: threading.Event = field(default_factory=threading.Event)
@@ -121,6 +124,33 @@ class ManualRuns:
             if run.engine is not None:
                 run.engine.close()
 
+    def reopen(self, journal: Path) -> None:
+        """Откат журнала вернул файлы на прежние места: его группы снова в плане."""
+        from .service import _norm
+
+        with self._lock:
+            owners = [run for run in self._runs.values() if journal.name in run.applied_by]
+        if not owners:
+            return
+        back = {_norm(entry["dst"]): Path(entry["src"]) for entry in read_entries(journal)
+                if entry.get("op") == "move" and entry.get("dst") and entry.get("src")}
+        for run in owners:
+            group_ids = run.applied_by.pop(journal.name, set())
+            run.applied -= group_ids
+            for group_id in sorted(group_ids):
+                group = run.groups.get(group_id)
+                if group is None:
+                    continue
+                if group.plan is not None:
+                    # Перенос запоминает в плане новый путь файла; после отката файл снова на старом.
+                    for track_plan in group.plan.track_plans:
+                        source = back.get(_norm(track_plan.track.path))
+                        if source is not None:
+                            track_plan.track.path = source
+                self.service.bus.publish("run_group", {
+                    "run_id": run.id, "group": group_dto(group, run.library_root).model_dump(mode="json")})
+            self._publish(run)
+
     def _require(self, run_id: str) -> ManualRun:
         with self._lock:
             run = self._runs.get(run_id)
@@ -191,6 +221,7 @@ class ManualRuns:
                                               root=run.library_root)
         if journal:
             run.journals.append(journal)
+            run.applied_by[journal] = applied
         self.service.update_items(moves, applied)
         self.service.bus.publish("inbox", {})
         self._publish(run)

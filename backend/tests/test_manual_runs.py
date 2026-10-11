@@ -80,6 +80,24 @@ def test_analyze_then_apply_selected(env):
     assert any(e["type"] == "run_group" for e in env.events)
 
 
+def test_undo_returns_applied_groups_to_the_plan(env):
+    run = env.runs.start(RunRequest(root=str(env.old)))
+    assert ready(env, run.id)
+    auto = by_status(env.runs.get(run.id))["auto"]
+    result = env.runs.apply(run.id, [auto.group_id])
+    env.events.clear()
+    env.service.undo(result.journal, dry_run=False).result(timeout=10)
+    assert (env.old / "a" / "dogs.mp3").exists()
+    after = env.runs.get(run.id)
+    assert by_status(after)["auto"].applied is False
+    assert "applied" not in after.summary
+    reopened = [e["data"] for e in env.events if e["type"] == "run_group"]
+    assert [(e["run_id"], e["group"]["group_id"], e["group"]["applied"]) for e in reopened] == [
+        (run.id, auto.group_id, False)]
+    again = env.runs.apply(run.id, [auto.group_id])
+    assert again.applied == [auto.group_id]
+
+
 def test_resolve_then_apply(env):
     run = env.runs.start(RunRequest(root=str(env.old)))
     assert ready(env, run.id)
