@@ -4,8 +4,8 @@
     {
       "name": "backend-dev",
       "runtimeExecutable": "backend/.venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "mymusic", "--dev", "--token", "devtoken", "--port", "8765", "--data-dir", ".dev-data"],
-      "port": 8765
+      "runtimeArgs": ["-m", "mymusic", "--dev", "--token", "devtoken", "--port", "9765", "--data-dir", ".dev-data"],
+      "port": 9765
     },
     {
       "name": "app-dev",
