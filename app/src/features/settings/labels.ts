@@ -183,3 +183,6 @@ export const CHOICES: PluralForms = ["решение", "решения", "реш
 export const MIN_COVER_SIZES = [300, 500, 600, 800, 1000] as const
 export const MAX_COVER_SIZES = [800, 1000, 1200, 1500, 2000, 3000] as const
 export const CONCURRENCY = [1, 2, 3, 4, 5, 6] as const
+
+/** Выбранный вариант в группе переключателей настроек. */
+export const TOGGLE = "px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
