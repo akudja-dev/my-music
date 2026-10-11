@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { ThemeProvider, useTheme } from "./theme"
 
 function Probe() {
@@ -51,6 +51,30 @@ describe("ThemeProvider", () => {
     expect(document.head.querySelector("style[data-theme-switch]")?.textContent).toContain("transition: none")
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(document.head.querySelector("style[data-theme-switch]")).toBeNull()
+  })
+
+  it("системная тема следует за Windows без перезапуска", () => {
+    const listeners = new Set<() => void>()
+    const query = {
+      matches: false,
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+    }
+    vi.stubGlobal("matchMedia", () => query)
+    try {
+      render(
+        <ThemeProvider>
+          <Probe />
+        </ThemeProvider>,
+      )
+      expect(screen.getByTestId("state")).toHaveTextContent("system/light")
+      query.matches = true
+      act(() => listeners.forEach((listener) => listener()))
+      expect(screen.getByTestId("state")).toHaveTextContent("system/dark")
+      expect(document.documentElement).toHaveClass("dark")
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it("системная тема без matchMedia считается тёмной", () => {
