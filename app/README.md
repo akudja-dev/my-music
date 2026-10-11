@@ -35,6 +35,15 @@ pnpm lint
 cd src-tauri; cargo test
 ```
 
+## Сборка установщика
+
+```powershell
+..\scripts\build-runtime.ps1
+pnpm tauri build
+```
+
+`build-runtime.ps1` скачивает официальный embeddable Python 3.13 и ставит в него бэкенд, music-tidy, yt-dlp и yt-dlp-ejs (`src-tauri\resources\runtime\python`). Релизная оболочка запускает бэкенд именно оттуда. Иконка: `pnpm icon` (SVG -> PNG 1024 -> `tauri icon`).
+
 ## Типы API
 
 После изменения моделей бэкенда: `pnpm gen:api` (или `..\scripts\gen-api.ps1`). Файл `src/api/schema.d.ts` генерируется из OpenAPI и вручную не правится. События WebSocket описаны схемой `EventPayloads`.
