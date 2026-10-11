@@ -38,9 +38,16 @@ $lines = Get-Content $pth.FullName | Where-Object { $_ -notmatch "import site" -
 
 $sitePackages = Join-Path $target "Lib\site-packages"
 New-Item -ItemType Directory -Force $sitePackages | Out-Null
-& $hostPython -m pip install --disable-pip-version-check --no-warn-script-location --target $sitePackages `
-    (Resolve-Path $MusicTidy).Path (Join-Path $root "backend")
-if ($LASTEXITCODE -ne 0) { throw "pip install не удался" }
+$sources = @((Resolve-Path $MusicTidy).Path, (Join-Path $root "backend"))
+$ownBuild = $sources | Where-Object { -not (Test-Path (Join-Path $_ "build")) }
+& $hostPython -m pip install --disable-pip-version-check --no-warn-script-location --target $sitePackages @sources
+$installed = $LASTEXITCODE
+# setuptools собирает колёса прямо в папках исходников: свой build убираем, чужой не трогаем.
+foreach ($source in $ownBuild) {
+    $build = Join-Path $source "build"
+    if (Test-Path $build) { Remove-Item -Recurse -Force $build }
+}
+if ($installed -ne 0) { throw "pip install не удался" }
 
 # Обёртки командной строки рантайму не нужны.
 foreach ($name in @("bin", "Scripts")) {
