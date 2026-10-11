@@ -73,6 +73,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Templates
+         * @description Живой пример шаблонов путей: считает music-tidy, как при настоящей организации.
+         */
+        post: operations["preview_templates_api_library_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/secrets/status": {
         parameters: {
             query?: never;
@@ -1894,6 +1914,50 @@ export interface components {
             /** Discnumber */
             discnumber?: number | null;
         };
+        /** TemplateExample */
+        TemplateExample: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "album" | "multidisc" | "compilation" | "loose";
+            /** Path */
+            path?: string | null;
+        };
+        /** TemplatePreview */
+        TemplatePreview: {
+            /** Examples */
+            examples: components["schemas"]["TemplateExample"][];
+            /** Problems */
+            problems: components["schemas"]["TemplateProblem"][];
+        };
+        /** TemplateProblem */
+        TemplateProblem: {
+            /** Template */
+            template: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "error" | "warning";
+            /** Message */
+            message: string;
+        };
+        /** TemplateSet */
+        TemplateSet: {
+            /** Album Dir */
+            album_dir: string;
+            /** Compilation Dir */
+            compilation_dir: string;
+            /** Track File */
+            track_file: string;
+            /** Multidisc File */
+            multidisc_file: string;
+            /** Loose Dir */
+            loose_dir: string;
+            /** Loose File */
+            loose_file: string;
+        };
         /** ToolStatusDTO */
         ToolStatusDTO: {
             /** Name */
@@ -2402,6 +2466,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Suggestions"];
+                };
+            };
+        };
+    };
+    preview_templates_api_library_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplatePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -15,6 +15,7 @@ from ..logs import MASKER
 from ..models import DownloadOptions
 from ..presets import Preset
 from ..settings import Settings, check_library, discover_contact_email, ensure_inbox, suggest_library_root
+from ..templates import TemplatePreview, TemplateSet, preview
 from .deps import get_ctx
 from .schemas import EnvCandidate, ImportEnvResult, Suggestions, VerifyResult
 
@@ -48,6 +49,12 @@ def suggestions() -> Suggestions:
         env_file=str(env_file) if env_file else None,
         contact_email=discover_contact_email(),
     )
+
+
+@router.post("/library/preview", response_model=TemplatePreview)
+def preview_templates(templates: TemplateSet) -> TemplatePreview:
+    """Живой пример шаблонов путей: считает music-tidy, как при настоящей организации."""
+    return preview(templates)
 
 
 @router.get("/secrets/status")
@@ -135,5 +142,6 @@ def _describe(exc: ValidationError) -> str:
     parts = []
     for error in exc.errors():
         location = ".".join(str(item) for item in error.get("loc", ()))
-        parts.append(f"{location}: {error.get('msg')}" if location else str(error.get("msg")))
+        message = str(error.get("msg")).removeprefix("Value error, ")
+        parts.append(f"{location}: {message}" if location else message)
     return "; ".join(parts)

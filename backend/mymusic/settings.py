@@ -9,9 +9,10 @@ import tomllib
 from pathlib import Path
 from typing import Any, Callable, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .db import Database
+from .templates import TEMPLATE_NAMES, template_error
 
 
 class _Strict(BaseModel):
@@ -27,6 +28,23 @@ class LibrarySettings(_Strict):
     multidisc_file: str = "{disc}-{track:02d} - {title}"
     loose_dir: str = "{albumartist}/Singles"
     loose_file: str = "{artist} - {title}"
+
+    @field_validator(*TEMPLATE_NAMES)
+    @classmethod
+    def _template(cls, value: str) -> str:
+        error = template_error(value)
+        if error:
+            raise ValueError(error)
+        return value
+
+    @field_validator("inbox_name")
+    @classmethod
+    def _inbox_name(cls, value: str) -> str:
+        if any(char in value for char in '\\/:*?"<>|'):
+            raise ValueError('имя папки входящих без символов \\ / : * ? " < > |')
+        if value != value.strip() or value.endswith("."):
+            raise ValueError("имя папки входящих без пробелов по краям и точки в конце")
+        return value
 
     def root_path(self) -> Optional[Path]:
         return Path(self.root) if self.root else None

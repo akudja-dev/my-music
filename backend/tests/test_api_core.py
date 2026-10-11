@@ -76,6 +76,22 @@ class TestSettingsApi:
         body = client.get("/api/onboarding/suggestions").json()
         assert set(body) == {"library_root", "env_file", "contact_email"}
 
+    def test_broken_template_rejected(self, client):
+        response = client.put("/api/settings", json={"library": {"track_file": "{title"}})
+        assert response.status_code == 422
+        assert response.json()["detail"] == (
+            "library.track_file: фигурные скобки не закрыты: у каждой { должна быть пара }"
+        )
+        assert client.get("/api/settings").json()["library"]["track_file"] == "{track:02d} - {title}"
+
+    def test_template_preview(self, client):
+        library = client.get("/api/settings").json()["library"]
+        body = {name: library[name] for name in (
+            "album_dir", "compilation_dir", "track_file", "multidisc_file", "loose_dir", "loose_file")}
+        result = client.post("/api/library/preview", json=body).json()
+        assert result["problems"] == []
+        assert result["examples"][0] == {"kind": "album", "path": "Pink Floyd\\Animals (1977)\\02 - Dogs.flac"}
+
 
 class TestSecretsApi:
     def test_set_and_status(self, client):
