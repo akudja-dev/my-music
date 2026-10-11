@@ -8,7 +8,8 @@ import type {
   ProbeResult,
   SearchItem,
 } from "@/api/downloads"
-import type { DecisionSummary, Job, JobItem, Settings } from "@/api/types"
+import type { DecisionSummary, Health, Job, JobItem, Settings } from "@/api/types"
+import type { RuntimeInfo, ToolStatus, Tools } from "@/api/settings"
 import type { Group, GroupFile, InboxFile, TrackRef } from "@/api/organize"
 import type { Journal, Plan, Run, TrackPlan } from "@/api/runs"
 
@@ -412,4 +413,46 @@ export function makeJournal(overrides: Partial<Journal> = {}): Journal {
     undone_at: null,
     ...overrides,
   }
+}
+
+export function makeRuntime(overrides: Partial<RuntimeInfo> = {}): RuntimeInfo {
+  return {
+    version: "2026.09.20",
+    ejs_version: "0.3.0",
+    channel: "stable",
+    installed: null,
+    pending_restart: false,
+    last_check: null,
+    ...overrides,
+  }
+}
+
+export function makeToolStatus(overrides: Partial<ToolStatus> = {}): ToolStatus {
+  return {
+    name: "ffmpeg",
+    found: true,
+    path: "C:\\Tools\\ffmpeg.exe",
+    version: "7.1",
+    source: "path",
+    detail: null,
+    installable: true,
+    ...overrides,
+  }
+}
+
+export function makeTools(overrides: Partial<Tools> = {}): Tools {
+  return {
+    tools: [
+      makeToolStatus(),
+      makeToolStatus({ name: "js_runtime", path: "C:\\Tools\\deno.exe", version: "2.5.0", detail: "deno" }),
+      makeToolStatus({ name: "fpcalc", found: false, path: null, version: null, source: null }),
+    ],
+    installing: [],
+    ytdlp: makeRuntime(),
+    ...overrides,
+  }
+}
+
+export function makeHealth(overrides: Partial<Health> = {}): Health {
+  return { version: "0.1.0", pid: 100, ytdlp: makeRuntime(), ...overrides }
 }

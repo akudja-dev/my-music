@@ -4,6 +4,7 @@ import { type ItemPatch, patchJobItem, removeJob, upsertJob } from "@/api/cache"
 import { type EventSocket, events } from "@/api/events"
 import { keys } from "@/api/queries"
 import { type Run, mergeRun, patchProgress, upsertGroup } from "@/api/runs"
+import { secretsStatus } from "@/api/settings"
 import type { Job } from "@/api/types"
 import { jobMilestone, milestoneKey } from "@/features/queue/status"
 import { notifyInBackground } from "@/lib/platform"
@@ -11,6 +12,7 @@ import { useNavigation } from "@/stores/navigation"
 import { useOrganizer } from "@/stores/organizer"
 import { useRunClock } from "@/stores/runClock"
 import { showNotice } from "./notices"
+import { onToolInstall, onYtdlpUpdate } from "./toolEvents"
 
 function patchLists(client: QueryClient, patch: ItemPatch): void {
   client.setQueryData<Job[]>(keys.jobs, (list) => patchJobItem(list, patch))
@@ -39,6 +41,9 @@ export function useEventSync(socket: EventSocket = events): void {
     const seen = new Map<string, string>()
     const stops = [
       socket.on("settings", (settings) => client.setQueryData(keys.settings, settings)),
+      socket.on("secrets", (status) => client.setQueryData(keys.secrets, secretsStatus(status))),
+      socket.on("tool_install", (event) => onToolInstall(client, event)),
+      socket.on("ytdlp_update", (event) => onYtdlpUpdate(client, event)),
       socket.on("job", (job) => {
         if (job.state === "done" || job.state === "partial") void client.invalidateQueries({ queryKey: keys.history })
         // Убранное из очереди задание ещё меняется организацией: история да, список нет.

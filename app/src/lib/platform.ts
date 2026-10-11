@@ -58,6 +58,18 @@ export async function pickFolder(title: string, defaultPath?: string): Promise<s
   return typeof result === "string" ? result : null
 }
 
+export interface FileFilter {
+  name: string
+  extensions: string[]
+}
+
+/** Выбор файла; в браузере без Tauri путь спрашивается текстом. */
+export async function pickFile(title: string, filters: FileFilter[] = []): Promise<string | null> {
+  if (!isTauri()) return window.prompt(title, "")?.trim() || null
+  const result = await open({ directory: false, multiple: false, title, filters })
+  return typeof result === "string" ? result : null
+}
+
 export async function readClipboardText(): Promise<string> {
   try {
     if (isTauri()) return (await readText()) ?? ""

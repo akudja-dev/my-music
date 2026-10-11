@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { isTauri, openFolder, openUrl, platformInfo, systemAccent } from "./platform"
+import { isTauri, openFolder, openUrl, pickFile, platformInfo, systemAccent } from "./platform"
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }))
 
@@ -23,6 +23,13 @@ describe("в браузере", () => {
     await openUrl("https://musicbrainz.org")
     expect(opened).toHaveBeenCalledWith("https://musicbrainz.org", "_blank", "noopener,noreferrer")
     expect(invoke).not.toHaveBeenCalled()
+  })
+  it("файл в браузере спрашивается текстом", async () => {
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("  C:\\cookies.txt  ")
+    expect(await pickFile("Файл cookies")).toBe("C:\\cookies.txt")
+    prompt.mockReturnValue("")
+    expect(await pickFile("Файл cookies")).toBeNull()
+    prompt.mockRestore()
   })
 })
 

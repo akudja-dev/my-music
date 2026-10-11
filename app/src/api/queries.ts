@@ -25,6 +25,11 @@ export const keys = {
   run: (runId: string) => ["run", runId] as const,
   presets: ["presets"] as const,
   history: ["history"] as const,
+  secrets: ["secrets"] as const,
+  envCandidate: ["envCandidate"] as const,
+  suggestions: ["suggestions"] as const,
+  tools: ["tools"] as const,
+  templatePreview: (templates: object) => ["templatePreview", templates] as const,
 }
 
 export type DeepPartial<T> = T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T

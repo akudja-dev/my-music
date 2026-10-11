@@ -9,12 +9,13 @@ import type { Job } from "@/api/types"
 import { notifyInBackground } from "@/lib/platform"
 import { useOrganizer } from "@/stores/organizer"
 import { useRunClock } from "@/stores/runClock"
+import { useToolsActivity } from "@/stores/toolsActivity"
 import { makeGroup, makeItem, makeJob, makeRun } from "@/test/fixtures"
 import { FakeSocket } from "@/test/fake-socket"
 import { createTestClient } from "@/test/render"
 import { useEventSync } from "./useEventSync"
 
-vi.mock("sonner", () => ({ toast: { info: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
+vi.mock("sonner", () => ({ toast: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }))
 vi.mock("@/lib/platform", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform")>()),
   notifyInBackground: vi.fn(async () => undefined),
@@ -39,6 +40,7 @@ beforeEach(() => {
   FakeSocket.all = []
   useOrganizer.setState(idleOrganizer, true)
   useRunClock.setState({ clocks: {} })
+  useToolsActivity.setState({ installs: {}, ytdlp: null })
 })
 
 describe("useEventSync", () => {
@@ -149,5 +151,17 @@ describe("useEventSync", () => {
     const { server } = setup()
     server.send({ type: "job", data: makeJob({ state: "done", organize_state: "done" }), ts: 1 })
     expect(notifyInBackground).not.toHaveBeenCalled()
+  })
+
+  it("ключи и ход установки приходят событиями", () => {
+    const { client, server } = setup()
+    server.send({ type: "secrets", data: { lastfm_api_key: true, acoustid_api_key: false }, ts: 1 })
+    expect(client.getQueryData(keys.secrets)).toEqual({ lastfm_api_key: true, acoustid_api_key: false })
+    server.send({
+      type: "tool_install",
+      data: { name: "ffmpeg", state: "downloading", done: 1, total: 4, status: null, message: null },
+      ts: 2,
+    })
+    expect(useToolsActivity.getState().installs.ffmpeg?.done).toBe(1)
   })
 })
