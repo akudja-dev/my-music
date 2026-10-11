@@ -1,4 +1,4 @@
-import { CircleHelp, FolderSearch, History, Inbox, Monitor, Moon, PanelLeft, Sun } from "lucide-react"
+import { Braces, CircleHelp, FolderSearch, History, Inbox, KeyRound, Monitor, Moon, PanelLeft, Sun, Wrench } from "lucide-react"
 import { useChooseTheme, useSidebarToggle } from "@/app/appearance"
 import {
   Command,
@@ -64,6 +64,20 @@ export function CommandPalette() {
             <CommandItem value="Журнал организации" onSelect={run(() => navigate("organize", "journal"))}>
               <History strokeWidth={1.75} />
               Журнал организации
+            </CommandItem>
+          </CommandGroup>
+          <CommandGroup heading="Настройки">
+            <CommandItem value="Шаблоны путей" onSelect={run(() => navigate("settings", "library"))}>
+              <Braces strokeWidth={1.75} />
+              Шаблоны путей
+            </CommandItem>
+            <CommandItem value="Ключи API" onSelect={run(() => navigate("settings", "keys"))}>
+              <KeyRound strokeWidth={1.75} />
+              Ключи API
+            </CommandItem>
+            <CommandItem value="Инструменты и yt-dlp" onSelect={run(() => navigate("settings", "tools"))}>
+              <Wrench strokeWidth={1.75} />
+              Инструменты и yt-dlp
             </CommandItem>
           </CommandGroup>
           <CommandGroup heading="Оформление">

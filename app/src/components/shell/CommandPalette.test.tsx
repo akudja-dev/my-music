@@ -29,4 +29,11 @@ describe("CommandPalette", () => {
     await userEvent.click(screen.getByRole("option", { name: "Разобрать папку" }))
     expect(useNavigation.getState()).toMatchObject({ section: "organize", tabs: { organize: "runs" } })
   })
+
+  it("«Ключи API» открывает раздел ключей в настройках", async () => {
+    useNavigation.setState({ paletteOpen: true })
+    renderWithProviders(<CommandPalette />)
+    await userEvent.click(screen.getByRole("option", { name: "Ключи API" }))
+    expect(useNavigation.getState()).toMatchObject({ section: "settings", paletteOpen: false, tabs: { settings: "keys" } })
+  })
 })
