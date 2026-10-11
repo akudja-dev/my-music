@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { toast } from "sonner"
 import { describe, expect, it, vi } from "vitest"
 import { keys } from "@/api/queries"
-import type { Run } from "@/api/runs"
+import { type Run, useRun } from "@/api/runs"
 import { mockApi } from "@/test/api"
 import { makeCandidate, makeGroup, makeGroupFile, makePlan, makeRun, makeSettings, makeTrackPlan } from "@/test/fixtures"
 import { createTestClient, renderWithProviders } from "@/test/render"
@@ -127,6 +127,26 @@ describe("RunPlan", () => {
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByRole("button", { name: "Принять как есть" })).toBeDisabled()
     expect(within(dialog).getByLabelText("Или ссылка на релиз MusicBrainz")).toBeInTheDocument()
+  })
+
+  it("фильтр остаётся на месте, когда его группы закончились", async () => {
+    mockApi({
+      "POST /api/organize/runs/run1/resolve": () =>
+        makeGroup({ group_id: "b", status: "chosen", title: "Band - Doubt", applicable: true, plan: makePlan() }),
+    })
+    const client = createTestClient()
+    client.setQueryData(keys.settings, makeSettings())
+    client.setQueryData(keys.run("run1"), makeRun({ state: "ready", groups: GROUPS }))
+    function Live() {
+      const run = useRun("run1").data
+      return run ? <RunPlan run={run} canApply /> : null
+    }
+    renderWithProviders(<Live />, client)
+    await userEvent.click(screen.getByRole("radio", { name: "Спорно: 1" }))
+    await userEvent.click(screen.getByRole("button", { name: "Выбрать релиз" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Выбрать «Album»" }))
+    expect(await screen.findByRole("radio", { name: "Спорно: 0" })).toBeChecked()
+    expect(screen.getByText("В этом фильтре групп не осталось")).toBeInTheDocument()
   })
 
   it("фильтр по статусу и порции по 50", async () => {

@@ -101,14 +101,15 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
           <ToggleGroupItem value={ALL} aria-label={`Все: ${run.groups.length}`} className={SELECTED}>
             Все {run.groups.length}
           </ToggleGroupItem>
-          {GROUP_STATUS_ORDER.filter((key) => counts.has(key)).map((key) => (
+          {/* Выбранный фильтр не пропадает, даже когда его группы закончились: решённая спорная уходит в «Выбрано». */}
+          {GROUP_STATUS_ORDER.filter((key) => counts.has(key) || key === status).map((key) => (
             <ToggleGroupItem
               key={key}
               value={key}
-              aria-label={`${groupStatus(key).label}: ${counts.get(key)}`}
+              aria-label={`${groupStatus(key).label}: ${counts.get(key) ?? 0}`}
               className={SELECTED}
             >
-              {groupStatus(key).label} {counts.get(key)}
+              {groupStatus(key).label} {counts.get(key) ?? 0}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -151,7 +152,11 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
         </div>
       ) : (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-small text-muted-foreground">
-          {run.groups.length ? "Ничего не нашлось" : "Группы появятся по мере разбора"}
+          {!run.groups.length
+            ? "Группы появятся по мере разбора"
+            : status !== ALL && !counts.has(status)
+              ? "В этом фильтре групп не осталось"
+              : "Ничего не нашлось"}
         </p>
       )}
 

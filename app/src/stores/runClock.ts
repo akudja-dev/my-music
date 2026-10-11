@@ -1,17 +1,29 @@
 import { create } from "zustand"
 import type { RunProgress } from "@/api/runs"
 
-/** Секунд до конца стадии по скорости с её начала; null, пока оценивать рано или нечего. */
-export function estimateEta(startedAt: number, now: number, current: number, total: number | null): number | null {
-  if (!total || current <= 0 || current >= total) return null
+/**
+ * Секунд до конца стадии по скорости с момента, когда стадия попала на глаза;
+ * null, пока оценивать рано или нечего. События прореживаются, поэтому первый
+ * увиденный шаг стадии бывает не нулевым: скорость считается от него (from).
+ */
+export function estimateEta(
+  startedAt: number,
+  now: number,
+  from: number,
+  current: number,
+  total: number | null,
+): number | null {
+  if (!total || current <= from || current >= total) return null
   const elapsed = (now - startedAt) / 1000
   if (elapsed < 2) return null
-  return Math.round((elapsed / current) * (total - current))
+  return Math.round((elapsed / (current - from)) * (total - current))
 }
 
 interface RunClock {
   stage: string | null
   startedAt: number
+  /** Шаг стадии в момент startedAt. */
+  from: number
   eta: number | null
 }
 
@@ -26,8 +38,10 @@ export const useRunClock = create<RunClockState>()((set) => ({
   tick: (event, now = Date.now()) =>
     set((state) => {
       const previous = state.clocks[event.run_id]
-      const startedAt = previous && previous.stage === event.stage ? previous.startedAt : now
-      const clock = { stage: event.stage, startedAt, eta: estimateEta(startedAt, now, event.current, event.total) }
+      const same = previous !== undefined && previous.stage === event.stage
+      const startedAt = same ? previous.startedAt : now
+      const from = same ? previous.from : event.current
+      const clock = { stage: event.stage, startedAt, from, eta: estimateEta(startedAt, now, from, event.current, event.total) }
       return { clocks: { ...state.clocks, [event.run_id]: clock } }
     }),
 }))
