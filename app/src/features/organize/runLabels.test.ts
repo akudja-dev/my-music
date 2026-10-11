@@ -61,7 +61,7 @@ describe("стадии и пути", () => {
 
   it("пути относительно корня, склейка, красивый вид, имя файла", () => {
     expect(relativeTo("C:\\Old\\Pink Floyd", "C:\\Old")).toBe("Pink Floyd")
-    expect(relativeTo("c:\\old", "C:\\Old\\")).toBe(".")
+    expect(relativeTo("c:\\old", "C:\\Old\\")).toBe("корень папки")
     expect(relativeTo("D:\\Other", "C:\\Old")).toBe("D:\\Other")
     expect(joinPath("C:\\Music\\", "_inbox")).toBe("C:\\Music\\_inbox")
     expect(prettyPath("Pink Floyd\\Animals (1977)")).toBe("Pink Floyd / Animals (1977)")
@@ -70,6 +70,8 @@ describe("стадии и пути", () => {
 
   it("теги для показа «старое -> новое»", () => {
     expect(tagFieldLabel("albumartist")).toBe("Исполнитель альбома")
+    expect(tagFieldLabel("mb_releaseid")).toBe("ID релиза MusicBrainz")
+    expect(tagFieldLabel("originaldate")).toBe("Дата оригинала")
     expect(tagFieldLabel("custom")).toBe("custom")
     expect(formatTagValue(null)).toBe("пусто")
     expect(formatTagValue("")).toBe("пусто")

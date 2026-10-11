@@ -40,7 +40,7 @@ export function JournalTab() {
   const current = list.find((journal) => journal.name === selected) ?? list[0]
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_400px] items-start gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <ul aria-label="Прогоны" className="grid grid-cols-1 gap-1">
         {list.map((journal) => (
           <li key={journal.name}>
@@ -93,7 +93,7 @@ function JournalRow({ journal, selected, onSelect }: { journal: Journal; selecte
 
 function JournalSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Загружаю журнал" className="grid grid-cols-[minmax(0,1fr)_400px] gap-6">
+    <div aria-busy="true" aria-label="Загружаю журнал" className="grid grid-cols-[minmax(0,1fr)_320px] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <div className="grid grid-cols-1 gap-1">
         {Array.from({ length: 5 }, (_, index) => (
           <Skeleton key={index} className="h-14 rounded-lg" />

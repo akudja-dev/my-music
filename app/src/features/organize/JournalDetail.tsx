@@ -134,7 +134,7 @@ export function JournalDetail({ journal }: { journal: Journal }) {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg bg-muted/50 px-2 py-1.5">
+    <div className="rounded-lg bg-muted/50 px-1 py-1.5">
       <dt className="text-caption text-muted-foreground">{label}</dt>
       <dd className="text-subtitle font-semibold tabular-nums">{value}</dd>
     </div>

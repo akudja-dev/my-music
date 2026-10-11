@@ -42,6 +42,7 @@ from .dto import (
     ResolveResultDTO,
     candidate_dto,
     group_dto,
+    problem_dto,
     relative,
 )
 from .queue import PRIORITY_DOWNLOAD, PRIORITY_USER, TaskQueue
@@ -620,7 +621,7 @@ class OrganizerService:
     def check(self) -> list[ProblemDTO]:
         engine = self.engine(self.config(for_downloads=False))
         try:
-            return [ProblemDTO(code=p.code, message=p.message, fatal=p.fatal) for p in engine.check()]
+            return [problem_dto(problem) for problem in engine.check()]
         finally:
             engine.close()
 

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from musictidy.decisions import Problem
 from musictidy.engine import GroupResult
 from musictidy.models import AlbumCandidate, AlbumPlan, MBTrack, ReleaseMatch, TagSet, Track, TrackPlan
 from mymusic.db import Database
@@ -16,7 +17,7 @@ from mymusic.downloads.models import Entry, ProbeResult, TagGuess
 from mymusic.downloads.store import JobStore
 from mymusic.keystore import MemorySecretStore
 from mymusic.organize.config import FALLBACK_CONTACT, build_config
-from mymusic.organize.dto import group_dto
+from mymusic.organize.dto import ProblemDTO, group_dto, problem_dto
 from mymusic.organize.queue import TaskQueue
 from mymusic.organize.store import DecisionStore, RunStore
 from mymusic.settings import Settings
@@ -212,3 +213,21 @@ def test_hidden_job_leaves_queue_but_keeps_history(db, tmp_path):
     assert store.job("j").hidden is True
     assert [entry.item_id for entry in store.history()] == ["i"]
     assert store.item_by_file(str(path)).id == "i"
+
+
+def test_problems_speak_the_app_language():
+    lastfm = problem_dto(Problem("no_lastfm_key", "LASTFM_API_KEY не задан: жанры из Last.fm подтягиваться не будут"))
+    assert lastfm == ProblemDTO(
+        code="no_lastfm_key",
+        message="Нет ключа Last.fm: жанры не подтянутся. Ключ задаётся в настройках, раздел «Ключи».",
+    )
+    key = problem_dto(Problem(
+        "fingerprint_unavailable",
+        "Фингерпринт недоступен: нет ACOUSTID_API_KEY (получить бесплатно: https://acoustid.org/new-application)",
+        fatal=True,
+    ))
+    assert key.message == "Отпечатки недоступны: нет ключа AcoustID. Ключ задаётся в настройках, раздел «Ключи»."
+    assert key.fatal
+    fpcalc = problem_dto(Problem("fingerprint_unavailable", "Фингерпринт недоступен: не найден fpcalc (запустите с флагом --setup)"))
+    assert fpcalc.message == "Отпечатки недоступны: не найден fpcalc. Установить его можно в настройках, раздел «Инструменты»."
+    assert problem_dto(Problem("library_missing", "Папка не найдена")) == ProblemDTO(code="library_missing", message="Папка не найдена")

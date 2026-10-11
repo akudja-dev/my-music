@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 import { keys } from "@/api/queries"
 import type { Run } from "@/api/runs"
 import { mockApi } from "@/test/api"
-import { makeCandidate, makeGroup, makePlan, makeRun, makeSettings, makeTrackPlan } from "@/test/fixtures"
+import { makeCandidate, makeGroup, makeGroupFile, makePlan, makeRun, makeSettings, makeTrackPlan } from "@/test/fixtures"
 import { createTestClient, renderWithProviders } from "@/test/render"
 import { RunPlan } from "./RunPlan"
 
@@ -88,6 +88,45 @@ describe("RunPlan", () => {
         group_id: "b",
       }),
     )
+  })
+
+  it("неопознанной группе можно указать релиз или принять её как есть", async () => {
+    const lost = makeGroup({
+      group_id: "d",
+      status: "unsorted",
+      title: "исполнитель неизвестен - Scratch",
+      reason: "релиз не найден",
+      alternatives: [],
+      applicable: false,
+      plan: null,
+    })
+    const api = setup(makeRun({ state: "ready", groups: [lost] }), {
+      "POST /api/organize/runs/run1/resolve": () =>
+        makeGroup({ group_id: "d", status: "accepted", applicable: true, plan: makePlan() }),
+    })
+    await userEvent.click(screen.getByRole("button", { name: "Указать релиз" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByRole("list", { name: "Файлы группы" })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText("Ссылка на релиз MusicBrainz")).toBeInTheDocument()
+    expect(within(dialog).queryByRole("button", { name: /^Выбрать/ })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole("button", { name: "Закрыть" })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Принять как есть" }))
+    await vi.waitFor(() =>
+      expect(api.calls.find((call) => call.path.endsWith("/resolve"))?.body).toEqual({ kind: "accept", group_id: "d" }),
+    )
+  })
+
+  it("как есть нельзя принять файлы без исполнителя или названия", async () => {
+    const bare = makeGroup({
+      group_id: "e",
+      status: "ask",
+      files: [makeGroupFile(), makeGroupFile({ path: "C:\\Old\\x.mp3", name: "x.mp3", artist: null })],
+    })
+    setup(makeRun({ state: "ready", groups: [bare] }))
+    await userEvent.click(screen.getByRole("button", { name: "Выбрать релиз" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByRole("button", { name: "Принять как есть" })).toBeDisabled()
+    expect(within(dialog).getByLabelText("Или ссылка на релиз MusicBrainz")).toBeInTheDocument()
   })
 
   it("фильтр по статусу и порции по 50", async () => {

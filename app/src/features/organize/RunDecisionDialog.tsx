@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { CandidateCard } from "./CandidateCard"
+import { GroupFiles } from "./GroupFiles"
 import { parseReleaseId } from "./labels"
 import { MappingTable } from "./MappingTable"
 
@@ -23,19 +24,28 @@ interface RunDecisionDialogProps {
   onChoose: (choice: Choice) => void
 }
 
-/** Выбор релиза для спорной группы разбора: выбор попадает в план, файлы меняются только при применении. */
+/** Решение по группе разбора: выбор попадает в план, файлы меняются только при применении. */
 export function RunDecisionDialog({ group, pending, onOpenChange, onChoose }: RunDecisionDialogProps) {
+  const found = (group?.alternatives.length ?? 0) > 0
   return (
     <Dialog open={group !== null} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{group?.title ?? "Спорная группа"}</DialogTitle>
-          <DialogDescription>Выбор попадёт в план; файлы изменятся, только когда вы примените план.</DialogDescription>
+          <DialogDescription>
+            {!found && "Релиз не найден: укажите его ссылкой MusicBrainz или примите файлы как есть. "}
+            Выбор попадёт в план; файлы изменятся, только когда вы примените план.
+          </DialogDescription>
         </DialogHeader>
         {group && <DecisionBody group={group} pending={pending} onChoose={onChoose} />}
       </DialogContent>
     </Dialog>
   )
+}
+
+/** Как есть можно принять, только если у каждого файла есть исполнитель и название. */
+function canAccept(group: Group): boolean {
+  return group.files.every((file) => Boolean(file.title?.trim() && file.artist?.trim()))
 }
 
 function DecisionBody({ group, pending, onChoose }: { group: Group; pending: boolean; onChoose: (choice: Choice) => void }) {
@@ -44,9 +54,11 @@ function DecisionBody({ group, pending, onChoose }: { group: Group; pending: boo
   const candidates = group.alternatives.slice(0, 5)
   const chosen = candidates[picked] ?? null
   const releaseId = parseReleaseId(text)
+  const acceptable = canAccept(group)
   return (
     <div className="grid grid-cols-1 gap-4">
       <div className="grid max-h-[50vh] grid-cols-1 gap-2 overflow-y-auto pr-1">
+        {candidates.length === 0 && <GroupFiles files={group.files} />}
         {candidates.map((candidate, index) => (
           <CandidateCard
             key={candidate.release_id}
@@ -66,7 +78,9 @@ function DecisionBody({ group, pending, onChoose }: { group: Group; pending: boo
         className="flex items-end gap-2"
       >
         <div className="grid flex-1 grid-cols-1 gap-1.5">
-          <Label htmlFor="run-release">Или ссылка на релиз MusicBrainz</Label>
+          <Label htmlFor="run-release">
+            {candidates.length > 0 ? "Или ссылка на релиз MusicBrainz" : "Ссылка на релиз MusicBrainz"}
+          </Label>
           <Input
             id="run-release"
             value={text}
@@ -86,14 +100,19 @@ function DecisionBody({ group, pending, onChoose }: { group: Group; pending: boo
           Пропустить
         </Button>
         <Button
-          disabled={!chosen || pending}
-          onClick={() => {
-            if (chosen) onChoose({ kind: "release", value: chosen.release_id })
-          }}
+          variant="outline"
+          disabled={!acceptable || pending}
+          title={acceptable ? undefined : "Нужны исполнитель и название у каждого файла"}
+          onClick={() => onChoose({ kind: "accept" })}
         >
-          {pending && <LoaderCircle className="animate-spin" />}
-          Выбрать «{chosen?.title ?? "релиз"}»
+          Принять как есть
         </Button>
+        {chosen && (
+          <Button disabled={pending} onClick={() => onChoose({ kind: "release", value: chosen.release_id })}>
+            {pending && <LoaderCircle className="animate-spin" />}
+            Выбрать «{chosen.title}»
+          </Button>
+        )}
       </DialogFooter>
     </div>
   )

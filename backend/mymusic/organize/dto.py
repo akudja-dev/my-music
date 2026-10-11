@@ -7,6 +7,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from musictidy.decisions import Problem
 from musictidy.engine import GroupResult, describe
 from musictidy.models import AlbumCandidate, AlbumPlan, ReleaseMatch, Track
 
@@ -337,3 +338,19 @@ def group_dto(group: GroupResult, root: Path, job_id: Optional[str] = None, appl
         plan=plan_dto(group.plan, root) if group.plan else None,
         applicable=group.applicable, applied=applied, job_id=job_id,
     )
+
+
+_KEYS = "Ключ задаётся в настройках, раздел «Ключи»."
+
+
+def problem_dto(problem: Problem) -> ProblemDTO:
+    """Проблема music-tidy словами приложения: без переменных окружения и флагов командной строки."""
+    message = problem.message
+    if problem.code == "no_lastfm_key":
+        message = f"Нет ключа Last.fm: жанры не подтянутся. {_KEYS}"
+    elif problem.code == "fingerprint_unavailable":
+        if "ACOUSTID_API_KEY" in message:
+            message = f"Отпечатки недоступны: нет ключа AcoustID. {_KEYS}"
+        elif "fpcalc" in message:
+            message = "Отпечатки недоступны: не найден fpcalc. Установить его можно в настройках, раздел «Инструменты»."
+    return ProblemDTO(code=problem.code, message=message, fatal=problem.fatal)

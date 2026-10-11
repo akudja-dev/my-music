@@ -107,12 +107,12 @@ function trimSlashes(path: string): string {
   return path.replace(/[\\/]+$/, "")
 }
 
-/** Путь относительно корня для показа; сам корень «.», чужой путь как есть. */
+/** Путь относительно корня для показа; сам корень словами, чужой путь как есть. */
 export function relativeTo(path: string, root: string): string {
   const base = trimSlashes(root)
   const lower = path.toLowerCase()
   const baseLower = base.toLowerCase()
-  if (trimSlashes(lower) === baseLower) return "."
+  if (trimSlashes(lower) === baseLower) return "корень папки"
   if (lower.startsWith(`${baseLower}\\`) || lower.startsWith(`${baseLower}/`)) return path.slice(base.length + 1)
   return path
 }
@@ -149,6 +149,15 @@ const TAG_FIELDS: Record<string, string> = {
   country: "Страна",
   albumtype: "Тип релиза",
   compilation: "Сборник",
+  originaldate: "Дата оригинала",
+  composer: "Композитор",
+  isrc: "ISRC",
+  comment: "Комментарий",
+  mb_recordingid: "ID записи MusicBrainz",
+  mb_releaseid: "ID релиза MusicBrainz",
+  mb_releasegroupid: "ID группы релизов MusicBrainz",
+  mb_artistid: "ID исполнителя MusicBrainz",
+  mb_albumartistid: "ID исполнителя альбома MusicBrainz",
 }
 
 export function tagFieldLabel(field: string): string {

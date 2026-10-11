@@ -79,6 +79,11 @@ export function RunGroupCard({ group, root, selected, onToggle, onDecide }: RunG
             Выбрать релиз
           </Button>
         )}
+        {group.status === "unsorted" && !group.applied && (
+          <Button size="sm" variant="outline" onClick={onDecide}>
+            Указать релиз
+          </Button>
+        )}
         {plan && plan.tracks.length > 0 && (
           <Button
             size="icon-sm"

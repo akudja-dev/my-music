@@ -17,7 +17,7 @@ from typing import Any, Iterator, Optional
 
 from musictidy.engine import Cancelled, Engine, GroupResult
 
-from .dto import ApplyDTO, GroupDTO, ProblemDTO, RunDTO, RunRequest, RunResolveRequest, group_dto
+from .dto import ApplyDTO, GroupDTO, ProblemDTO, RunDTO, RunRequest, RunResolveRequest, group_dto, problem_dto
 from .queue import PRIORITY_ANALYZE, PRIORITY_APPLY, PRIORITY_USER
 
 log = logging.getLogger("mymusic.organize.runs")
@@ -140,7 +140,7 @@ class ManualRuns:
         if run.cancel.is_set():
             return self._finish(run, "canceled")
         problems = run.engine.check()
-        run.problems = [ProblemDTO(code=p.code, message=p.message, fatal=p.fatal) for p in problems]
+        run.problems = [problem_dto(problem) for problem in problems]
         fatal = next((p for p in problems if p.fatal), None)
         if fatal is not None:
             return self._finish(run, "failed", fatal.message)
