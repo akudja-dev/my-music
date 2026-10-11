@@ -96,6 +96,11 @@ def test_undo_returns_applied_groups_to_the_plan(env):
         (run.id, auto.group_id, False)]
     again = env.runs.apply(run.id, [auto.group_id])
     assert again.applied == [auto.group_id]
+    # Движок разбора живёт весь разбор, но счётчики у каждого применения свои.
+    assert again.files_moved == result.files_moved == 1
+    assert again.journal != result.journal
+    journal = next(item for item in env.service.journals() if item.name == again.journal)
+    assert journal.counts["files_moved"] == 1
 
 
 def test_resolve_then_apply(env):

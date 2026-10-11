@@ -10,13 +10,14 @@ from __future__ import annotations
 import logging
 import threading
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
 from musictidy.engine import Cancelled, Engine, GroupResult
 from musictidy.journal import read_entries
+from musictidy.models import RunStats
 
 from .dto import ApplyDTO, GroupDTO, ProblemDTO, RunDTO, RunRequest, RunResolveRequest, group_dto, problem_dto
 from .queue import PRIORITY_ANALYZE, PRIORITY_APPLY, PRIORITY_USER
@@ -51,6 +52,11 @@ class ManualRun:
     unreadable: list[str] = field(default_factory=list)
     journals: list[str] = field(default_factory=list)
     cancel: threading.Event = field(default_factory=threading.Event)
+
+
+def _since(stats: RunStats, before: RunStats) -> RunStats:
+    """Счётчики, набежавшие после снимка before."""
+    return RunStats(**{item.name: getattr(stats, item.name) - getattr(before, item.name) for item in fields(RunStats)})
 
 
 class ManualRuns:
@@ -214,7 +220,10 @@ class ManualRuns:
         selected = [run.groups[group_id] for group_id in group_ids
                     if group_id in run.groups and group_id not in run.applied and run.groups[group_id].applicable]
         moves = planned_moves(selected)
+        before = replace(run.engine.stats)
         result = run.engine.apply(selected, run.library_root, protect=[run.inbox])
+        # Статистика движка копится весь разбор: журналу и тосту нужны счётчики этого применения.
+        result.stats = _since(result.stats, before)
         applied = set(result.applied_groups)
         run.applied |= applied
         journal = self.service.record_journal(result, source="manual", job_id=None, title=run.root.name,
