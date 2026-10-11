@@ -18,7 +18,7 @@ describe("toastWithUndo", () => {
     toastWithUndo("Готово", "run-1.jsonl")
     expect(undoAction()?.label).toBe("Отменить")
     undoAction()?.onClick()
-    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Отменено: файлы вернулись во входящие"))
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Отменено: файлы вернулись на прежние места"))
     expect(api.calls[0].body).toEqual({ dry_run: false })
   })
 

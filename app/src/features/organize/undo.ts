@@ -9,7 +9,7 @@ export function toastWithUndo(message: string, journal: string | null): void {
           label: "Отменить",
           onClick: () => {
             undoRun(journal).then(
-              () => toast.success("Отменено: файлы вернулись во входящие"),
+              () => toast.success("Отменено: файлы вернулись на прежние места"),
               (error: unknown) => toast.error(error instanceof Error ? error.message : "Не удалось отменить"),
             )
           },
