@@ -1,19 +1,23 @@
 import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { keys } from "@/api/queries"
+import { useCurrentRun } from "@/stores/currentRun"
 import { useNavigation } from "@/stores/navigation"
 import { useOrganizer } from "@/stores/organizer"
 import { mockApi } from "@/test/api"
 import { makeDecision, makeGroup, makeInboxFile, makeSettings } from "@/test/fixtures"
-import { renderWithProviders } from "@/test/render"
+import { createTestClient, renderWithProviders } from "@/test/render"
 import { OrganizePage } from "./OrganizePage"
 
 const initialNavigation = useNavigation.getState()
 const idleOrganizer = useOrganizer.getState()
+const initialRun = useCurrentRun.getState()
 
 beforeEach(() => {
   useNavigation.setState(initialNavigation, true)
   useOrganizer.setState(idleOrganizer, true)
+  useCurrentRun.setState(initialRun, true)
 })
 
 describe("OrganizePage", () => {
@@ -45,5 +49,22 @@ describe("OrganizePage", () => {
     mockApi({ "GET /api/organize/decisions": () => [], "GET /api/organize/inbox": () => [] })
     renderWithProviders(<OrganizePage />)
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  it("разбор папки и журнал на своих вкладках", async () => {
+    mockApi({
+      "GET /api/organize/decisions": () => [],
+      "GET /api/organize/inbox": () => [],
+      "GET /api/organize/runs": () => [],
+      "GET /api/organize/journals": () => [],
+    })
+    const client = createTestClient()
+    client.setQueryData(keys.settings, makeSettings())
+    renderWithProviders(<OrganizePage />, client)
+    await userEvent.click(screen.getByRole("tab", { name: "Разбор папки" }))
+    expect(await screen.findByRole("button", { name: "Начать разбор" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("tab", { name: "Журнал" }))
+    expect(await screen.findByText("Журнал пуст")).toBeInTheDocument()
+    expect(useNavigation.getState().tabs.organize).toBe("journal")
   })
 })

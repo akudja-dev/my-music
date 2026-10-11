@@ -22,4 +22,11 @@ describe("CommandPalette", () => {
       tabs: { organize: "inbox" },
     })
   })
+
+  it("«Разобрать папку» открывает разбор", async () => {
+    useNavigation.setState({ paletteOpen: true })
+    renderWithProviders(<CommandPalette />)
+    await userEvent.click(screen.getByRole("option", { name: "Разобрать папку" }))
+    expect(useNavigation.getState()).toMatchObject({ section: "organize", tabs: { organize: "runs" } })
+  })
 })

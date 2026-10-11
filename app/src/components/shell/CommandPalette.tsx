@@ -1,4 +1,4 @@
-import { CircleHelp, Inbox, Monitor, Moon, PanelLeft, Sun } from "lucide-react"
+import { CircleHelp, FolderSearch, History, Inbox, Monitor, Moon, PanelLeft, Sun } from "lucide-react"
 import { useChooseTheme, useSidebarToggle } from "@/app/appearance"
 import {
   Command,
@@ -56,6 +56,14 @@ export function CommandPalette() {
             <CommandItem value="Входящие" onSelect={run(() => navigate("organize", "inbox"))}>
               <Inbox strokeWidth={1.75} />
               Входящие
+            </CommandItem>
+            <CommandItem value="Разобрать папку" onSelect={run(() => navigate("organize", "runs"))}>
+              <FolderSearch strokeWidth={1.75} />
+              Разобрать папку
+            </CommandItem>
+            <CommandItem value="Журнал организации" onSelect={run(() => navigate("organize", "journal"))}>
+              <History strokeWidth={1.75} />
+              Журнал организации
             </CommandItem>
           </CommandGroup>
           <CommandGroup heading="Оформление">
