@@ -4,6 +4,7 @@ import { TitleBar } from "@/components/shell/TitleBar"
 import { Button } from "@/components/ui/button"
 import { useSaveSettings } from "@/features/settings/useSaveSettings"
 import { cn } from "@/lib/utils"
+import { useNavigation } from "@/stores/navigation"
 import { KeysStep } from "./KeysStep"
 import { LibraryStep } from "./LibraryStep"
 import { ToolsStep } from "./ToolsStep"
@@ -23,6 +24,8 @@ export function Onboarding() {
   const Step = current.component
 
   const finish = () => {
+    // Палитра живёт в оболочке: вызванная в мастере, она не должна всплыть после него.
+    useNavigation.getState().setPaletteOpen(false)
     void save({ onboarded: true })
   }
   const next = () => {

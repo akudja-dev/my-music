@@ -1,9 +1,10 @@
 import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { keys } from "@/api/queries"
 import type { Settings } from "@/api/types"
 import { Screens } from "@/app/Screens"
+import { useNavigation } from "@/stores/navigation"
 import { mockApi } from "@/test/api"
 import { makeSettings, makeTools } from "@/test/fixtures"
 import { createTestClient, renderWithProviders } from "@/test/render"
@@ -52,6 +53,12 @@ function setup(settings: Settings = FIRST_RUN) {
 
 const puts = (api: ReturnType<typeof mockApi>) => api.calls.filter((call) => call.method === "PUT").map((call) => call.body)
 
+const initialNavigation = useNavigation.getState()
+
+beforeEach(() => {
+  useNavigation.setState(initialNavigation, true)
+})
+
 describe("Onboarding", () => {
   it("библиотека, ключи, инструменты, затем приложение", async () => {
     const api = setup()
@@ -79,6 +86,14 @@ describe("Onboarding", () => {
     await userEvent.click(screen.getByRole("button", { name: "Пропустить настройку" }))
     await vi.waitFor(() => expect(puts(api)).toEqual([{ onboarded: true }]))
     expect(await screen.findByRole("heading", { name: "Загрузка" })).toBeInTheDocument()
+  })
+
+  it("палитра, вызванная в мастере, не всплывает после него", async () => {
+    const api = setup()
+    useNavigation.setState({ paletteOpen: true })
+    await userEvent.click(screen.getByRole("button", { name: "Пропустить настройку" }))
+    await vi.waitFor(() => expect(puts(api)).toEqual([{ onboarded: true }]))
+    expect(useNavigation.getState().paletteOpen).toBe(false)
   })
 
   it("пройденный мастер больше не показывается", () => {
