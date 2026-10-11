@@ -10,6 +10,7 @@ __pycache__/
 .env
 .env.local
 app/src-tauri/resources/runtime/
+build/
 app/src-tauri/gen/
 .DS_Store
 Thumbs.db

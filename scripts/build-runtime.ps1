@@ -1,0 +1,68 @@
+# Встроенный Python для установщика: официальный embeddable-пакет python.org,
+# бэкенд и music-tidy с зависимостями в Lib\site-packages. Результат лежит в
+# app\src-tauri\resources\runtime\python, откуда Tauri берёт ресурсы.
+param(
+    [string]$PythonVersion = "3.13.14",
+    [string]$MusicTidy = (Join-Path $PSScriptRoot "..\..\music-files-app")
+)
+$ErrorActionPreference = "Stop"
+$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$target = Join-Path $root "app\src-tauri\resources\runtime\python"
+$cache = Join-Path $root "build\cache"
+$hostPython = Join-Path $root "backend\.venv\Scripts\python.exe"
+
+$hostVersion = (& $hostPython -c "import platform; print(platform.python_version())").Trim()
+if (-not $hostVersion.StartsWith(($PythonVersion -split "\.")[0..1] -join ".")) {
+    throw "хостовый Python $hostVersion не совпадает с рантаймом $PythonVersion по major.minor: колёса не подойдут"
+}
+
+New-Item -ItemType Directory -Force $cache | Out-Null
+$zip = Join-Path $cache "python-$PythonVersion-embed-amd64.zip"
+if (-not (Test-Path $zip)) {
+    $url = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
+    Write-Host "Скачиваю $url"
+    Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+}
+Write-Host ("SHA256 {0}: {1}" -f (Split-Path $zip -Leaf), (Get-FileHash $zip -Algorithm SHA256).Hash)
+
+# Рантайм собирается с нуля: старые пакеты не переживают пересборку.
+if (Test-Path $target) { Remove-Item -Recurse -Force $target }
+New-Item -ItemType Directory -Force $target | Out-Null
+Expand-Archive -Path $zip -DestinationPath $target
+
+# python313._pth: site-packages в путях поиска. import site не включается: он добавил бы
+# пользовательский site-packages (%APPDATA%\Python), а .pth-хуков у наших пакетов нет.
+$pth = Get-ChildItem $target -Filter "python3*._pth" | Select-Object -First 1
+$lines = Get-Content $pth.FullName | Where-Object { $_ -notmatch "import site" -and $_ -notmatch "^# Uncomment" }
+@($lines) + @("Lib\site-packages") | Set-Content -Encoding ascii $pth.FullName
+
+$sitePackages = Join-Path $target "Lib\site-packages"
+New-Item -ItemType Directory -Force $sitePackages | Out-Null
+& $hostPython -m pip install --disable-pip-version-check --no-warn-script-location --target $sitePackages `
+    (Resolve-Path $MusicTidy).Path (Join-Path $root "backend")
+if ($LASTEXITCODE -ne 0) { throw "pip install не удался" }
+
+# Обёртки командной строки рантайму не нужны.
+foreach ($name in @("bin", "Scripts")) {
+    $dir = Join-Path $sitePackages $name
+    if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+}
+
+# Без import site .pth-файлы не исполняются: пакет, которому они нужны, сломался бы молча.
+$hooks = Get-ChildItem $sitePackages -Filter "*.pth" | ForEach-Object Name
+if ($hooks) { throw "пакеты принесли .pth ($($hooks -join ', ')): рантайму нужен import site и проверка путей" }
+
+# Проверка: встроенный Python видит свои пакеты, а не чужие, и запускает бэкенд.
+$python = Join-Path $target "python.exe"
+$env:PYTHONPATH = $null
+& $python -c "import sys, yt_dlp, yt_dlp_ejs, musictidy, mymusic, PIL, mutagen, fastapi, uvicorn; print('пакеты:', yt_dlp.version.__version__, sys.prefix)"
+if ($LASTEXITCODE -ne 0) { throw "в рантайме не хватает пакетов" }
+$outside = & $python -c "import sys, os; root = os.path.normcase(sys.prefix); print('\n'.join(p for p in sys.path if p and not os.path.normcase(os.path.abspath(p)).startswith(root)))"
+if ($outside) { throw "рантайм видит пути вне себя: $outside" }
+$schema = Join-Path $cache "openapi-check.json"
+if (Test-Path $schema) { Remove-Item $schema }
+& $python -m mymusic --openapi $schema
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $schema)) { throw "встроенный Python не запускает бэкенд" }
+
+$size = (Get-ChildItem $target -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
+Write-Host ("Рантайм готов: {0} ({1:N0} МБ)" -f $target, $size)
