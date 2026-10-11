@@ -1,0 +1,66 @@
+import { FolderOpen } from "lucide-react"
+import { toast } from "sonner"
+import { useSettings } from "@/api/queries"
+import { SettingRow } from "@/components/common/SettingRow"
+import { Button } from "@/components/ui/button"
+import { joinPath } from "@/features/organize/runLabels"
+import { pickFolder } from "@/lib/platform"
+import { CommitInput } from "./CommitInput"
+import { inboxNameError, templatesOf } from "./labels"
+import { SectionSkeleton, SettingsGroup } from "./SettingsGroup"
+import { TemplateEditor } from "./TemplateEditor"
+import { useSaveSettings } from "./useSaveSettings"
+
+/** Библиотека: папка, входящие и шаблоны путей. */
+export function LibrarySection() {
+  const settings = useSettings().data
+  const { save } = useSaveSettings()
+  if (!settings) return <SectionSkeleton />
+  const library = settings.library
+  const templates = templatesOf(library)
+
+  const choose = async () => {
+    const picked = await pickFolder("Папка библиотеки", library.root ?? undefined)
+    if (picked && (await save({ library: { root: picked } }))) toast.success("Папка библиотеки сохранена")
+  }
+
+  return (
+    <>
+      <SettingsGroup title="Папки">
+        <SettingRow
+          title="Папка библиотеки"
+          description={
+            library.root ? (
+              <span className="break-all font-mono text-caption">{library.root}</span>
+            ) : (
+              "Не выбрана: загрузки ждут во входящих, а организация недоступна"
+            )
+          }
+        >
+          <Button variant="outline" onClick={() => void choose()}>
+            <FolderOpen />
+            {library.root ? "Изменить..." : "Выбрать..."}
+          </Button>
+        </SettingRow>
+        <SettingRow
+          title="Папка входящих"
+          description={
+            library.root
+              ? `Новые загрузки ждут здесь: ${joinPath(library.root, library.inbox_name)}`
+              : "Новые загрузки ждут здесь, пока их не разберут"
+          }
+        >
+          <CommitInput
+            label="Папка входящих"
+            value={library.inbox_name}
+            validate={inboxNameError}
+            className="w-48"
+            onCommit={(text) => save({ library: { inbox_name: text } })}
+          />
+        </SettingRow>
+      </SettingsGroup>
+      {/* Сохранённые шаблоны сменились: редактор начинает с них заново. */}
+      <TemplateEditor key={JSON.stringify(templates)} saved={templates} />
+    </>
+  )
+}
