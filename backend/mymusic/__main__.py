@@ -103,7 +103,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     sock.listen(128)
     port = sock.getsockname()[1]
 
-    config = uvicorn.Config(app, log_config=None, access_log=False, lifespan="on", ws="websockets")
+    config = uvicorn.Config(app, log_config=None, access_log=False, lifespan="on", ws="websockets-sansio")
     server = uvicorn.Server(config)
     exit_code = {"value": 0}
 
