@@ -1,32 +1,40 @@
-# React + TypeScript + Vite
+# My Music: интерфейс и оболочка
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Tauri 2 + React 19 + TypeScript + Vite + Tailwind 4 + shadcn/ui. Python-бэкенд из `../backend` оболочка запускает сама.
 
-Currently, two official plugins are available:
+## Разработка
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+pnpm install
+pnpm tauri dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Оболочка берёт Python из `..\backend\.venv` (или из переменной `MYMUSIC_PYTHON`), выдаёт бэкенду токен, ждёт строку готовности с портом, держит процесс в Job Object (закрыли окно, бэкенд завершился) и перезапускает его при сбое, до трёх раз за минуту. Логи: `%LOCALAPPDATA%\MyMusic\logs`: `app.log` (оболочка и интерфейс) и `backend.log`.
+
+### Интерфейс в браузере без Tauri
+
+1. Бэкенд: `..\backend\.venv\Scripts\python.exe -m mymusic --dev --token devtoken --port 9765 --data-dir ..\.dev-data`
+   (Windows резервирует диапазоны портов под WSL и Hyper-V; если порт занят, список виден в `netsh interface ipv4 show excludedportrange protocol=tcp`)
+2. Файл `app\.env.development.local`:
+
+   ```
+   VITE_BACKEND_URL=http://127.0.0.1:9765
+   VITE_BACKEND_TOKEN=devtoken
+   ```
+
+3. `pnpm dev` и http://localhost:1420
+
+Кнопки окна, Mica и системный акцент в браузере недоступны, остальное работает.
+
+## Проверки
+
+```powershell
+pnpm test
+pnpm build
+pnpm lint
+cd src-tauri; cargo test
+```
+
+## Типы API
+
+После изменения моделей бэкенда: `pnpm gen:api` (или `..\scripts\gen-api.ps1`). Файл `src/api/schema.d.ts` генерируется из OpenAPI и вручную не правится. События WebSocket описаны схемой `EventPayloads`.
