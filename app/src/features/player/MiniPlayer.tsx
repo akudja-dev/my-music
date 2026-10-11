@@ -1,7 +1,8 @@
-import { Pause, Play, X } from "lucide-react"
+import { Pause, Play, Volume1, Volume2, VolumeX, X } from "lucide-react"
 import { CoverArt } from "@/components/common/CoverArt"
 import { ProgressBar } from "@/components/common/ProgressBar"
 import { Button } from "@/components/ui/button"
+import { Slider } from "@/components/ui/slider"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useNavigation } from "@/stores/navigation"
 import { usePlayer } from "./store"
@@ -54,6 +55,33 @@ export function MiniPlayer() {
         </Button>
       </div>
       <ProgressBar value={duration ? position / duration : 0} label="Позиция" className="mt-2" />
+      <VolumeControl />
     </section>
+  )
+}
+
+/** Громкость: кнопка «без звука» и ползунок; уровень общий для всех прослушиваний. */
+function VolumeControl() {
+  const volume = usePlayer((state) => state.volume)
+  const muted = usePlayer((state) => state.muted)
+  const { setVolume, toggleMute } = usePlayer.getState()
+  const level = muted ? 0 : volume
+  const Icon = level === 0 ? VolumeX : level < 0.5 ? Volume1 : Volume2
+  const label = level === 0 ? "Включить звук" : "Выключить звук"
+  return (
+    <div className="mt-1.5 flex items-center gap-1.5">
+      <Button size="icon-xs" variant="ghost" aria-label={label} title={label} onClick={toggleMute}>
+        <Icon />
+      </Button>
+      <Slider
+        aria-label="Громкость"
+        className="flex-1"
+        min={0}
+        max={100}
+        step={1}
+        value={[Math.round(level * 100)]}
+        onValueChange={([next]) => setVolume(next / 100)}
+      />
+    </div>
   )
 }

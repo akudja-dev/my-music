@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { type PlayerTrack, usePlayer } from "./store"
+import { type PlayerTrack, readStoredVolume, usePlayer } from "./store"
 
 const track = (id: string): PlayerTrack => ({ id, src: `http://api.test/${id}`, title: `Song ${id}` })
 
@@ -31,5 +31,33 @@ describe("usePlayer", () => {
     expect(usePlayer.getState().seekTo).toBe(42)
     usePlayer.getState().stop()
     expect(usePlayer.getState()).toMatchObject({ track: null, playing: false, seekTo: null })
+  })
+
+  it("громкость в пределах 0..1, запоминается и переживает stop", () => {
+    const player = usePlayer.getState()
+    player.setVolume(1.4)
+    expect(usePlayer.getState().volume).toBe(1)
+    player.setVolume(0.3)
+    expect(JSON.parse(localStorage.getItem("mymusic-volume") ?? "null")).toEqual({ volume: 0.3, muted: false })
+    player.toggleMute()
+    expect(usePlayer.getState().muted).toBe(true)
+    player.setVolume(0.5)
+    expect(usePlayer.getState()).toMatchObject({ volume: 0.5, muted: false })
+    player.stop()
+    expect(usePlayer.getState().volume).toBe(0.5)
+  })
+
+  it("без звука на нуле громкости: включение возвращает слышимый уровень", () => {
+    const player = usePlayer.getState()
+    player.setVolume(0)
+    player.toggleMute()
+    expect(usePlayer.getState()).toMatchObject({ muted: false, volume: 0.5 })
+  })
+
+  it("сохранённая громкость читается, мусор даёт полную", () => {
+    localStorage.setItem("mymusic-volume", JSON.stringify({ volume: 0.25, muted: true }))
+    expect(readStoredVolume()).toEqual({ volume: 0.25, muted: true })
+    localStorage.setItem("mymusic-volume", "{oops")
+    expect(readStoredVolume()).toEqual({ volume: 1, muted: false })
   })
 })

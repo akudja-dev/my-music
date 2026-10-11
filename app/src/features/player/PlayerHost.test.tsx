@@ -37,4 +37,13 @@ describe("PlayerHost", () => {
     })
     expect(usePlayer.getState().position).toBe(12)
   })
+
+  it("громкость и «без звука» доходят до <audio>", () => {
+    const { container } = render(<PlayerHost />)
+    const audio = container.querySelector("audio") as HTMLAudioElement
+    act(() => usePlayer.getState().setVolume(0.4))
+    expect(audio.volume).toBeCloseTo(0.4)
+    act(() => usePlayer.getState().toggleMute())
+    expect(audio.muted).toBe(true)
+  })
 })

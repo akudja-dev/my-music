@@ -123,7 +123,7 @@
   --progress-height: 4px;
 }
 
-/* Тёмная тема. Текст на заливке акцента тёмный, как у кнопок с акцентом в Windows 11. */
+/* Тёмная тема: графитовые слои и нежно-розовый акцент; текст на заливке акцента тёмный, как в Windows 11. */
 .dark {
   color-scheme: dark;
   --window-fallback: #141417;
@@ -132,8 +132,8 @@
   --foreground: #f4f4f6;
   --card: rgb(255 255 255 / 0.05);
   --popover: #232329;
-  --primary: oklch(0.68 0.19 288);
-  --primary-foreground: #120f1a;
+  --primary: oklch(0.8 0.1 355);
+  --primary-foreground: #1c1c21;
   --secondary: rgb(255 255 255 / 0.06);
   --muted: rgb(255 255 255 / 0.06);
   --muted-foreground: rgb(244 244 246 / 0.66);

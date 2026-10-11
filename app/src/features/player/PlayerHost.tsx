@@ -8,6 +8,8 @@ export function PlayerHost() {
   const track = usePlayer((state) => state.track)
   const playing = usePlayer((state) => state.playing)
   const seekTo = usePlayer((state) => state.seekTo)
+  const volume = usePlayer((state) => state.volume)
+  const muted = usePlayer((state) => state.muted)
 
   useEffect(() => {
     const element = audio.current
@@ -41,6 +43,13 @@ export function PlayerHost() {
     element.currentTime = seekTo
     usePlayer.getState().report({ seekTo: null })
   }, [seekTo])
+
+  useEffect(() => {
+    const element = audio.current
+    if (!element) return
+    element.volume = volume
+    element.muted = muted
+  }, [volume, muted])
 
   return (
     <audio
