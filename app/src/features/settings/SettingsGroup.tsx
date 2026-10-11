@@ -3,7 +3,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
 
 interface SettingsGroupProps {
-  title: string
+  /** Без заголовка, когда группа в разделе одна: заголовок раздела уже над ней. */
+  title?: string
   description?: ReactNode
   actions?: ReactNode
   children: ReactNode
@@ -13,13 +14,15 @@ interface SettingsGroupProps {
 export function SettingsGroup({ title, description, actions, children }: SettingsGroupProps) {
   return (
     <section aria-label={title} className="grid grid-cols-1 gap-2">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-subtitle font-semibold">{title}</h3>
-          {description && <p className="mt-0.5 text-small text-muted-foreground">{description}</p>}
+      {(title || description || actions) && (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            {title && <h3 className="text-subtitle font-semibold">{title}</h3>}
+            {description && <p className="mt-0.5 text-small text-muted-foreground">{description}</p>}
+          </div>
+          {actions}
         </div>
-        {actions}
-      </div>
+      )}
       <div className="grid grid-cols-1 divide-y divide-border rounded-xl border border-border bg-card px-4 py-3">
         {children}
       </div>

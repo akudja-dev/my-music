@@ -51,6 +51,15 @@ describe("SettingsPage", () => {
     expect(useNavigation.getState().tabs.settings).toBe("keys")
   })
 
+  it("в разделах из одной карточки заголовок раздела не повторяется", async () => {
+    setup()
+    const nav = screen.getByRole("navigation", { name: "Разделы настроек" })
+    for (const name of ["Оформление", "О программе"]) {
+      await userEvent.click(within(nav).getByRole("button", { name }))
+      expect(screen.getAllByRole("heading", { name })).toHaveLength(1)
+    }
+  })
+
   it("переход из ошибки открывает нужный раздел", () => {
     useNavigation.setState({ section: "settings", tabs: { settings: "tools" } })
     setup()

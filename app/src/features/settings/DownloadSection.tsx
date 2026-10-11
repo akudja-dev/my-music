@@ -175,7 +175,21 @@ export function DownloadSection() {
           </SettingRow>
         )}
         <YoutubeCheckRow />
-        <SettingRow title="Прокси" description="Для видео, недоступных в вашем регионе">
+        <SettingRow
+          title="Прокси"
+          description={
+            <>
+              <span className="block">
+                Загрузки, поиск и проверки идут через другой сервер: когда видео недоступно в вашей стране или YouTube
+                ограничил ваш адрес.
+              </span>
+              <span className="mt-1 block">
+                Формат: схема://адрес:порт, например socks5://127.0.0.1:1080 или http://proxy.example.com:3128; с
+                логином: http://логин:пароль@адрес:порт. Пустое поле: без прокси.
+              </span>
+            </>
+          }
+        >
           <CommitInput
             label="Прокси"
             value={download.proxy ?? ""}
@@ -184,7 +198,21 @@ export function DownloadSection() {
             onCommit={(text) => save({ download: { proxy: text || null } })}
           />
         </SettingRow>
-        <SettingRow title="Ограничение скорости" description="Чтобы загрузки не забирали весь канал">
+        <SettingRow
+          title="Ограничение скорости"
+          description={
+            <>
+              <span className="block">
+                Чтобы загрузки не забирали весь канал. Число и единица в байтах в секунду: 500K: 500 КБ/с, 2M: 2 МБ/с,
+                1.5M тоже можно. Пустое поле: без ограничения.
+              </span>
+              <span className="mt-1 block">
+                Ограничение действует на каждую загрузку отдельно: при трёх загрузках одновременно общая скорость до
+                трёх раз выше.
+              </span>
+            </>
+          }
+        >
           <CommitInput
             label="Ограничение скорости"
             value={download.rate_limit ?? ""}

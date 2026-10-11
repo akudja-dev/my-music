@@ -13,7 +13,7 @@ export function AboutSection() {
   const ejs = health?.ytdlp.ejs_version
 
   return (
-    <SettingsGroup title="О программе">
+    <SettingsGroup>
       <SettingRow title="My Music" description="Загрузка музыки через yt-dlp и порядок в библиотеке через music-tidy">
         {health ? (
           <span className="text-small tabular-nums">версия {health.version}</span>

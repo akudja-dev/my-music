@@ -113,6 +113,14 @@ describe("DownloadSection", () => {
     )
   })
 
+  it("у прокси и ограничения скорости есть формат и примеры", () => {
+    setup()
+    expect(screen.getByText(/Формат: схема:\/\/адрес:порт/)).toBeInTheDocument()
+    expect(screen.getByText(/Пустое поле: без прокси/)).toBeInTheDocument()
+    expect(screen.getByText(/500K: 500 КБ\/с, 2M: 2 МБ\/с/)).toBeInTheDocument()
+    expect(screen.getByText(/действует на каждую загрузку отдельно/)).toBeInTheDocument()
+  })
+
   it("свой пресет удаляется; выбранный по умолчанию защищён", async () => {
     const api = setup({ "DELETE /api/presets/c1": () => undefined })
     await userEvent.click(screen.getByRole("button", { name: "Удалить пресет «Мой»" }))

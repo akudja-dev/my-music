@@ -20,7 +20,7 @@ export function AppearanceSection() {
   const appearance = settings.appearance
 
   return (
-    <SettingsGroup title="Оформление">
+    <SettingsGroup>
       <SettingRow title="Тема" description="Светлая, тёмная или как в Windows">
         <ToggleGroup
           type="single"
