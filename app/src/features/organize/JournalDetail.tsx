@@ -1,4 +1,4 @@
-import { Undo2 } from "lucide-react"
+import { LoaderCircle, Undo2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { type Journal, type UndoCounts, useJournal, useUndoJournal } from "@/api/runs"
@@ -37,16 +37,18 @@ export function JournalDetail({ journal }: { journal: Journal }) {
     undo
       .mutateAsync({ name: journal.name, dryRun: true })
       .then(setPreview, (error: unknown) => toast.error(message(error, "Не удалось проверить откат")))
-  const confirm = () =>
+  const confirm = () => {
+    // Откат большого прогона идёт долго: подтверждение не висит, ход виден на кнопке.
+    setPreview(null)
     undo.mutateAsync({ name: journal.name, dryRun: false }).then(
       (result) => {
-        setPreview(null)
         toast.success(
           result.errors ? `Прогон отменён, не получилось: ${result.errors}` : "Прогон отменён: файлы вернулись на места",
         )
       },
       (error: unknown) => toast.error(message(error, "Не удалось отменить прогон")),
     )
+  }
 
   return (
     <aside
@@ -72,7 +74,7 @@ export function JournalDetail({ journal }: { journal: Journal }) {
         </p>
       ) : (
         <Button variant="outline" disabled={undo.isPending} onClick={() => void check()}>
-          <Undo2 />
+          {undo.isPending ? <LoaderCircle className="animate-spin" /> : <Undo2 />}
           Отменить прогон
         </Button>
       )}
@@ -115,14 +117,7 @@ export function JournalDetail({ journal }: { journal: Journal }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Не отменять</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={undo.isPending}
-              onClick={(event) => {
-                event.preventDefault()
-                void confirm()
-              }}
-            >
+            <AlertDialogAction variant="destructive" onClick={confirm}>
               Отменить прогон
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -67,6 +67,27 @@ describe("JournalTab", () => {
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Прогон отменён: файлы вернулись на места"))
   })
 
+  it("подтверждение отката закрывается сразу, пока прогон отменяется", async () => {
+    let finish: (value: unknown) => void = () => {}
+    mockApi({
+      "GET /api/organize/journals": () => JOURNALS,
+      "GET /api/organize/journals/run-2.jsonl": () => DETAIL,
+      "POST /api/organize/journals/run-2.jsonl/undo": ({ body }) =>
+        (body as { dry_run: boolean }).dry_run
+          ? { moves: 3, tags: 3, covers: 1, dirs: 1, errors: 0 }
+          : new Promise((resolve) => {
+              finish = resolve
+            }),
+    })
+    renderWithProviders(<JournalTab />)
+    await userEvent.click(await screen.findByRole("button", { name: "Отменить прогон" }))
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Отменить прогон" }))
+    await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+    expect(screen.getByRole("button", { name: "Отменить прогон" })).toBeDisabled()
+    finish({ moves: 3, tags: 3, covers: 1, dirs: 1, errors: 2 })
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Прогон отменён, не получилось: 2"))
+  })
+
   it("пустой журнал ведёт к разбору папки", async () => {
     mockApi({ "GET /api/organize/journals": () => [] })
     renderWithProviders(<JournalTab />)

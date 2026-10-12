@@ -108,9 +108,15 @@ function DecisionBody({ group, pending, onChoose }: { group: Group; pending: boo
           Принять как есть
         </Button>
         {chosen && (
-          <Button disabled={pending} onClick={() => onChoose({ kind: "release", value: chosen.release_id })}>
+          // Название бывает длиннее окна: кнопка сжимается, полный текст остаётся в подсказке.
+          <Button
+            className="min-w-0 shrink"
+            title={`Выбрать «${chosen.title}»`}
+            disabled={pending}
+            onClick={() => onChoose({ kind: "release", value: chosen.release_id })}
+          >
             {pending && <LoaderCircle className="animate-spin" />}
-            Выбрать «{chosen.title}»
+            <span className="truncate">Выбрать «{chosen.title}»</span>
           </Button>
         )}
       </DialogFooter>

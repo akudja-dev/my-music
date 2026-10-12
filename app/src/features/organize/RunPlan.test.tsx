@@ -73,6 +73,48 @@ describe("RunPlan", () => {
     )
   })
 
+  it("подтверждение закрывается сразу, пока план применяется", async () => {
+    let finish: (value: unknown) => void = () => {}
+    setup(makeRun({ state: "ready", groups: GROUPS }), {
+      "POST /api/organize/runs/run1/apply": () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    })
+    await userEvent.click(screen.getByRole("button", { name: "Применить выбранное (2 файла)" }))
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Применить" }))
+    await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+    expect(screen.getByRole("button", { name: "Применить выбранное (2 файла)" })).toBeDisabled()
+    finish({
+      journal: "run-9.jsonl",
+      applied: ["a"],
+      missing: [],
+      files_moved: 5,
+      files_tagged: 2,
+      covers_embedded: 1,
+      cancelled: false,
+    })
+    await vi.waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Применено: 1 группа, перемещено 5 файлов", expect.anything()),
+    )
+  })
+
+  it("длинное название релиза не распирает кнопку выбора", async () => {
+    const title = 'Progression Sessions 6 (Live in America) [Original 12" Version]'
+    const group = makeGroup({
+      group_id: "b",
+      applicable: false,
+      alternatives: [makeCandidate({ release_id: "r1", title })],
+    })
+    setup(makeRun({ state: "ready", groups: [group] }))
+    await userEvent.click(screen.getByRole("button", { name: "Выбрать релиз" }))
+    const button = await screen.findByRole("button", { name: `Выбрать «${title}»` })
+    expect(button).toHaveAttribute("title", `Выбрать «${title}»`)
+    expect(button).toHaveClass("min-w-0", "shrink")
+    expect(button).not.toHaveClass("shrink-0")
+    expect(button.querySelector(".truncate")).toHaveTextContent(`Выбрать «${title}»`)
+  })
+
   it("спорная группа решается в разборе и попадает в выбор", async () => {
     const run = makeRun({ state: "ready", groups: GROUPS })
     const api = setup(run, {

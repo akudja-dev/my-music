@@ -1,4 +1,4 @@
-import { Check, Search } from "lucide-react"
+import { Check, LoaderCircle, Search } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import type { Choice, Group } from "@/api/organize"
@@ -66,9 +66,10 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
   }
   const confirm = () => {
     const ids = run.groups.filter(isSelected).map((group) => group.group_id)
+    // Применение идёт минутами: подтверждение не висит, ход виден на кнопке и в шапке.
+    setConfirming(false)
     apply.mutateAsync(ids).then(
       (result) => {
-        setConfirming(false)
         toastWithUndo(
           `Применено: ${countLabel(result.applied.length, GROUPS)}, перемещено ${countLabel(result.files_moved, FILES)}`,
           result.journal,
@@ -172,7 +173,7 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
           disabled={!canApply || !totals.groups || apply.isPending}
           onClick={() => setConfirming(true)}
         >
-          <Check />
+          {apply.isPending ? <LoaderCircle className="animate-spin" /> : <Check />}
           Применить выбранное ({countLabel(totals.files, FILES)})
         </Button>
       </div>
@@ -195,15 +196,7 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Не применять</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={apply.isPending}
-              onClick={(event) => {
-                event.preventDefault()
-                confirm()
-              }}
-            >
-              Применить
-            </AlertDialogAction>
+            <AlertDialogAction onClick={confirm}>Применить</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
