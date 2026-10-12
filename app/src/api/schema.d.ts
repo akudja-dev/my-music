@@ -1517,6 +1517,11 @@ export interface components {
              */
             artist_image: boolean;
             /**
+             * Embed Artist Image
+             * @default false
+             */
+            embed_artist_image: boolean;
+            /**
              * Cover Min Size
              * @default 500
              */

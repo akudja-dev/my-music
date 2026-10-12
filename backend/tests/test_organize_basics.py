@@ -30,8 +30,11 @@ class TestConfig:
         settings.library.inbox_name = "_in"
         settings.organize.auto_accept = 0.9
         settings.organize.contact_email = "me@example.com"
+        settings.organize.embed_artist_image = True
         secrets = MemorySecretStore({"acoustid_api_key": "acid", "lastfm_api_key": "lfm"})
         config = build_config(settings, paths, secrets, for_downloads=True)
+        assert config.covers.embed_artist_image is True
+        assert Settings().organize.embed_artist_image is False
         assert config.work_dir == paths.musictidy and config.bin_dir == paths.tools
         assert config.paths.track_file == "{track} {title}"
         assert config.matching.auto_accept == 0.9

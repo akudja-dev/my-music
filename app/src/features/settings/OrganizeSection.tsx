@@ -37,7 +37,15 @@ export function OrganizeSection() {
   const { save } = useSaveSettings()
   const clear = useClearChoices()
   const navigate = useNavigation((state) => state.navigate)
-  const ids = { auto: useId(), embed: useId(), coverFile: useId(), artist: useId(), lastfm: useId(), fingerprint: useId() }
+  const ids = {
+    auto: useId(),
+    embed: useId(),
+    coverFile: useId(),
+    artist: useId(),
+    artistArt: useId(),
+    lastfm: useId(),
+    fingerprint: useId(),
+  }
   const [confirming, setConfirming] = useState(false)
   if (!settings) return <SectionSkeleton />
   const organize = settings.organize
@@ -96,6 +104,17 @@ export function OrganizeSection() {
             id={ids.artist}
             checked={organize.artist_image}
             onCheckedChange={(checked) => void save({ organize: { artist_image: checked } })}
+          />
+        </SettingRow>
+        <SettingRow
+          title="Фото исполнителя в файлах"
+          htmlFor={ids.artistArt}
+          description="Внутрь каждого трека рядом с обложкой, картинкой с типом «исполнитель». Его показывают foobar2000, MusicBee и Mp3tag; телефоны и большинство плееров показывают только обложку. Файл станет больше примерно на 100 КБ, в M4A фото не встраивается."
+        >
+          <Switch
+            id={ids.artistArt}
+            checked={organize.embed_artist_image}
+            onCheckedChange={(checked) => void save({ organize: { embed_artist_image: checked } })}
           />
         </SettingRow>
         <SettingRow title="Минимальный размер" description="Обложки меньше этой стороны в пикселях не берутся">

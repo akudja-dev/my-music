@@ -74,6 +74,7 @@ class OrganizeSettings(_Strict):
     embed_covers: bool = True
     save_cover_file: bool = True
     artist_image: bool = True
+    embed_artist_image: bool = False
     cover_min_size: int = Field(500, ge=100, le=3000)
     cover_max_size: int = Field(1200, ge=300, le=5000)
     use_lastfm: bool = True

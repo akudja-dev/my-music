@@ -56,6 +56,13 @@ describe("OrganizeSection", () => {
     expect(within(min).getByRole("radio", { name: "1000" })).toBeEnabled()
   })
 
+  it("фото исполнителя в файлах включается отдельно и объясняет, где его видно", async () => {
+    const api = setup()
+    expect(screen.getByText(/показывают foobar2000, MusicBee и Mp3tag/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("switch", { name: "Фото исполнителя в файлах" }))
+    await vi.waitFor(() => expect(puts(api)).toEqual([{ organize: { embed_artist_image: true } }]))
+  })
+
   it("подсказки ведут к ключам и инструментам", async () => {
     setup()
     expect(screen.getByText(/Нужен ключ Last\.fm/)).toBeInTheDocument()

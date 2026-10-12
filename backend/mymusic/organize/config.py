@@ -37,6 +37,7 @@ def build_config(
     config.covers.embed = organize.embed_covers
     config.covers.save_file = organize.save_cover_file
     config.covers.artist_image = organize.artist_image
+    config.covers.embed_artist_image = organize.embed_artist_image
     config.covers.min_size = organize.cover_min_size
     config.covers.max_size = organize.cover_max_size
     # У свежескачанного встроена миниатюра ролика: её заменяем официальной.
