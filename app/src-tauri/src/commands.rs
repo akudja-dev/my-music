@@ -2,7 +2,6 @@
 
 use std::path::Path;
 
-use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -27,18 +26,6 @@ pub fn restart_backend(supervisor: State<'_, Supervisor>) {
 #[tauri::command]
 pub fn system_accent() -> Option<String> {
     system::system_accent()
-}
-
-#[derive(Debug, Serialize)]
-pub struct PlatformInfo {
-    pub mica: bool,
-    pub build: u32,
-}
-
-#[tauri::command]
-pub fn platform_info() -> PlatformInfo {
-    let build = system::windows_build();
-    PlatformInfo { mica: system::supports_mica(build, system::transparency_enabled()), build }
 }
 
 #[tauri::command]

@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { isTauri, openFolder, openUrl, pickFile, platformInfo, systemAccent } from "./platform"
+import { isTauri, openFolder, openUrl, pickFile, systemAccent } from "./platform"
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }))
 
@@ -13,9 +13,8 @@ afterEach(() => {
 })
 
 describe("в браузере", () => {
-  it("не Tauri, без Mica и системного акцента", async () => {
+  it("не Tauri, без системного акцента", async () => {
     expect(isTauri()).toBe(false)
-    expect(await platformInfo()).toEqual({ mica: false, build: 0 })
     expect(await systemAccent()).toBeNull()
   })
   it("ссылка открывается в новой вкладке", async () => {
@@ -36,10 +35,10 @@ describe("в браузере", () => {
 describe("в Tauri", () => {
   it("зовёт команды оболочки", async () => {
     enterTauri()
-    vi.mocked(invoke).mockResolvedValue({ mica: true, build: 26100 })
-    expect(await platformInfo()).toEqual({ mica: true, build: 26100 })
+    vi.mocked(invoke).mockResolvedValue("#0078d4")
+    expect(await systemAccent()).toBe("#0078d4")
     await openFolder("C:\\Music")
-    expect(invoke).toHaveBeenCalledWith("platform_info")
+    expect(invoke).toHaveBeenCalledWith("system_accent")
     expect(invoke).toHaveBeenCalledWith("open_folder", { path: "C:\\Music" })
   })
 })

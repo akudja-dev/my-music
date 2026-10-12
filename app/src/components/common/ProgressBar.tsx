@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 export type ProgressTone = "primary" | "success" | "warning" | "destructive" | "muted"
 
 const TONES: Record<ProgressTone, string> = {
-  primary: "bg-primary",
+  primary: "bg-brand",
   success: "bg-success",
   warning: "bg-warning",
   destructive: "bg-destructive",

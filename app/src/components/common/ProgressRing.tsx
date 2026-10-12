@@ -21,7 +21,7 @@ export function ProgressRing({ value, size = 20, stroke = 2.25, className }: Pro
         cy={center}
         r={radius}
         fill="none"
-        stroke="var(--primary)"
+        stroke="var(--brand)"
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeDasharray={circumference}

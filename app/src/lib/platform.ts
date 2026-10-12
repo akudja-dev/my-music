@@ -13,23 +13,13 @@ export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
 }
 
-export interface PlatformInfo {
-  mica: boolean
-  build: number
-}
-
-export async function platformInfo(): Promise<PlatformInfo> {
-  if (!isTauri()) return { mica: false, build: 0 }
-  return invoke<PlatformInfo>("platform_info")
-}
-
 /** Акцент Windows в виде #rrggbb или null. */
 export async function systemAccent(): Promise<string | null> {
   if (!isTauri()) return null
   return invoke<string | null>("system_accent")
 }
 
-/** Тема окна (Mica и рамка); null значит как в системе. */
+/** Тема окна; null значит как в системе. */
 export async function setWindowTheme(theme: "light" | "dark" | null): Promise<void> {
   if (!isTauri()) return
   await getCurrentWindow().setTheme(theme)

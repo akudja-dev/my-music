@@ -36,7 +36,7 @@ export function Onboarding() {
   return (
     <div className="flex h-full flex-col">
       <TitleBar minimal />
-      <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-t border-l border-border bg-layer">
+      <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-6 px-8 pt-10 pb-12">
           <header className="grid grid-cols-1 gap-2">
             <AppMark className="size-10" />

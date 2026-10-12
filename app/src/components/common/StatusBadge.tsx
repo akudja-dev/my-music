@@ -4,13 +4,14 @@ import { cn } from "@/lib/utils"
 
 export type StatusTone = "success" | "warning" | "destructive" | "info" | "muted" | "primary"
 
+/** Цвет несёт только иконка: чип нейтральный, текст читается на любом фоне. */
 const TONES: Record<StatusTone, string> = {
-  success: "bg-success/12 text-success",
-  warning: "bg-warning/14 text-warning",
-  destructive: "bg-destructive/12 text-destructive",
-  info: "bg-info/12 text-info",
-  muted: "bg-muted text-muted-foreground",
-  primary: "bg-primary/12 text-primary",
+  success: "text-success",
+  warning: "text-warning",
+  destructive: "text-destructive",
+  info: "text-info",
+  muted: "text-muted-foreground",
+  primary: "text-brand",
 }
 
 interface StatusBadgeProps {
@@ -27,13 +28,12 @@ export function StatusBadge({ tone, icon: Icon, children, spin = false, classNam
   return (
     <span
       className={cn(
-        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-caption font-medium",
-        TONES[tone],
+        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md bg-foreground/8 px-2.5 text-caption font-medium",
         className,
       )}
     >
       <Icon
-        className={cn("size-3.5", spin && "animate-spin motion-reduce:animate-none")}
+        className={cn("size-3.5", TONES[tone], spin && "animate-spin motion-reduce:animate-none")}
         strokeWidth={2}
         aria-hidden="true"
       />

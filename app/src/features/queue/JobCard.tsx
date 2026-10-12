@@ -69,7 +69,7 @@ export function JobCard({ job }: { job: Job }) {
   }
 
   return (
-    <article aria-label={job.title} className="rounded-xl border border-border bg-card p-3 animate-rise-in">
+    <article aria-label={job.title} className="p-3 animate-rise-in">
       <div className="flex items-center gap-3">
         <CoverArt src={job.thumbnail} rounded="lg" className="size-14" />
         <div className="min-w-0 flex-1">

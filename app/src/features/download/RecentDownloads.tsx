@@ -17,7 +17,7 @@ export function RecentDownloads() {
       <h2 id="recent-downloads" className="mb-3 text-subtitle font-semibold">
         Недавние загрузки
       </h2>
-      <ul className="grid grid-cols-1 gap-1">
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {items.map((item, index) => (
           <RecentRow key={item.item_id} item={item} index={index} />
         ))}
@@ -32,7 +32,7 @@ function RecentRow({ item, index }: { item: HistoryItem; index: number }) {
   return (
     <li
       style={{ animationDelay: `${Math.min(index, 9) * 25}ms` }}
-      className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-120 hover:bg-accent animate-rise-in"
+      className="flex items-center gap-3 px-3 py-2 transition-colors duration-120 hover:bg-accent animate-rise-in"
     >
       <CoverArt src={path ? fileCoverUrl(path) : null} className="size-10" />
       <div className="min-w-0 flex-1">

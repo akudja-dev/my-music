@@ -38,5 +38,6 @@ afterEach(() => {
   document.documentElement.className = ""
   document.documentElement.removeAttribute("style")
   document.documentElement.removeAttribute("data-accent")
-  document.documentElement.removeAttribute("data-mica")
+  document.documentElement.removeAttribute("data-shell")
+  document.documentElement.removeAttribute("data-maximized")
 })

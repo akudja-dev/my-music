@@ -1,6 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { useEffect, useState } from "react"
 import { isTauri } from "@/lib/platform"
+import { useWindowMaximized } from "@/lib/windowState"
 import { cn } from "@/lib/utils"
 
 /** Глифы Segoe Fluent Icons; в Windows 10 те же коды у Segoe MDL2 Assets. */
@@ -8,28 +8,7 @@ const GLYPH = { minimize: "", maximize: "", restore: "", close: "" }
 
 /** Кнопки окна в стиле Windows 11: 46x40, закрытие краснеет. Вне Tauri не рисуются. */
 export function WindowControls() {
-  const [maximized, setMaximized] = useState(false)
-
-  useEffect(() => {
-    if (!isTauri()) return
-    const appWindow = getCurrentWindow()
-    let disposed = false
-    let unlisten: (() => void) | undefined
-    const sync = () => {
-      void appWindow.isMaximized().then((value) => {
-        if (!disposed) setMaximized(value)
-      })
-    }
-    sync()
-    void appWindow.onResized(sync).then((stop) => {
-      if (disposed) stop()
-      else unlisten = stop
-    })
-    return () => {
-      disposed = true
-      unlisten?.()
-    }
-  }, [])
+  const maximized = useWindowMaximized()
 
   if (!isTauri()) return null
   const appWindow = getCurrentWindow()

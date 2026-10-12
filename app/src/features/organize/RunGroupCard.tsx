@@ -31,11 +31,7 @@ export function RunGroupCard({ group, root, selected, onToggle, onDecide }: RunG
   return (
     <article
       aria-label={group.title}
-      className={cn(
-        "rounded-xl border bg-card p-3 transition-colors duration-120",
-        selected && selectable(group) ? "border-primary/50" : "border-border",
-        group.applied && "opacity-75",
-      )}
+      className={cn("p-3", group.applied && "opacity-75")}
     >
       <div className="flex items-center gap-3">
         {selectable(group) ? (

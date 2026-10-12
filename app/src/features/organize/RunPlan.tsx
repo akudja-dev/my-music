@@ -25,7 +25,8 @@ import { toastWithUndo } from "./undo"
 /** Порция карточек: у сотен групп список не тормозит. */
 const PAGE = 50
 const ALL = "all"
-const SELECTED = "px-2.5 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+// Фильтр второго уровня: выбранный заметен, но не спорит с вкладками и кнопкой «Применить».
+const SELECTED = "px-2.5 data-[state=on]:bg-foreground/20 data-[state=on]:font-semibold data-[state=on]:text-foreground"
 
 function message(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
@@ -134,17 +135,19 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
       </div>
 
       {visible.length ? (
-        <div className="grid grid-cols-1 gap-2">
-          {visible.slice(0, limit).map((group) => (
-            <RunGroupCard
-              key={group.group_id}
-              group={group}
-              root={run.root}
-              selected={isSelected(group)}
-              onToggle={(on) => mark(group.group_id, on)}
-              onDecide={() => setDeciding(group.group_id)}
-            />
-          ))}
+        <div className="grid grid-cols-1 gap-3">
+          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {visible.slice(0, limit).map((group) => (
+              <RunGroupCard
+                key={group.group_id}
+                group={group}
+                root={run.root}
+                selected={isSelected(group)}
+                onToggle={(on) => mark(group.group_id, on)}
+                onDecide={() => setDeciding(group.group_id)}
+              />
+            ))}
+          </div>
           {visible.length > limit && (
             <Button variant="outline" className="justify-self-center" onClick={() => setLimit(limit + PAGE)}>
               Показать ещё

@@ -17,7 +17,7 @@ const PAGES: Record<Section, ComponentType> = {
   settings: SettingsPage,
 }
 
-/** Окно: строка заголовка, боковое меню и контент на слое со скруглённым углом, как NavigationView. */
+/** Окно: строка заголовка, боковое меню и контент, отделённый от меню тонкой линией. */
 export function AppShell() {
   const section = useNavigation((state) => state.section)
   const Page = PAGES[section]
@@ -26,7 +26,7 @@ export function AppShell() {
       <TitleBar />
       <div className="flex min-h-0 flex-1">
         <Sidebar footer={<MiniPlayer />} />
-        <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-xl border-l border-t border-border bg-layer">
+        <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden border-l border-border">
           <ConnectionBanner />
           <div key={section} className="min-h-0 flex-1 animate-page-in">
             <Page />

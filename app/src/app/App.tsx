@@ -6,6 +6,7 @@ import { useLinkIntake } from "@/features/download/useLinkIntake"
 import { PlayerHost } from "@/features/player/PlayerHost"
 import { ThemeProvider } from "./theme"
 import { ThemeSync } from "./ThemeSync"
+import { WindowFrame } from "./WindowFrame"
 import { Screens } from "./Screens"
 import { useBackendConnection } from "./useBackendConnection"
 import { useEventSync } from "./useEventSync"
@@ -18,6 +19,7 @@ function Runtime() {
   useLinkIntake()
   return (
     <>
+      <WindowFrame />
       <ThemeSync />
       <PlayerHost />
     </>

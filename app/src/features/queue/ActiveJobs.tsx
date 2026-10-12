@@ -59,9 +59,11 @@ export function ActiveJobs() {
           </Button>
         )}
       </div>
-      {jobs.data.map((job) => (
-        <JobCard key={job.id} job={job} />
-      ))}
+      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        {jobs.data.map((job) => (
+          <JobCard key={job.id} job={job} />
+        ))}
+      </div>
     </div>
   )
 }

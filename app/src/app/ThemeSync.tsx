@@ -1,11 +1,11 @@
 import { useEffect } from "react"
 import { useSettings } from "@/api/queries"
 import { systemAccentVars } from "@/lib/accent"
-import { platformInfo, setWindowTheme, systemAccent } from "@/lib/platform"
+import { setWindowTheme, systemAccent } from "@/lib/platform"
 import { useNavigation } from "@/stores/navigation"
 import { useTheme } from "./theme"
 
-/** Оформление из настроек бэкенда: тема (и тема окна для Mica), акцент, свёрнутое меню. */
+/** Оформление из настроек бэкенда: тема (и тема окна), акцент, свёрнутое меню. */
 export function ThemeSync() {
   const { data: settings } = useSettings()
   const { setTheme } = useTheme()
@@ -40,12 +40,6 @@ export function ThemeSync() {
       cancelled = true
     }
   }, [accent])
-
-  useEffect(() => {
-    void platformInfo().then((info) => {
-      document.documentElement.dataset.mica = info.mica ? "on" : "off"
-    })
-  }, [])
 
   return null
 }
