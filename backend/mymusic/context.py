@@ -95,7 +95,7 @@ def build_context(
     version_of: VersionOf = run_text,
     runtime: Optional[RuntimePackages] = None,
     ydl_class: Optional[type] = None,
-    ytmusic_factory: Optional[Callable[[], Any]] = None,
+    ytmusic_factory: Optional[Callable[[Optional[dict[str, str]]], Any]] = None,
     http_session: Any = None,
     retry_delays: tuple[float, ...] = (5.0, 15.0),
     download_poll: float = 0.5,
@@ -116,7 +116,7 @@ def build_context(
         MASKER.add(secret_store.get(name))
     tools = ToolsService(paths, settings, bus, which=which, version_of=version_of)
     jobs = JobStore(db)
-    ytmusic = YTMusicSource(ytmusic_factory)
+    ytmusic = YTMusicSource(ytmusic_factory, proxy=lambda: settings.get().download.proxy)
     ytdl = YtdlFactory(settings, tools, ydl_class)
     prober = Prober(ytdl, ytmusic, jobs.archive_has)
     downloads = DownloadManager(jobs, bus, settings, ytdl, prober, paths,

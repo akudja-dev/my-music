@@ -10,6 +10,7 @@ from ..context import AppContext
 from ..downloads.errors import classify_error
 from ..downloads.models import CreateJobRequest, HistoryItem, Job, ProbeResult, SearchResult, SearchSource
 from ..downloads.probe import ProbeError
+from ..downloads.proxy import requests_proxies
 from .deps import get_ctx
 from .schemas import RemovedResult, YoutubeCheck
 
@@ -69,7 +70,10 @@ def preview_audio(probe_id: str, entry_id: str, request: Request, ctx: AppContex
         headers = dict(stream.headers)
         if request.headers.get("range"):
             headers["Range"] = request.headers["range"]
-        upstream = ctx.preview.session.get(stream.url, headers=headers, stream=True, timeout=(10, 30))
+        upstream = ctx.preview.session.get(
+            stream.url, headers=headers, stream=True, timeout=(10, 30),
+            proxies=requests_proxies(ctx.settings.get().download.proxy),
+        )
         if upstream.status_code not in (200, 206):
             upstream.close()
             raise HTTPException(502, detail={"code": "preview_failed",

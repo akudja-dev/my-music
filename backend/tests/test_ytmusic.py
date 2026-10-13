@@ -27,7 +27,7 @@ DETAIL = {
 
 def source(**kwargs) -> YTMusicSource:
     client = FakeYTMusicClient(**kwargs)
-    return YTMusicSource(lambda: client)
+    return YTMusicSource(lambda proxies=None: client)
 
 
 def test_large_thumbnail():
@@ -62,3 +62,25 @@ def test_album_details():
 def test_album_browse_id():
     assert source(browse_ids={"OLAK5uy_abc": "MPREb_x"}).album_browse_id("OLAK5uy_abc") == "MPREb_x"
     assert source().album_browse_id("OLAK5uy_zzz") is None
+
+
+def test_client_goes_through_the_proxy_and_is_rebuilt_when_it_changes():
+    built = []
+    setting = {"proxy": "socks5://127.0.0.1:1080"}
+
+    def factory(proxies):
+        built.append(proxies)
+        return FakeYTMusicClient()
+
+    music = YTMusicSource(factory, proxy=lambda: setting["proxy"])
+    music.search_songs("one")
+    music.search_songs("two")
+    assert built == [{"http": "socks5://127.0.0.1:1080", "https": "socks5://127.0.0.1:1080"}]
+    setting["proxy"] = None
+    music.search_songs("three")
+    assert built[1:] == [None]
+
+
+def test_socks_proxies_are_supported():
+    # requests ходит через socks5:// только с PySocks; без него поиск падал бы с InvalidSchema.
+    import socks  # noqa: F401

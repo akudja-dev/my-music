@@ -14,6 +14,7 @@ from musictidy.models import TagSet
 from musictidy.tags import write_file
 
 from .models import TagGuess
+from .proxy import requests_proxies
 
 log = logging.getLogger("mymusic.tagging")
 
@@ -48,9 +49,14 @@ def find_thumbnail(folder: Path, video_id: str) -> Optional[Path]:
     return None
 
 
-def fetch_cover(url: str, get: Optional[Callable[..., Any]] = None) -> Optional[bytes]:
+def fetch_cover(
+    url: str, get: Optional[Callable[..., Any]] = None, proxy: Optional[str] = None
+) -> Optional[bytes]:
+    """Обложка по адресу из YouTube Music; proxy: адрес прокси из настроек загрузки."""
     try:
-        response = (get or requests.get)(url, timeout=20, headers={"User-Agent": "MyMusic"})
+        response = (get or requests.get)(
+            url, timeout=20, headers={"User-Agent": "MyMusic"}, proxies=requests_proxies(proxy)
+        )
     except requests.RequestException as exc:
         log.debug("обложка %s не скачалась: %s", url, exc)
         return None

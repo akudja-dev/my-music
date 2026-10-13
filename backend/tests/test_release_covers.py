@@ -12,6 +12,8 @@ from mymusic.organize.covers import ReleaseCovers
 MBID = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
 CAA = f"https://coverartarchive.org/release/{MBID}"
 DEEZER = "https://api.deezer.com/search/album"
+# Deezer сверяет исполнителя и название: у результата они те же, что в запросе.
+DEEZER_ALBUM = {"artist": {"name": "Band"}, "title": "Album", "cover_xl": "https://dz/y.jpg"}
 
 
 def jpeg(size: int = 600) -> bytes:
@@ -53,7 +55,7 @@ def test_cover_from_caa_is_resized_and_cached(tmp_path):
 
 def test_deezer_when_caa_image_is_unreachable(tmp_path):
     http = FakeHttp(
-        {CAA: caa_listing("https://archive/x.jpg"), DEEZER: {"data": [{"cover_xl": "https://dz/y.jpg"}]}},
+        {CAA: caa_listing("https://archive/x.jpg"), DEEZER: {"data": [DEEZER_ALBUM]}},
         {"https://dz/y.jpg": jpeg(1000)},
     )
     covers = ReleaseCovers(tmp_path / "covers", "test", http=http)
@@ -95,7 +97,7 @@ def test_itunes_when_caa_and_deezer_have_nothing(tmp_path):
 
 def test_switched_off_archive_is_not_asked(tmp_path):
     http = FakeHttp(
-        {CAA: caa_listing("https://caa/x.jpg"), DEEZER: {"data": [{"cover_xl": "https://dz/y.jpg"}]}},
+        {CAA: caa_listing("https://caa/x.jpg"), DEEZER: {"data": [DEEZER_ALBUM]}},
         {"https://caa/x.jpg": jpeg(), "https://dz/y.jpg": jpeg(1000)},
     )
     covers = ReleaseCovers(tmp_path / "covers", "test", http=http)

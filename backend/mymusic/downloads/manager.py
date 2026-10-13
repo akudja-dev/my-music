@@ -493,7 +493,8 @@ class DownloadManager:
                 if path.is_file() and marker in path.name and path.suffix.lower() in AUDIO_EXTS][:1]
 
     def _cover(self, item: JobItem, home: Path) -> Optional[bytes]:
-        cover = fetch_cover(item.cover_url, self.cover_get) if item.cover_url else None
+        proxy = self.settings.get().download.proxy
+        cover = fetch_cover(item.cover_url, self.cover_get, proxy) if item.cover_url else None
         thumbnail = find_thumbnail(home, item.video_id) if item.video_id else None
         if cover is None and thumbnail is not None:
             cover = square_cover(thumbnail.read_bytes())

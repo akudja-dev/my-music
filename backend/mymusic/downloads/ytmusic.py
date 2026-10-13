@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from .models import SearchItem
+from .proxy import requests_proxies
 
 _SIZE = re.compile(r"=w\d+-h\d+")
 
@@ -60,21 +61,38 @@ def _year(value: Any) -> Optional[int]:
 
 
 class YTMusicSource:
-    def __init__(self, factory: Optional[Callable[[], Any]] = None) -> None:
+    """Поиск и альбомы YouTube Music.
+
+    factory получает прокси в виде requests (или None) и возвращает клиент;
+    proxy отдаёт адрес прокси из настроек на момент запроса.
+    """
+
+    def __init__(
+        self,
+        factory: Optional[Callable[[Optional[dict[str, str]]], Any]] = None,
+        proxy: Optional[Callable[[], Optional[str]]] = None,
+    ) -> None:
         self._factory = factory
+        self._proxy = proxy or (lambda: None)
         self._client: Any = None
+        self._client_proxy: Optional[dict[str, str]] = None
         self._lock = threading.Lock()
 
     def _yt(self) -> Any:
+        proxies = requests_proxies(self._proxy())
         with self._lock:
-            if self._client is None:
-                if self._factory is not None:
-                    self._client = self._factory()
-                else:
-                    from ytmusicapi import YTMusic
-
-                    self._client = YTMusic()
+            # Клиент держит свою сессию: после смены прокси в настройках он создаётся заново.
+            if self._client is None or proxies != self._client_proxy:
+                self._client = self._make(proxies)
+                self._client_proxy = proxies
             return self._client
+
+    def _make(self, proxies: Optional[dict[str, str]]) -> Any:
+        if self._factory is not None:
+            return self._factory(proxies)
+        from ytmusicapi import YTMusic
+
+        return YTMusic(proxies=proxies)
 
     def search_songs(self, query: str, limit: int = 20) -> list[SearchItem]:
         items: list[SearchItem] = []

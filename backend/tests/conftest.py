@@ -97,7 +97,7 @@ def ctx(paths):
         settings_defaults=offline_settings,
         which=lambda name: None,
         version_of=lambda cmd: None,
-        ytmusic_factory=lambda: FakeYTMusicClient(),
+        ytmusic_factory=lambda proxies=None: FakeYTMusicClient(),
         retry_delays=(0.01, 0.01),
         download_poll=0.02,
         sponsorblock_gate=SponsorBlockGate(get=lambda url, **kwargs: object()),

@@ -136,17 +136,19 @@ def test_preview_proxy_passes_range(client, ctx):
             seen["closed"] = True
 
     class Session:
-        def get(self, url, headers=None, stream=False, timeout=None):
-            seen["url"], seen["headers"] = url, headers
+        def get(self, url, headers=None, stream=False, timeout=None, proxies=None):
+            seen["url"], seen["headers"], seen["proxies"] = url, headers, proxies
             return Upstream()
 
     ctx.preview.session = Session()
+    ctx.settings.update({"download": {"proxy": "socks5://127.0.0.1:1080"}})
     response = client.get(f"/api/preview/{probe['probe_id']}/vid00000001/audio", headers={"Range": "bytes=0-2"})
     assert response.status_code == 206
     assert response.content == b"abc"
     assert response.headers["content-range"] == "bytes 0-2/100"
     assert response.headers["content-type"].startswith("audio/webm")
     assert seen["url"] == "https://media/251" and seen["headers"]["Range"] == "bytes=0-2"
+    assert seen["proxies"] == {"http": "socks5://127.0.0.1:1080", "https": "socks5://127.0.0.1:1080"}
     assert seen.get("closed") is True
 
 

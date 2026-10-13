@@ -56,6 +56,22 @@ def test_fetch_cover():
     assert fetch_cover("https://x", get=lambda url, **kwargs: Missing()) is None
 
 
+def test_fetch_cover_goes_through_the_proxy():
+    seen = []
+
+    class Response:
+        status_code = 200
+        content = png((600, 600))
+
+    def get(url, **kwargs):
+        seen.append(kwargs.get("proxies"))
+        return Response()
+
+    fetch_cover("https://x", get=get, proxy="http://proxy.example.com:3128")
+    fetch_cover("https://x", get=get)
+    assert seen == [{"http": "http://proxy.example.com:3128", "https": "http://proxy.example.com:3128"}, None]
+
+
 def test_finalize_writes_tags_and_art(tmp_path, silence_files):
     target = tmp_path / "song.mp3"
     shutil.copy(silence_files["mp3"], target)

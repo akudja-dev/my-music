@@ -15,7 +15,8 @@ dependencies = [
     "keyring>=25",
     "send2trash>=1.8",
     "packaging>=24",
-    "requests>=2.31",
+    # socks: прокси вида socks5:// для запросов мимо yt-dlp (поиск YouTube Music, прослушивание).
+    "requests[socks]>=2.31",
     "ytmusicapi>=1.8",
     "yt-dlp>=2026.7.4",
     "yt-dlp-ejs>=0.8",

@@ -60,7 +60,7 @@ class Factory:
 def make_prober(responses=None, ytmusic=None, downloaded=(), clock=None):
     client = ytmusic or FakeYTMusicClient()
     kwargs = {"clock": clock} if clock else {}
-    return Prober(Factory(responses or {}), YTMusicSource(lambda: client),
+    return Prober(Factory(responses or {}), YTMusicSource(lambda proxies=None: client),
                   lambda extractor, video_id: (extractor, video_id) in downloaded, **kwargs)
 
 
