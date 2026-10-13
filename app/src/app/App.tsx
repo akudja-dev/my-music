@@ -4,9 +4,8 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useLinkIntake } from "@/features/download/useLinkIntake"
 import { PlayerHost } from "@/features/player/PlayerHost"
-import { ThemeProvider } from "./theme"
 import { ThemeSync } from "./ThemeSync"
-import { WindowFrame } from "./WindowFrame"
+import { WindowBackdrop } from "./WindowBackdrop"
 import { Screens } from "./Screens"
 import { useBackendConnection } from "./useBackendConnection"
 import { useEventSync } from "./useEventSync"
@@ -19,7 +18,7 @@ function Runtime() {
   useLinkIntake()
   return (
     <>
-      <WindowFrame />
+      <WindowBackdrop />
       <ThemeSync />
       <PlayerHost />
     </>
@@ -28,14 +27,12 @@ function Runtime() {
 
 export function App() {
   return (
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider delayDuration={400}>
-          <Runtime />
-          <Screens />
-          <Toaster position="bottom-right" duration={4000} closeButton />
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider delayDuration={400}>
+        <Runtime />
+        <Screens />
+        <Toaster position="bottom-right" duration={4000} closeButton />
+      </TooltipProvider>
+    </QueryClientProvider>
   )
 }

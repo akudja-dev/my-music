@@ -23,8 +23,9 @@
         "visible": false,
         "decorations": false,
         "transparent": true,
-        "shadow": false,
-        "dragDropEnabled": false
+        "shadow": true,
+        "dragDropEnabled": false,
+        "windowEffects": { "effects": ["acrylic"] }
       }
     ],
     "security": {

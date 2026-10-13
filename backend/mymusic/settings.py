@@ -98,8 +98,9 @@ class ToolsSettings(_Strict):
 
 
 class AppearanceSettings(_Strict):
+    # Тема одна: тёмное Стекло. Поле остаётся для старых сохранённых настроек.
     theme: Literal["system", "light", "dark"] = "system"
-    accent: Literal["brand", "system"] = "brand"
+    accent: Literal["brand", "system", "sky", "mint", "lavender", "peach", "gold"] = "brand"
     sidebar_collapsed: bool = False
 
 

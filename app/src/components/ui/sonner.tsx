@@ -1,14 +1,12 @@
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from "lucide-react"
 import type { CSSProperties } from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { useTheme } from "@/app/theme"
+import { APP_THEME } from "@/app/theme"
 
 function Toaster(props: ToasterProps) {
-  const { resolved } = useTheme()
-
   return (
     <Sonner
-      theme={resolved}
+      theme={APP_THEME}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4 text-success" />,

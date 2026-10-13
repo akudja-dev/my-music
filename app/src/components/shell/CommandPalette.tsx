@@ -1,5 +1,5 @@
-import { Braces, CircleHelp, FolderSearch, History, Inbox, KeyRound, Monitor, Moon, PanelLeft, Sun, Wrench } from "lucide-react"
-import { useChooseTheme, useSidebarToggle } from "@/app/appearance"
+import { Braces, CircleHelp, FolderSearch, History, Inbox, KeyRound, PanelLeft, Wrench } from "lucide-react"
+import { useSidebarToggle } from "@/app/appearance"
 import {
   Command,
   CommandDialog,
@@ -19,7 +19,6 @@ export function CommandPalette() {
   const setOpen = useNavigation((state) => state.setPaletteOpen)
   const navigate = useNavigation((state) => state.navigate)
   const collapsed = useNavigation((state) => state.sidebarCollapsed)
-  const chooseTheme = useChooseTheme()
   const toggleSidebar = useSidebarToggle()
 
   const run = (action: () => void) => () => {
@@ -81,18 +80,6 @@ export function CommandPalette() {
             </CommandItem>
           </CommandGroup>
           <CommandGroup heading="Оформление">
-            <CommandItem value="Тема как в системе" onSelect={run(() => chooseTheme("system"))}>
-              <Monitor strokeWidth={1.75} />
-              Тема как в системе
-            </CommandItem>
-            <CommandItem value="Светлая тема" onSelect={run(() => chooseTheme("light"))}>
-              <Sun strokeWidth={1.75} />
-              Светлая тема
-            </CommandItem>
-            <CommandItem value="Тёмная тема" onSelect={run(() => chooseTheme("dark"))}>
-              <Moon strokeWidth={1.75} />
-              Тёмная тема
-            </CommandItem>
             <CommandItem value={sidebarLabel} onSelect={run(toggleSidebar)}>
               <PanelLeft strokeWidth={1.75} />
               {sidebarLabel}

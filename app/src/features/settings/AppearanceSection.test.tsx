@@ -33,20 +33,28 @@ beforeEach(() => {
 })
 
 describe("AppearanceSection", () => {
-  it("тема, акцент и свёрнутое меню сохраняются сразу", async () => {
+  it("акцентный цвет и свёрнутое меню сохраняются сразу", async () => {
     const api = setup()
-    await userEvent.click(screen.getByRole("radio", { name: "Тёмная" }))
-    expect(document.documentElement).toHaveClass("dark")
-    await userEvent.click(screen.getByRole("radio", { name: "Как в Windows" }))
+    await userEvent.click(screen.getByRole("radio", { name: "Мятный" }))
     await userEvent.click(screen.getByRole("switch", { name: "Свёрнутое меню" }))
     expect(useNavigation.getState().sidebarCollapsed).toBe(true)
     await vi.waitFor(() =>
-      expect(puts(api)).toEqual([
-        { appearance: { theme: "dark" } },
-        { appearance: { accent: "system" } },
-        { appearance: { sidebar_collapsed: true } },
-      ]),
+      expect(puts(api)).toEqual([{ appearance: { accent: "mint" } }, { appearance: { sidebar_collapsed: true } }]),
     )
-    await vi.waitFor(() => expect(screen.getByRole("radio", { name: "Тёмная" })).toBeChecked())
+    await vi.waitFor(() => expect(screen.getByRole("radio", { name: "Мятный" })).toBeChecked())
+  })
+
+  it("шесть цветов и акцент Windows на месте", () => {
+    setup()
+    for (const name of ["Розовый", "Небесный", "Мятный", "Лавандовый", "Персиковый", "Золотистый", "Как в Windows"]) {
+      expect(screen.getByRole("radio", { name })).toBeInTheDocument()
+    }
+  })
+
+  it("переключателя темы нет: тема одна", () => {
+    setup()
+    expect(screen.queryByRole("radio", { name: "Тёмная" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("radio", { name: "Светлая" })).not.toBeInTheDocument()
+    expect(screen.queryByText("Тема")).not.toBeInTheDocument()
   })
 })

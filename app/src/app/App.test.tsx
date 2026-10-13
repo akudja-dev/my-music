@@ -7,6 +7,6 @@ describe("App", () => {
     render(<App />)
     expect(await screen.findByRole("alert")).toHaveTextContent("Сервис не запускается")
     expect(screen.getByRole("heading", { name: "Загрузка" })).toBeInTheDocument()
-    expect(document.documentElement.dataset.shell).toBeUndefined()
+    expect(document.documentElement.dataset.blur).toBe("off")
   })
 })

@@ -51,6 +51,7 @@ pub fn run() {
             commands::backend_status,
             commands::restart_backend,
             commands::system_accent,
+            commands::platform_info,
             commands::open_logs,
             commands::open_folder,
             commands::reveal_path,

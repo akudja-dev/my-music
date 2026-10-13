@@ -11,7 +11,7 @@
 
 ## Устройство
 
-- `app/`: интерфейс (React 19, TypeScript, Vite, Tailwind 4, shadcn/ui) и оболочка Tauri 2 (`app/src-tauri`: окно со своим фоном и скруглением 16 px, надзор за бэкендом, системные команды).
+- `app/`: интерфейс (React 19, TypeScript, Vite, Tailwind 4, shadcn/ui) и оболочка Tauri 2 (`app/src-tauri`: матовое окно с системным блюром (acrylic), надзор за бэкендом, системные команды).
 - `backend/`: сервис на FastAPI (`mymusic`): задания yt-dlp, организация через music-tidy, настройки в SQLite, ключи в диспетчере учётных данных Windows.
 - `scripts/`: генерация типов API и сборка встроенного Python.
 - `docs/superpowers/`: спецификация и планы.

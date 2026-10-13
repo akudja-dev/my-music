@@ -63,6 +63,7 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -88,42 +89,42 @@
 }
 
 /*
- * Стекло: окно рисует собственный фон (--backdrop), поверхности полупрозрачные
- * с тонкой границей. Основной цвет действий совпадает с цветом текста темы,
- * розовый --brand остаётся только в прогрессе.
+ * Стекло: одна тёмная тема, без переключения. Окно матово-прозрачное:
+ * за ним блюр Windows (acrylic), а интерфейс красит полупрозрачное
+ * затемнение --window-fill. Без системного блюра (браузер, прозрачность
+ * в Windows выключена) окно красит собственный непрозрачный фон.
  */
 :root {
-  color-scheme: light;
-  --backdrop:
-    radial-gradient(60% 55% at 82% 96%, #f6dcc8 0%, transparent 70%),
-    radial-gradient(55% 50% at 6% 100%, #cfd8f0 0%, transparent 72%),
-    linear-gradient(165deg, #e3e9f6 0%, #ece9f3 48%, #f5ece6 100%);
-  --window-radius: 0px;
-  --window-edge: rgb(27 33 64 / 0.16);
+  color-scheme: dark;
+  --window-fill:
+    linear-gradient(rgb(24 30 52 / 0.86), rgb(24 30 52 / 0.86)),
+    radial-gradient(70% 65% at 80% 92%, #c08a63 0%, transparent 70%),
+    radial-gradient(60% 55% at 10% 100%, #20263f 0%, transparent 72%),
+    linear-gradient(165deg, #33466e 0%, #56678c 38%, #7c7890 64%, #5c4f66 100%);
   --layer: transparent;
-  --background: #f4f3f8;
-  --foreground: #1b2140;
-  --card: rgb(255 255 255 / 0.62);
+  --background: #262b43;
+  --foreground: #ffffff;
+  --card: rgb(255 255 255 / 0.08);
   --card-foreground: var(--foreground);
-  --popover: #fbfbfd;
-  --popover-foreground: var(--foreground);
-  --primary: #1b2140;
-  --primary-foreground: #ffffff;
-  --brand: oklch(0.62 0.17 355);
-  --secondary: rgb(27 33 64 / 0.06);
+  --popover: #2a3050;
+  --primary: #ffffff;
+  --primary-foreground: #1b2140;
+  --brand: #f5b3cd;
+  --brand-foreground: #1c1c21;
+  --secondary: rgb(255 255 255 / 0.1);
   --secondary-foreground: var(--foreground);
-  --muted: rgb(27 33 64 / 0.06);
-  --muted-foreground: rgb(27 33 64 / 0.7);
-  --accent: rgb(27 33 64 / 0.07);
+  --muted: rgb(255 255 255 / 0.08);
+  --muted-foreground: rgb(255 255 255 / 0.76);
+  --accent: rgb(255 255 255 / 0.1);
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.54 0.21 27);
-  --success: oklch(0.5 0.14 150);
-  --warning: oklch(0.52 0.13 65);
-  --info: oklch(0.5 0.15 245);
-  --border: rgb(27 33 64 / 0.12);
-  --input: rgb(27 33 64 / 0.2);
-  --ring: var(--primary);
-  --scrollbar: rgb(27 33 64 / 0.26);
+  --destructive: oklch(0.78 0.14 22);
+  --success: #8fe3b0;
+  --warning: #f6cf7a;
+  --info: #a9cdf7;
+  --border: rgb(255 255 255 / 0.14);
+  --input: rgb(255 255 255 / 0.22);
+  --ring: var(--brand);
+  --scrollbar: rgb(255 255 255 / 0.28);
 
   --radius: 10px;
   --titlebar-height: 40px;
@@ -132,56 +133,47 @@
   --progress-height: 4px;
 }
 
-/* Тёмная тема: сумеречный фон под затемнением, белые действия. */
-.dark {
-  color-scheme: dark;
-  --backdrop:
-    linear-gradient(rgb(24 30 52 / 0.5), rgb(24 30 52 / 0.5)),
-    radial-gradient(70% 65% at 80% 92%, #c08a63 0%, transparent 70%),
-    radial-gradient(60% 55% at 10% 100%, #20263f 0%, transparent 72%),
-    linear-gradient(165deg, #33466e 0%, #56678c 38%, #7c7890 64%, #5c4f66 100%);
-  --window-edge: rgb(255 255 255 / 0.2);
-  --background: #262b43;
-  --foreground: #ffffff;
-  --card: rgb(255 255 255 / 0.08);
-  --popover: #2a3050;
-  --primary: #ffffff;
-  --primary-foreground: #1b2140;
-  --brand: #f5b3cd;
-  --secondary: rgb(255 255 255 / 0.1);
-  --muted: rgb(255 255 255 / 0.08);
-  --muted-foreground: rgb(255 255 255 / 0.76);
-  --accent: rgb(255 255 255 / 0.1);
-  --destructive: oklch(0.78 0.14 22);
-  --success: #8fe3b0;
-  --warning: #f6cf7a;
-  --info: #a9cdf7;
-  --border: rgb(255 255 255 / 0.14);
-  --input: rgb(255 255 255 / 0.22);
-  --scrollbar: rgb(255 255 255 / 0.28);
+/*
+ * Блюр Windows есть: окно само матовое, заливка становится полупрозрачной,
+ * чтобы сквозь неё читался размытый рабочий стол.
+ */
+:root[data-blur="on"] {
+  --window-fill: rgb(24 30 52 / 0.55);
 }
 
 /*
- * Окно Tauri: Windows скругляет окна только на 8 px, поэтому углы 16 px
- * обрезает сам интерфейс, а окно под ним прозрачное. Развёрнутое окно без углов.
+ * Акцентные цвета: мягкие тона, которые держатся на стекле и не спорят с ним.
+ * Меняют --brand: выбор, полосы прогресса, знак. Кнопки остаются белыми.
  */
-:root[data-shell="tauri"] {
-  --window-radius: 16px;
+:root[data-accent="sky"] {
+  --brand: #9fc8f5;
+  --brand-foreground: #0f2038;
 }
 
-:root[data-shell="tauri"][data-maximized="true"] {
-  --window-radius: 0px;
+:root[data-accent="mint"] {
+  --brand: #8fe3c4;
+  --brand-foreground: #0c2a20;
 }
 
-/* Системный акцент Windows вместо фирменного. */
+:root[data-accent="lavender"] {
+  --brand: #c0aef2;
+  --brand-foreground: #1e1434;
+}
+
+:root[data-accent="peach"] {
+  --brand: #f5b795;
+  --brand-foreground: #3a2010;
+}
+
+:root[data-accent="gold"] {
+  --brand: #f0cf88;
+  --brand-foreground: #2e2408;
+}
+
+/* Акцентный цвет Windows: в тёмной теме берётся осветлённый вариант. */
 :root[data-accent="system"] {
-  --primary: var(--accent-system);
-  --primary-foreground: var(--accent-system-foreground);
-}
-
-:root.dark[data-accent="system"] {
-  --primary: var(--accent-system-dark);
-  --primary-foreground: var(--accent-system-dark-foreground);
+  --brand: var(--accent-system-dark);
+  --brand-foreground: var(--accent-system-dark-foreground);
 }
 
 @layer base {
@@ -195,32 +187,29 @@
   #root {
     height: 100%;
   }
+  /* Страница прозрачная: сквозь неё виден слой блюра за окном. */
   html {
     @apply font-sans;
+    background: transparent;
   }
   body {
     @apply text-body text-foreground antialiased;
     overflow: hidden;
-    background: var(--backdrop);
-    /* clip-path обрезает и порталы (диалоги, меню): им не достаётся квадратных углов. */
-    clip-path: inset(0 round var(--window-radius));
+    background: transparent;
   }
-  /* Тонкий кант по краю окна поверх всего содержимого. */
-  :root[data-shell="tauri"]:not([data-maximized="true"]) body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 2147483647;
-    border-radius: var(--window-radius);
-    box-shadow: inset 0 0 0 1px var(--window-edge);
-    pointer-events: none;
+  /*
+   * Заливку окна красит #root. Углы и тень окна рисует Windows: слой блюра
+   * прямоугольный, и своя обрезка углов оставила бы его фон за радиусом.
+   */
+  #root {
+    background: var(--window-fill);
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
   ::selection {
-    background: color-mix(in oklch, var(--primary) 32%, transparent);
+    background: color-mix(in oklch, var(--brand) 32%, transparent);
   }
 }
 

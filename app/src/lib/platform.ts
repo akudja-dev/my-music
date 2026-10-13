@@ -13,6 +13,17 @@ export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
 }
 
+export interface PlatformInfo {
+  /** За окном системный блюр (acrylic); без него интерфейс рисует свой фон. */
+  blurred: boolean
+}
+
+/** Возможности окна. В браузере блюра нет. */
+export async function platformInfo(): Promise<PlatformInfo> {
+  if (!isTauri()) return { blurred: false }
+  return invoke<PlatformInfo>("platform_info")
+}
+
 /** Акцент Windows в виде #rrggbb или null. */
 export async function systemAccent(): Promise<string | null> {
   if (!isTauri()) return null

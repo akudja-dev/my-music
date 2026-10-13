@@ -26,7 +26,7 @@ export function NavItem({ label, icon: Icon, collapsed, onClick, active = false,
         "relative flex h-9 w-full shrink-0 items-center gap-3 rounded-lg px-3 text-left text-body transition-colors duration-120",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         active
-          ? "bg-primary font-semibold text-primary-foreground"
+          ? "bg-brand font-semibold text-brand-foreground"
           : "text-foreground/85 hover:bg-accent hover:text-foreground",
       )}
     >

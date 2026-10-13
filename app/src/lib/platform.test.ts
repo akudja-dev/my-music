@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { isTauri, openFolder, openUrl, pickFile, systemAccent } from "./platform"
+import { isTauri, openFolder, openUrl, pickFile, platformInfo, systemAccent } from "./platform"
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }))
 
@@ -13,9 +13,10 @@ afterEach(() => {
 })
 
 describe("в браузере", () => {
-  it("не Tauri, без системного акцента", async () => {
+  it("не Tauri, без системного акцента и блюра", async () => {
     expect(isTauri()).toBe(false)
     expect(await systemAccent()).toBeNull()
+    expect(await platformInfo()).toEqual({ blurred: false })
   })
   it("ссылка открывается в новой вкладке", async () => {
     const opened = vi.spyOn(window, "open").mockImplementation(() => null)

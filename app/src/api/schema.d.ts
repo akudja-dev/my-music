@@ -858,7 +858,7 @@ export interface components {
              * @default brand
              * @enum {string}
              */
-            accent: "brand" | "system";
+            accent: "brand" | "system" | "sky" | "mint" | "lavender" | "peach" | "gold";
             /**
              * Sidebar Collapsed
              * @default false
