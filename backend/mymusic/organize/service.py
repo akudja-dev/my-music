@@ -44,6 +44,7 @@ from .dto import (
     group_dto,
     problem_dto,
     relative,
+    warning_dto,
 )
 from .queue import PRIORITY_DOWNLOAD, PRIORITY_USER, TaskQueue
 from .store import DecisionRecord, DecisionStore, RunStore
@@ -130,6 +131,7 @@ class OrganizerService:
         self._clients: Optional[Clients] = None
         self._clients_key: Optional[tuple] = None
         self._clients_lock = threading.Lock()
+        self._told: set[str] = set()
         self._choices = ChoiceStore(paths.musictidy / "choices.json")
         self._cache: dict[str, GroupResult] = {}
 
@@ -192,7 +194,14 @@ class OrganizerService:
                     "total": event.total, "message": event.message,
                 })
             elif event.kind == "warning":
-                self.bus.publish("notice", {"level": "warning", "message": event.message})
+                problem = warning_dto(event)
+                calm = problem.code == "caa_unavailable"
+                if calm:
+                    # Недоступный archive.org не новость для каждой загрузки: говорим один раз за запуск.
+                    if problem.code in self._told:
+                        return
+                    self._told.add(problem.code)
+                self.bus.publish("notice", {"level": "info" if calm else "warning", "message": problem.message})
 
         return on_event
 

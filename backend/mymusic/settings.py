@@ -73,6 +73,8 @@ class OrganizeSettings(_Strict):
     ask_below: float = Field(0.55, ge=0.0, le=1.0)
     embed_covers: bool = True
     save_cover_file: bool = True
+    # Cover Art Archive отдаёт картинки с archive.org; где он не открывается, источник выключают.
+    cover_art_archive: bool = True
     artist_image: bool = True
     embed_artist_image: bool = False
     cover_min_size: int = Field(500, ge=100, le=3000)

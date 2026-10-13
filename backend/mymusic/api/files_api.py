@@ -58,9 +58,10 @@ def file_audio(path: str, ctx: AppContext = Depends(get_ctx)) -> FileResponse:
 
 @router.get("/covers/release/{release_id}")
 def release_cover(release_id: str, artist: str = "", album: str = "", ctx: AppContext = Depends(get_ctx)) -> Response:
-    """Миниатюра обложки кандидата-релиза: кэш, Cover Art Archive, запасной Deezer."""
+    """Миниатюра обложки кандидата-релиза: кэш, Cover Art Archive, запасные Deezer и iTunes."""
+    archive = ctx.settings.get().organize.cover_art_archive
     try:
-        data = ctx.covers.get(release_id, artist, album) if ctx.covers else None
+        data = ctx.covers.get(release_id, artist, album, archive=archive) if ctx.covers else None
     except LookupError as exc:
         raise HTTPException(404, detail=str(exc)) from exc
     if data is None:

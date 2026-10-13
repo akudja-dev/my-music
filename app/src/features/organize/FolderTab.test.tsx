@@ -51,6 +51,22 @@ describe("FolderTab", () => {
     expect(screen.getByRole("button", { name: /Применить выбранное/ })).toBeEnabled()
   })
 
+  it("недоступный archive.org показан спокойно, остальные предупреждения как раньше", async () => {
+    const problems = [
+      { code: "caa_unavailable", message: "archive.org не отвечает: обложки взяты из Deezer и iTunes.", fatal: false },
+      { code: "warning", message: "Не отвечали и были пропущены: api.deezer.com", fatal: false },
+    ]
+    render({
+      "GET /api/organize/runs": () => [makeRun({ id: "run7", state: "ready" })],
+      "GET /api/organize/runs/run7": () => makeRun({ id: "run7", state: "ready", groups: [AUTO], problems }),
+    })
+    const calm = (await screen.findByText(/archive\.org не отвечает/)).closest("li")
+    const loud = screen.getByText(/api\.deezer\.com/).closest("li")
+    expect(calm?.querySelector(".lucide-info")).not.toBeNull()
+    expect(calm?.querySelector(".lucide-triangle-alert")).toBeNull()
+    expect(loud?.querySelector(".lucide-triangle-alert")).not.toBeNull()
+  })
+
   it("прерванный разбор можно применить; «Новый разбор» убирает его и открывает настройку", async () => {
     const { api } = render({
       "GET /api/organize/runs": () => [makeRun({ id: "run7", state: "canceled" })],

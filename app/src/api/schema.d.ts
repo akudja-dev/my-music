@@ -479,7 +479,7 @@ export interface paths {
         };
         /**
          * Release Cover
-         * @description Миниатюра обложки кандидата-релиза: кэш, Cover Art Archive, запасной Deezer.
+         * @description Миниатюра обложки кандидата-релиза: кэш, Cover Art Archive, запасные Deezer и iTunes.
          */
         get: operations["release_cover_api_covers_release__release_id__get"];
         put?: never;
@@ -1511,6 +1511,11 @@ export interface components {
              * @default true
              */
             save_cover_file: boolean;
+            /**
+             * Cover Art Archive
+             * @default true
+             */
+            cover_art_archive: boolean;
             /**
              * Artist Image
              * @default true

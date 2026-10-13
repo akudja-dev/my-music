@@ -63,6 +63,13 @@ describe("OrganizeSection", () => {
     await vi.waitFor(() => expect(puts(api)).toEqual([{ organize: { embed_artist_image: true } }]))
   })
 
+  it("Cover Art Archive выключается там, где archive.org не открывается", async () => {
+    const api = setup()
+    expect(screen.getByText(/Хранятся на archive\.org/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("switch", { name: "Cover Art Archive" }))
+    await vi.waitFor(() => expect(puts(api)).toEqual([{ organize: { cover_art_archive: false } }]))
+  })
+
   it("подсказки ведут к ключам и инструментам", async () => {
     setup()
     expect(screen.getByText(/Нужен ключ Last\.fm/)).toBeInTheDocument()

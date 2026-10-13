@@ -339,3 +339,16 @@ def test_organizer_task_names_the_job(org):
     job_id, _ = add_job(org, [("Dogs", PF)])
     org.service.enqueue_job(job_id).result(10)
     assert any(e["type"] == "organizer" and e["data"]["task"] == "Организация «Dogs»" for e in org.events)
+
+
+def test_unreachable_archive_is_a_calm_notice_told_once(org):
+    from musictidy.engine import Event
+
+    sink = org.service._sink("key", "Задача")
+    archive = Event("warning", code="caa_unavailable", message="archive.org не отвечает")
+    sink(archive)
+    sink(archive)
+    sink(Event("warning", message="Не отвечали и были пропущены: api.deezer.com"))
+    notices = [event["data"] for event in org.events if event["type"] == "notice"]
+    assert [notice["level"] for notice in notices] == ["info", "warning"]
+    assert "Cover Art Archive" in notices[0]["message"]

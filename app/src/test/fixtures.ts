@@ -181,6 +181,7 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
       save_cover_file: true,
       artist_image: true,
       embed_artist_image: false,
+      cover_art_archive: true,
       cover_min_size: 500,
       cover_max_size: 1200,
       use_lastfm: true,

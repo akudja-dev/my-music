@@ -17,7 +17,7 @@ from mymusic.downloads.models import Entry, ProbeResult, TagGuess
 from mymusic.downloads.store import JobStore
 from mymusic.keystore import MemorySecretStore
 from mymusic.organize.config import FALLBACK_CONTACT, build_config
-from mymusic.organize.dto import ProblemDTO, group_dto, problem_dto
+from mymusic.organize.dto import ProblemDTO, group_dto, problem_dto, warning_dto
 from mymusic.organize.queue import TaskQueue
 from mymusic.organize.store import DecisionStore, RunStore
 from mymusic.settings import Settings
@@ -31,10 +31,13 @@ class TestConfig:
         settings.organize.auto_accept = 0.9
         settings.organize.contact_email = "me@example.com"
         settings.organize.embed_artist_image = True
+        settings.organize.cover_art_archive = False
         secrets = MemorySecretStore({"acoustid_api_key": "acid", "lastfm_api_key": "lfm"})
         config = build_config(settings, paths, secrets, for_downloads=True)
         assert config.covers.embed_artist_image is True
         assert Settings().organize.embed_artist_image is False
+        assert config.covers.cover_art_archive is False
+        assert Settings().organize.cover_art_archive is True
         assert config.work_dir == paths.musictidy and config.bin_dir == paths.tools
         assert config.paths.track_file == "{track} {title}"
         assert config.matching.auto_accept == 0.9
@@ -234,3 +237,14 @@ def test_problems_speak_the_app_language():
     fpcalc = problem_dto(Problem("fingerprint_unavailable", "Фингерпринт недоступен: не найден fpcalc (запустите с флагом --setup)"))
     assert fpcalc.message == "Отпечатки недоступны: не найден fpcalc. Установить его можно в настройках, раздел «Инструменты»."
     assert problem_dto(Problem("library_missing", "Папка не найдена")) == ProblemDTO(code="library_missing", message="Папка не найдена")
+
+
+def test_unreachable_archive_warning_is_told_in_app_words():
+    from musictidy.engine import Event
+
+    calm = warning_dto(Event("warning", code="caa_unavailable", message="задайте cover_art_archive = false в разделе [covers]"))
+    assert calm.code == "caa_unavailable" and calm.fatal is False
+    assert "archive.org" in calm.message and "Cover Art Archive" in calm.message
+    assert "[covers]" not in calm.message
+    plain = warning_dto(Event("warning", message="Не отвечали и были пропущены: api.deezer.com"))
+    assert plain == ProblemDTO(code="warning", message="Не отвечали и были пропущены: api.deezer.com")

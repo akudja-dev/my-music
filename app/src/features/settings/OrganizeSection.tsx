@@ -43,6 +43,7 @@ export function OrganizeSection() {
     coverFile: useId(),
     artist: useId(),
     artistArt: useId(),
+    archive: useId(),
     lastfm: useId(),
     fingerprint: useId(),
   }
@@ -157,6 +158,17 @@ export function OrganizeSection() {
         </SettingRow>
       </SettingsGroup>
       <SettingsGroup title="Источники">
+        <SettingRow
+          title="Cover Art Archive"
+          htmlFor={ids.archive}
+          description="Официальные обложки точного издания. Хранятся на archive.org: если он не открывается в вашей сети (так бывает через VPN), выключите, и обложки сразу возьмутся из Deezer и iTunes."
+        >
+          <Switch
+            id={ids.archive}
+            checked={organize.cover_art_archive}
+            onCheckedChange={(checked) => void save({ organize: { cover_art_archive: checked } })}
+          />
+        </SettingRow>
         <SettingRow
           title="Жанры из Last.fm"
           htmlFor={ids.lastfm}

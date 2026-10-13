@@ -341,6 +341,21 @@ def group_dto(group: GroupResult, root: Path, job_id: Optional[str] = None, appl
 
 
 _KEYS = "Ключ задаётся в настройках, раздел «Ключи»."
+ARCHIVE_NOTICE = (
+    "archive.org не отвечает: обложки взяты из Deezer и iTunes. "
+    "Чтобы не ждать его, выключите Cover Art Archive в настройках организации."
+)
+
+
+def warning_dto(event: Any) -> ProblemDTO:
+    """Предупреждение прогона словами приложения: без файла настроек music-tidy.
+
+    Недоступный archive.org не сбой: обложки нашлись в запасных источниках.
+    По коду caa_unavailable интерфейс показывает его спокойно.
+    """
+    code = getattr(event, "code", "") or "warning"
+    message = ARCHIVE_NOTICE if code == "caa_unavailable" else event.message
+    return ProblemDTO(code=code, message=message)
 
 
 def problem_dto(problem: Problem) -> ProblemDTO:

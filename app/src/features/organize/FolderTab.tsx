@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, LoaderCircle, Plus, TriangleAlert } from "lucide-react"
+import { CircleAlert, CircleCheck, Info, LoaderCircle, Plus, TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
 import { type Run, useCancelRun, useDisposeRun, useRun, useRuns, useStartRun } from "@/api/runs"
 import { StatusBadge } from "@/components/common/StatusBadge"
@@ -11,6 +11,9 @@ import { RunPlan } from "./RunPlan"
 import { RunProgress } from "./RunProgress"
 import { RunSetup } from "./RunSetup"
 import { modeLabel, runStateLabel } from "./runLabels"
+
+/** Сообщения разбора, которые не сбой: показываются без знака предупреждения. */
+const CALM_CODES = new Set(["caa_unavailable"])
 
 /** Вкладка «Разбор папки»: настройка, ход анализа и план выбранного разбора. */
 export function FolderTab() {
@@ -78,7 +81,11 @@ export function FolderTab() {
         <ul aria-label="Предупреждения" className="grid grid-cols-1 gap-1">
           {warnings.map((problem) => (
             <li key={`${problem.code}:${problem.message}`} className="flex items-start gap-2 text-small text-muted-foreground">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" strokeWidth={1.75} aria-hidden="true" />
+              {CALM_CODES.has(problem.code) ? (
+                <Info className="mt-0.5 size-4 shrink-0 text-info" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" strokeWidth={1.75} aria-hidden="true" />
+              )}
               {problem.message}
             </li>
           ))}

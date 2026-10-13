@@ -80,3 +80,24 @@ def test_release_cover_route(client, ctx, tmp_path):
     assert response.status_code == 200 and response.headers["content-type"] == "image/jpeg"
     assert client.get("/api/covers/release/0383dadf-2a4e-4d10-a46a-000000000000").status_code == 404
     assert client.get("/api/covers/release/nope").status_code == 404
+
+
+ITUNES = "https://itunes.apple.com/search"
+
+
+def test_itunes_when_caa_and_deezer_have_nothing(tmp_path):
+    song = {"artistName": "Band", "collectionName": "Album", "artworkUrl100": "https://mz/a.jpg/100x100bb.jpg"}
+    http = FakeHttp({ITUNES: {"results": [song]}}, {"https://mz/a.jpg/250x250bb.jpg": jpeg(250)})
+    covers = ReleaseCovers(tmp_path / "covers", "test", http=http)
+    assert covers.get(MBID, "Band", "Album") is not None
+    assert http.calls.index(DEEZER) < http.calls.index(ITUNES)
+
+
+def test_switched_off_archive_is_not_asked(tmp_path):
+    http = FakeHttp(
+        {CAA: caa_listing("https://caa/x.jpg"), DEEZER: {"data": [{"cover_xl": "https://dz/y.jpg"}]}},
+        {"https://caa/x.jpg": jpeg(), "https://dz/y.jpg": jpeg(1000)},
+    )
+    covers = ReleaseCovers(tmp_path / "covers", "test", http=http)
+    assert covers.get(MBID, "Band", "Album", archive=False) is not None
+    assert CAA not in http.calls and "https://dz/y.jpg" in http.calls

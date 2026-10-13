@@ -19,7 +19,9 @@ from musictidy.engine import Cancelled, Engine, GroupResult
 from musictidy.journal import read_entries
 from musictidy.models import RunStats
 
-from .dto import ApplyDTO, GroupDTO, ProblemDTO, RunDTO, RunRequest, RunResolveRequest, group_dto, problem_dto
+from .dto import (
+    ApplyDTO, GroupDTO, ProblemDTO, RunDTO, RunRequest, RunResolveRequest, group_dto, problem_dto, warning_dto,
+)
 from .queue import PRIORITY_ANALYZE, PRIORITY_APPLY, PRIORITY_USER
 
 log = logging.getLogger("mymusic.organize.runs")
@@ -259,7 +261,7 @@ class ManualRuns:
                     "total": run.total, "message": event.message,
                 })
             elif event.kind == "warning":
-                run.problems.append(ProblemDTO(code="warning", message=event.message))
+                run.problems.append(warning_dto(event))
 
         return on_event
 

@@ -36,6 +36,7 @@ def build_config(
     config.matching.ask_below = organize.ask_below
     config.covers.embed = organize.embed_covers
     config.covers.save_file = organize.save_cover_file
+    config.covers.cover_art_archive = organize.cover_art_archive
     config.covers.artist_image = organize.artist_image
     config.covers.embed_artist_image = organize.embed_artist_image
     config.covers.min_size = organize.cover_min_size
