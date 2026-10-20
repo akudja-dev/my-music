@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
   DEFAULT_TEMPLATES,
+  collectionPathError,
+  collectionStatusText,
   inboxNameError,
   insertAt,
   isEmail,
@@ -36,6 +38,28 @@ describe("подписи настроек", () => {
     expect(inboxNameError("  ")).toBe("Имя папки не может быть пустым")
     expect(inboxNameError("in/box")).toBe('Без символов \\ / : * ? " < > |')
     expect(inboxNameError("inbox.")).toBe("Имя не может кончаться точкой")
+  })
+
+  it("путь медиатеки", () => {
+    expect(collectionPathError("")).toBeNull()
+    expect(collectionPathError("D:\\Music")).toBeNull()
+    expect(collectionPathError("\\\\192.168.1.131\\KoelMusic")).toBeNull()
+    expect(collectionPathError("//nas/Music")).toBeNull()
+    expect(collectionPathError("Music")).toBe("Нужен полный путь: D:\\Music или \\\\сервер\\папка")
+    expect(collectionPathError("\\\\nas")).not.toBeNull()
+  })
+
+  it("состояние медиатеки", () => {
+    const base = { root: "D:\\M", tracks: 21, scanned_at: null, progress: null, total: null, message: null }
+    expect(collectionStatusText({ ...base, state: "ready" })).toEqual({ text: "В медиатеке 21 трек", tone: "muted" })
+    expect(collectionStatusText({ ...base, state: "scanning", progress: 5, total: 40 }).text).toBe(
+      "Читаю медиатеку: 5 из 40",
+    )
+    expect(collectionStatusText({ ...base, state: "unavailable", message: "Нет сети" })).toEqual({
+      text: "Нет сети",
+      tone: "warning",
+    })
+    expect(collectionStatusText({ ...base, state: "off" }).text).toBe("")
   })
 
   it("состояние ключа", () => {

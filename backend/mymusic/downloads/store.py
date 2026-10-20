@@ -23,7 +23,7 @@ ITEM_FIELDS = {
 }
 ITEM_COLUMNS = (
     "id", "job_id", "idx", "url", "extractor", "video_id", "title", "tags", "cover_url", "duration",
-    "state", "progress", "file_path", "updated_at",
+    "state", "progress", "file_path", "updated_at", "keep_duplicate",
 )
 
 
@@ -80,6 +80,7 @@ class JobStore:
         row = {name: item.get(name) for name in ITEM_COLUMNS}
         row["progress"] = row["progress"] or 0.0
         row["updated_at"] = row["updated_at"] or _now()
+        row["keep_duplicate"] = 1 if row["keep_duplicate"] else 0
         return row
 
     def update_job(self, job_id: str, **fields: Any) -> None:
@@ -215,6 +216,7 @@ class JobStore:
             total_bytes=_whole(row["total_bytes"]), speed=row["speed"], eta=row["eta"],
             file_path=row["file_path"], final_path=row["final_path"], organize_note=row["organize_note"],
             error=_error(row["error_code"], row["error"]), updated_at=row["updated_at"],
+            keep_duplicate=bool(row["keep_duplicate"]),
         )
 
     def _to_job(self, row) -> Job:

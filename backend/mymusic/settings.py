@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import threading
 import tomllib
 from pathlib import Path
@@ -22,6 +23,9 @@ class _Strict(BaseModel):
 class LibrarySettings(_Strict):
     root: Optional[str] = None
     inbox_name: str = Field("_inbox", min_length=1)
+    # Медиатека: где пользователь хранит музыку, часто на сетевом диске. Если задана,
+    # разобранное едет туда, а входящие остаются в root.
+    collection: Optional[str] = None
     album_dir: str = "{albumartist}/{album} ({year})"
     compilation_dir: str = "Various Artists/{album} ({year})"
     track_file: str = "{track:02d} - {title}"
@@ -46,8 +50,23 @@ class LibrarySettings(_Strict):
             raise ValueError("имя папки входящих без пробелов по краям и точки в конце")
         return value
 
+    @field_validator("collection")
+    @classmethod
+    def _collection(cls, value: Optional[str]) -> Optional[str]:
+        text = (value or "").strip()
+        if not text:
+            return None
+        if not Path(text).is_absolute():
+            raise ValueError(r"путь медиатеки должен быть полным: D:\Music или \\сервер\папка")
+        trimmed = text.rstrip("\\/")
+        # Корень диска без слэша (D:) означает текущую папку диска, а не корень.
+        return text if trimmed.endswith(":") else trimmed
+
     def root_path(self) -> Optional[Path]:
         return Path(self.root) if self.root else None
+
+    def collection_path(self) -> Optional[Path]:
+        return Path(self.collection) if self.collection else None
 
     def inbox_path(self) -> Optional[Path]:
         root = self.root_path()
@@ -219,7 +238,17 @@ def check_library(settings: Settings) -> Optional[str]:
         return None
     if not root.is_dir():
         return f"Папка библиотеки не найдена: {root}"
+    collection = settings.library.collection_path()
+    inbox = settings.library.inbox_path()
+    if collection is not None and inbox is not None and _inside(collection, inbox):
+        return "Медиатека не может лежать во входящих"
     return None
+
+
+def _inside(path: Path, parent: Path) -> bool:
+    child = os.path.normcase(os.path.abspath(path))
+    folder = os.path.normcase(os.path.abspath(parent)).rstrip("\\/")
+    return child == folder or child.startswith(folder + os.sep)
 
 
 def ensure_inbox(settings: Settings) -> Optional[Path]:

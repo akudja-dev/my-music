@@ -30,6 +30,8 @@ export const keys = {
   suggestions: ["suggestions"] as const,
   tools: ["tools"] as const,
   templatePreview: (templates: object) => ["templatePreview", templates] as const,
+  collection: ["collection"] as const,
+  collectionCheck: (body: object | null) => ["collectionCheck", body] as const,
 }
 
 export type DeepPartial<T> = T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T

@@ -15,6 +15,7 @@ from pydantic import BaseModel, RootModel, ValidationError
 from pydantic.json_schema import models_json_schema
 
 from .api.schemas import ToolStatusDTO
+from .collection.index import CollectionStatus
 from .downloads.models import Job, JobItem
 from .organize.dto import GroupDTO, RunDTO
 from .settings import Settings
@@ -124,6 +125,7 @@ EVENT_PAYLOADS: dict[str, type[BaseModel]] = {
     "run": RunDTO,
     "run_group": RunGroupEvent,
     "run_progress": RunProgressEvent,
+    "collection": CollectionStatus,
 }
 
 

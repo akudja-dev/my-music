@@ -102,6 +102,24 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE jobs ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
     """,
+    # Индекс медиатеки: теги файлов и лениво посчитанные отпечатки. Трек, который
+    # пользователь качает повторно сознательно, отпечатком не проверяется.
+    """
+    CREATE TABLE collection_files(
+        root        TEXT NOT NULL,
+        rel         TEXT NOT NULL,
+        size        INTEGER NOT NULL,
+        mtime       REAL NOT NULL,
+        artist      TEXT,
+        albumartist TEXT,
+        album       TEXT,
+        title       TEXT,
+        duration    REAL,
+        fingerprint BLOB,
+        PRIMARY KEY(root, rel)
+    );
+    ALTER TABLE job_items ADD COLUMN keep_duplicate INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 

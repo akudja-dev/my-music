@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from . import __version__
+from .collection.fingerprint import Fingerprinter, fpcalc_fingerprint
+from .collection.index import CollectionIndex
 from .db import Database
 from .downloads.manager import DownloadManager
 from .downloads.preview import PreviewService
@@ -64,6 +66,7 @@ class AppContext:
     preview: Optional[PreviewService] = None
     organizer: Optional[OrganizerService] = None
     covers: Optional[ReleaseCovers] = None
+    collection: Optional[CollectionIndex] = None
     services: list[Any] = field(default_factory=list)
     http_json: JsonGetter = requests_get_json
     exit_handler: Optional[Callable[[int], None]] = None
@@ -106,11 +109,13 @@ def build_context(
     paths.ensure()
     db = Database(paths.db)
     bus = EventBus()
-    settings = SettingsStore(
-        db,
-        on_change=lambda value: bus.publish("settings", value.model_dump()),
-        defaults_factory=settings_defaults,
-    )
+    on_settings: list[Callable[[Settings], None]] = [lambda value: bus.publish("settings", value.model_dump())]
+
+    def settings_changed(value: Settings) -> None:
+        for listener in on_settings:
+            listener(value)
+
+    settings = SettingsStore(db, on_change=settings_changed, defaults_factory=settings_defaults)
     secret_store = secrets if secrets is not None else KeyringSecretStore()
     for name in SECRET_NAMES:
         MASKER.add(secret_store.get(name))
@@ -123,9 +128,14 @@ def build_context(
                                 retry_delays=retry_delays, poll_interval=download_poll, cover_get=cover_get,
                                 sponsorblock=sponsorblock_gate)
     preview = PreviewService(prober, ytdl, paths.preview_cache, tools.ffmpeg_location, session=http_session)
+    collection = CollectionIndex(
+        db, settings, bus, fingerprinter=lambda: _fingerprinter(tools),
+        skip_dirs=lambda: (settings.get().library.inbox_name, ".tmp"),
+    )
+    on_settings.append(collection.settings_changed)
     organizer = OrganizerService(
         settings=settings, secrets=secret_store, tools=tools, paths=paths, db=db, bus=bus,
-        jobs=jobs, prober=prober, engine_factory=engine_factory,
+        jobs=jobs, prober=prober, engine_factory=engine_factory, collection=collection,
     )
     downloads.on_job_done = organizer.enqueue_job
     context = AppContext(
@@ -147,6 +157,15 @@ def build_context(
         preview=preview,
         organizer=organizer,
         covers=ReleaseCovers(paths.release_covers, f"MyMusic/{__version__} ( {FALLBACK_CONTACT} )"),
+        collection=collection,
     )
-    context.services.extend([organizer, downloads])
+    context.services.extend([collection, organizer, downloads])
     return context
+
+
+def _fingerprinter(tools: ToolsService) -> Optional[Fingerprinter]:
+    """Отпечатки нужны fpcalc; без него сверка с медиатекой идёт только по названиям."""
+    fpcalc = tools.fpcalc_path()
+    if not fpcalc:
+        return None
+    return lambda path: fpcalc_fingerprint(fpcalc, path)

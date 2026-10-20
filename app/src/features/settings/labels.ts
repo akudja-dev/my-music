@@ -1,9 +1,10 @@
 import { CircleAlert, CircleCheck, CircleHelp, CircleMinus, type LucideIcon } from "lucide-react"
+import type { CollectionStatus } from "@/api/collection"
 import type { SettingsPatch } from "@/api/queries"
 import type { ExampleKind, KeyState, SecretName, TemplateName, TemplateSet, ToolName } from "@/api/settings"
 import type { Settings } from "@/api/types"
 import type { StatusTone } from "@/components/common/StatusBadge"
-import type { PluralForms } from "@/lib/format"
+import { type PluralForms, TRACKS, countLabel, formatRelative } from "@/lib/format"
 
 export const TOOL_LABELS: Record<ToolName, string> = { ffmpeg: "ffmpeg", js_runtime: "JS-рантайм", fpcalc: "fpcalc" }
 
@@ -114,6 +115,30 @@ export function inboxNameError(text: string): string | null {
   if (FORBIDDEN.test(value)) return 'Без символов \\ / : * ? " < > |'
   if (value.endsWith(".")) return "Имя не может кончаться точкой"
   return null
+}
+
+/** Полный путь: диск (D:\Music) или сетевая папка (\\сервер\папка). */
+const ABSOLUTE = /^(?:[a-z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]+)/i
+
+/** Ошибка в пути медиатеки или null. Пустой путь отключает медиатеку. */
+export function collectionPathError(text: string): string | null {
+  const value = text.trim()
+  if (!value || ABSOLUTE.test(value)) return null
+  return "Нужен полный путь: D:\\Music или \\\\сервер\\папка"
+}
+
+/** Строка о состоянии индекса медиатеки под её путём. */
+export function collectionStatusText(status: CollectionStatus): { text: string; tone: "muted" | "warning" } {
+  if (status.state === "unavailable") return { text: status.message || "Медиатека не отвечает", tone: "warning" }
+  if (status.state === "scanning") {
+    const read = status.total ? `: ${status.progress ?? 0} из ${status.total}` : ""
+    return { text: `Читаю медиатеку${read}`, tone: "muted" }
+  }
+  if (status.state === "ready") {
+    const when = status.scanned_at ? `, проверено ${formatRelative(status.scanned_at)}` : ""
+    return { text: `В медиатеке ${countLabel(status.tracks, TRACKS)}${when}`, tone: "muted" }
+  }
+  return { text: "", tone: "muted" }
 }
 
 export const TEMPLATE_ROWS: readonly { name: TemplateName; label: string; hint: string }[] = [

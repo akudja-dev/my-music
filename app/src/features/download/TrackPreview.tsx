@@ -1,3 +1,4 @@
+import { Library } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { previewAudioUrl } from "@/api/client"
@@ -9,6 +10,7 @@ import {
   usePrediction,
 } from "@/api/downloads"
 import { useSettings } from "@/api/queries"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { TRACKS, countLabel, formatDuration } from "@/lib/format"
@@ -16,6 +18,7 @@ import { SOURCE_LABELS, sourceOf } from "@/lib/url"
 import { useNavigation } from "@/stores/navigation"
 import { ChaptersCard } from "./ChaptersCard"
 import { DownloadBar } from "./DownloadBar"
+import { useDuplicates } from "./duplicates"
 import { MetadataCard } from "./MetadataCard"
 import { OptionsCard } from "./OptionsCard"
 import { useDownloadOptions } from "./options"
@@ -49,6 +52,12 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
     }
   }, [patchKey, probe.probe_id, entry.id, download.options.format])
   const prediction = usePrediction(predictBody)
+  const duplicate = useDuplicates({
+    probe_id: probe.probe_id,
+    entry_ids: [entry.id],
+    mode: "tracks",
+    overrides: predictBody.overrides,
+  }).get(entry.id)
 
   const source = bestFormat(probe.formats)
   const outcome = describeOutcome(download.options, source)
@@ -65,6 +74,7 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
         mode: "tracks",
         options: { ...download.options, split_chapters: splitChapters },
         overrides: patch ? { [entry.id]: patch } : {},
+        ...(duplicate ? { keep_duplicates: [entry.id] } : {}),
       },
       {
         onSuccess: (job) => {
@@ -102,6 +112,17 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
           </>
         }
       />
+      {duplicate && (
+        <Alert className="mt-6">
+          <Library />
+          <AlertTitle>
+            {duplicate.same_album ? "Этот трек уже есть в медиатеке" : "Похоже, этот трек уже есть в медиатеке"}
+          </AlertTitle>
+          <AlertDescription>
+            <span className="break-all font-mono text-caption">{duplicate.path}</span>
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <MetadataCard tags={tags} onChange={setTags} />
         <PredictionCard query={prediction} />
@@ -112,7 +133,7 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
       </div>
       <DownloadBar
         steps={downloadSteps(outcome.text, autoOrganize, extra)}
-        label="Скачать"
+        label={duplicate ? "Скачать повторно" : "Скачать"}
         busy={createJob.isPending}
         onDownload={start}
       />

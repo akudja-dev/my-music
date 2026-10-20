@@ -832,6 +832,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_collection_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/rescan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rescan */
+        post: operations["rescan_api_collection_rescan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check
+         * @description Треки превью, которые уже лежат в медиатеке: по исполнителю, альбому и названию.
+         */
+        post: operations["check_api_collection_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -981,6 +1035,54 @@ export interface components {
             /** Value */
             value?: string | null;
         };
+        /** CollectionCheck */
+        CollectionCheck: {
+            status: components["schemas"]["CollectionStatus"];
+            /** Duplicates */
+            duplicates: components["schemas"]["DuplicateDTO"][];
+        };
+        /** CollectionCheckRequest */
+        CollectionCheckRequest: {
+            /** Probe Id */
+            probe_id: string;
+            /** Entry Ids */
+            entry_ids?: string[];
+            /**
+             * Mode
+             * @default tracks
+             * @enum {string}
+             */
+            mode: "album" | "tracks";
+            /** Overrides */
+            overrides?: {
+                [key: string]: components["schemas"]["TagGuess"];
+            };
+            album_override?: components["schemas"]["TagGuess"] | null;
+        };
+        /** CollectionStatus */
+        CollectionStatus: {
+            /** Root */
+            root?: string | null;
+            /**
+             * State
+             * @default off
+             * @enum {string}
+             */
+            state: "off" | "scanning" | "ready" | "unavailable";
+            /**
+             * Tracks
+             * @default 0
+             */
+            tracks: number;
+            /** Scanned At */
+            scanned_at?: string | null;
+            /** Progress */
+            progress?: number | null;
+            /** Total */
+            total?: number | null;
+            /** Message */
+            message?: string | null;
+        };
         /** CreateJobRequest */
         CreateJobRequest: {
             /** Probe Id */
@@ -999,6 +1101,8 @@ export interface components {
                 [key: string]: components["schemas"]["TagGuess"];
             };
             album_override?: components["schemas"]["TagGuess"] | null;
+            /** Keep Duplicates */
+            keep_duplicates?: string[];
         };
         /** DecisionSummary */
         DecisionSummary: {
@@ -1068,6 +1172,21 @@ export interface components {
             proxy?: string | null;
             /** Rate Limit */
             rate_limit?: string | null;
+        };
+        /** DuplicateDTO */
+        DuplicateDTO: {
+            /** Entry Id */
+            entry_id: string;
+            /** Same Album */
+            same_album: boolean;
+            /** Path */
+            path: string;
+            /** Title */
+            title?: string | null;
+            /** Artist */
+            artist?: string | null;
+            /** Album */
+            album?: string | null;
         };
         /** Entry */
         Entry: {
@@ -1386,6 +1505,11 @@ export interface components {
             error?: components["schemas"]["ErrorInfo"] | null;
             /** Updated At */
             updated_at: string;
+            /**
+             * Keep Duplicate
+             * @default false
+             */
+            keep_duplicate: boolean;
         };
         /** JournalDTO */
         JournalDTO: {
@@ -1439,6 +1563,8 @@ export interface components {
              * @default _inbox
              */
             inbox_name: string;
+            /** Collection */
+            collection?: string | null;
             /**
              * Album Dir
              * @default {albumartist}/{album} ({year})
@@ -2355,6 +2481,7 @@ export interface components {
             run: components["schemas"]["RunDTO"];
             run_group: components["schemas"]["RunGroupEvent"];
             run_progress: components["schemas"]["RunProgressEvent"];
+            collection: components["schemas"]["CollectionStatus"];
         };
     };
     responses: never;
@@ -3870,6 +3997,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PredictionDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_collection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionStatus"];
+                };
+            };
+        };
+    };
+    rescan_api_collection_rescan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionStatus"];
+                };
+            };
+        };
+    };
+    check_api_collection_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionCheck"];
                 };
             };
             /** @description Validation Error */

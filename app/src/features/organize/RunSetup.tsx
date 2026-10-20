@@ -33,6 +33,9 @@ export function RunSetup({ pending, onStart }: RunSetupProps) {
   const navigate = useNavigation((state) => state.navigate)
   const root = settings?.library.root ?? null
   const inbox = root ? joinPath(root, settings?.library.inbox_name ?? "_inbox") : null
+  // Разобранное едет в медиатеку, если она задана: разбирать целиком тогда её.
+  const collection = settings?.library.collection ?? null
+  const library = root ? (collection ?? root) : null
   const [target, setTarget] = useState<Target>(root ? "library" : "folder")
   const [folder, setFolder] = useState<string | null>(null)
   const [mode, setMode] = useState<RunMode>("normal")
@@ -40,12 +43,12 @@ export function RunSetup({ pending, onStart }: RunSetupProps) {
   const [lastfm, setLastfm] = useState(settings?.organize.use_lastfm ?? true)
   const [fingerprint, setFingerprint] = useState(settings?.organize.use_fingerprint ?? true)
   const ids = { covers: useId(), lastfm: useId(), fingerprint: useId() }
-  const path = target === "library" ? root : target === "inbox" ? inbox : folder
+  const path = target === "library" ? library : target === "inbox" ? inbox : folder
   const offline = mode === "rename_only"
   const description = MODES.find((item) => item.value === mode)?.description
 
   const choose = async () => {
-    const picked = await pickFolder("Папка для разбора", folder ?? root ?? undefined)
+    const picked = await pickFolder("Папка для разбора", folder ?? library ?? undefined)
     if (picked) {
       setFolder(picked)
       setTarget("folder")
@@ -69,7 +72,13 @@ export function RunSetup({ pending, onStart }: RunSetupProps) {
           onValueChange={(value) => setTarget(value as Target)}
           className="grid grid-cols-1 gap-2 lg:grid-cols-3"
         >
-          <TargetOption value="library" icon={Library} title="Вся библиотека" path={root} disabled={!root} />
+          <TargetOption
+            value="library"
+            icon={Library}
+            title={collection ? "Вся медиатека" : "Вся библиотека"}
+            path={library}
+            disabled={!library}
+          />
           <TargetOption value="inbox" icon={Inbox} title="Входящие" path={inbox} disabled={!root} />
           <TargetOption
             value="folder"

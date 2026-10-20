@@ -219,6 +219,7 @@ class DownloadManager:
                 "tags": tags.model_dump_json(),
                 "cover_url": entry.cover_url or (probe.cover_url if album_mode else None),
                 "duration": entry.duration, "state": "queued", "progress": 0.0, "updated_at": now,
+                "keep_duplicate": entry.id in request.keep_duplicates,
             })
 
         if probe.kind == "single":
@@ -519,6 +520,7 @@ class DownloadManager:
                 "url": item.url, "extractor": item.extractor, "video_id": f"{item.video_id}#{number}",
                 "title": title, "tags": tags.model_dump_json(), "cover_url": None, "duration": None,
                 "state": "done", "progress": 1.0, "file_path": str(path), "updated_at": _now(),
+                "keep_duplicate": item.keep_duplicate,
             })
         self.store.insert_items(children)
 

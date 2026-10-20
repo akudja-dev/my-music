@@ -75,6 +75,11 @@ export function useEventSync(socket: EventSocket = events): void {
         useRunClock.getState().tick(progress)
       }),
       socket.on("notice", (notice) => showNotice(notice, useNavigation.getState().navigate)),
+      socket.on("collection", (status) => {
+        client.setQueryData(keys.collection, status)
+        // Обход закончился: сверка превью могла найти больше дублей.
+        if (status.state === "ready") void client.invalidateQueries({ queryKey: ["collectionCheck"] })
+      }),
     ]
     return () => {
       for (const stop of stops) stop()

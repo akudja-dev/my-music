@@ -16,8 +16,20 @@ type Handler = Parameters<typeof mockApi>[0][string]
 const reject = (detail: string) =>
   new Response(JSON.stringify({ detail }), { status: 422, headers: { "Content-Type": "application/json" } })
 
-function setup(settings: Settings = makeSettings(), put?: Handler) {
+const STATUS = {
+  root: "\\\\nas\\Music",
+  state: "ready",
+  tracks: 3,
+  scanned_at: null,
+  progress: null,
+  total: null,
+  message: null,
+}
+
+function setup(settings: Settings = makeSettings(), put?: Handler, status: object = STATUS) {
   const api = mockApi({
+    "GET /api/collection": () => status,
+    "POST /api/collection/rescan": () => ({ ...STATUS, state: "scanning" }),
     "POST /api/library/preview": () => ({ examples: [], problems: [] }),
     "PUT /api/settings":
       put ??
@@ -73,5 +85,40 @@ describe("LibrarySection", () => {
     await userEvent.clear(input)
     await userEvent.type(input, "_Входящие{Enter}")
     await vi.waitFor(() => expect(puts(api)).toEqual([{ library: { inbox_name: "_Входящие" } }]))
+  })
+
+  it("медиатека вписывается путём, в том числе сетевым", async () => {
+    const api = setup()
+    expect(screen.getByText(/Не задана: разобранное остаётся в папке библиотеки/)).toBeInTheDocument()
+    const input = screen.getByRole("textbox", { name: "Папка медиатеки" })
+    await userEvent.type(input, "Music{Enter}")
+    expect(screen.getByText("Нужен полный путь: D:\\Music или \\\\сервер\\папка")).toBeInTheDocument()
+    expect(puts(api)).toEqual([])
+    await userEvent.clear(input)
+    await userEvent.type(input, "\\\\nas\\Music{Enter}")
+    await vi.waitFor(() => expect(puts(api)).toEqual([{ library: { collection: "\\\\nas\\Music" } }]))
+    expect(toast.success).toHaveBeenCalledWith("Медиатека сохранена")
+    expect(await screen.findByText("В медиатеке 3 трека")).toBeInTheDocument()
+  })
+
+  it("медиатека выбирается диалогом и отключается пустым путём", async () => {
+    vi.spyOn(window, "prompt").mockReturnValue("E:\\Collection")
+    const settings = makeSettings({ library: { ...makeSettings().library, collection: "\\\\nas\\Music" } })
+    const api = setup(settings)
+    await userEvent.click(screen.getByRole("button", { name: "Выбрать папку медиатеки" }))
+    await vi.waitFor(() => expect(puts(api)).toEqual([{ library: { collection: "E:\\Collection" } }]))
+    await userEvent.clear(screen.getByRole("textbox", { name: "Папка медиатеки" }))
+    await userEvent.tab()
+    await vi.waitFor(() => expect(puts(api)).toContainEqual({ library: { collection: null } }))
+    expect(toast.success).toHaveBeenCalledWith("Медиатека отключена")
+  })
+
+  it("недоступная медиатека и повторное чтение", async () => {
+    const settings = makeSettings({ library: { ...makeSettings().library, collection: "\\\\nas\\Music" } })
+    const api = setup(settings, undefined, { ...STATUS, state: "unavailable", message: "Медиатека не отвечает: \\\\nas\\Music" })
+    expect(await screen.findByText("Медиатека не отвечает: \\\\nas\\Music")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Перечитать медиатеку" }))
+    await vi.waitFor(() => expect(api.calls.some((call) => call.path === "/api/collection/rescan")).toBe(true))
+    expect(await screen.findByText("Читаю медиатеку")).toBeInTheDocument()
   })
 })

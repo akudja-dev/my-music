@@ -32,6 +32,8 @@ def build_config(
     config = Config(work_dir=paths.musictidy, bin_dir=paths.tools)
     for name in PATH_TEMPLATES:
         setattr(config.paths, name, getattr(library, name))
+    # Исполнитель в библиотеке уже лежит под своим именем: близнецы ему не нужны.
+    config.paths.reuse_existing_dirs = True
     config.matching.auto_accept = organize.auto_accept
     config.matching.ask_below = organize.ask_below
     config.covers.embed = organize.embed_covers

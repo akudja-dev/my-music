@@ -2,7 +2,8 @@ import { type UseQueryResult, useQueries } from "@tanstack/react-query"
 import { CircleCheck } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
-import { type ProbeResult, probeQuery, useCreateJob } from "@/api/downloads"
+import { collectionCheckQuery } from "@/api/collection"
+import { type JobMode, type ProbeResult, probeQuery, useCreateJob } from "@/api/downloads"
 import { useBackendReady, useSettings } from "@/api/queries"
 import { CoverArt } from "@/components/common/CoverArt"
 import { PageHeader } from "@/components/common/PageHeader"
@@ -33,10 +34,26 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
   const reset = useDownload((state) => state.reset)
   const navigate = useNavigation((state) => state.navigate)
   const [busy, setBusy] = useState(false)
+  const collection = Boolean(useSettings().data?.library.collection)
 
-  const plans = probes
-    .flatMap((query) => (query.data ? [query.data] : []))
-    .map((probe) => ({ probe, entryIds: [...defaultSelection(probe.entries)] }))
+  const opened = probes.flatMap((query) => (query.data ? [query.data] : []))
+  // Треки, которые уже есть в медиатеке, в задание не попадают.
+  const checks = useQueries({
+    queries: opened.map((probe) =>
+      collectionCheckQuery({ probe_id: probe.probe_id, mode: modeOf(probe) }, ready && collection),
+    ),
+  })
+  const duplicates = new Map(
+    opened.map((probe, index) => [
+      probe.probe_id,
+      new Set(checks[index]?.data?.duplicates.map((duplicate) => duplicate.entry_id) ?? []),
+    ]),
+  )
+  const plans = opened
+    .map((probe) => ({
+      probe,
+      entryIds: [...defaultSelection(probe.entries)].filter((id) => !duplicates.get(probe.probe_id)?.has(id)),
+    }))
     .filter((plan) => plan.entryIds.length > 0)
   const outcome = describeOutcome(download.options, null)
 
@@ -48,7 +65,7 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
         await createJob.mutateAsync({
           probe_id: probe.probe_id,
           entry_ids: entryIds,
-          mode: probe.is_album ? "album" : "tracks",
+          mode: modeOf(probe),
           options: download.options,
         })
         created += 1
@@ -75,7 +92,12 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
       )}
       <ul className="overflow-hidden rounded-xl border border-border bg-card">
         {urls.map((url, index) => (
-          <BatchRow key={url} url={url} query={probes[index]} />
+          <BatchRow
+            key={url}
+            url={url}
+            query={probes[index]}
+            duplicates={probes[index].data ? (duplicates.get(probes[index].data.probe_id)?.size ?? 0) : 0}
+          />
         ))}
       </ul>
       <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -92,7 +114,18 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
   )
 }
 
-function BatchRow({ url, query }: { url: string; query: UseQueryResult<ProbeResult> }) {
+function modeOf(probe: ProbeResult): JobMode {
+  return probe.is_album ? "album" : "tracks"
+}
+
+interface BatchRowProps {
+  url: string
+  query: UseQueryResult<ProbeResult>
+  /** Сколько треков ссылки уже есть в медиатеке. */
+  duplicates: number
+}
+
+function BatchRow({ url, query, duplicates }: BatchRowProps) {
   return (
     <li className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0">
       {query.isPending ? (
@@ -117,13 +150,13 @@ function BatchRow({ url, query }: { url: string; query: UseQueryResult<ProbeResu
           </Button>
         </>
       ) : (
-        <BatchReady probe={query.data} />
+        <BatchReady probe={query.data} duplicates={duplicates} />
       )}
     </li>
   )
 }
 
-function BatchReady({ probe }: { probe: ProbeResult }) {
+function BatchReady({ probe, duplicates }: { probe: ProbeResult; duplicates: number }) {
   const fresh = defaultSelection(probe.entries).size
   const info =
     probe.kind === "single"
@@ -137,6 +170,7 @@ function BatchReady({ probe }: { probe: ProbeResult }) {
         <p className="truncate text-small text-muted-foreground">
           {info}
           {fresh === 0 ? ", всё уже скачано" : ""}
+          {duplicates > 0 ? `, в медиатеке уже ${countLabel(duplicates, TRACKS)}` : ""}
         </p>
       </div>
       <CircleCheck className="size-4 shrink-0 text-success" aria-label="Готово к загрузке" />

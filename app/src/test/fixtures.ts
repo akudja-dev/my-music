@@ -43,6 +43,7 @@ export function makeItem(overrides: Partial<JobItem> = {}): JobItem {
     eta: null,
     file_path: null,
     final_path: null,
+    keep_duplicate: false,
     organize_note: null,
     error: null,
     updated_at: "2026-10-10T12:00:00",
@@ -157,6 +158,7 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     library: {
       root: "C:\\Music",
       inbox_name: "_inbox",
+      collection: null,
       album_dir: "{albumartist}/{album} ({year})",
       compilation_dir: "Various Artists/{album} ({year})",
       track_file: "{track:02d} - {title}",

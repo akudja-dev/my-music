@@ -113,6 +113,8 @@ class CreateJobRequest(BaseModel):
     options: DownloadOptions = Field(default_factory=DownloadOptions)
     overrides: dict[str, TagGuess] = Field(default_factory=dict)
     album_override: Optional[TagGuess] = None
+    # Треки, которые уже есть в медиатеке, но пользователь всё равно их качает.
+    keep_duplicates: list[str] = Field(default_factory=list)
 
 
 ItemState = Literal["queued", "downloading", "processing", "done", "failed", "canceled", "paused"]
@@ -149,6 +151,7 @@ class JobItem(BaseModel):
     organize_note: Optional[str] = None
     error: Optional[ErrorInfo] = None
     updated_at: str
+    keep_duplicate: bool = False
 
 
 class Job(BaseModel):

@@ -12,6 +12,7 @@ import { SOURCE_LABELS, sourceOf } from "@/lib/url"
 import { useNavigation } from "@/stores/navigation"
 import { AlbumCard } from "./AlbumCard"
 import { DownloadBar } from "./DownloadBar"
+import { useDuplicates, withoutIds } from "./duplicates"
 import { EntryList } from "./EntryList"
 import { OptionsCard } from "./OptionsCard"
 import { useDownloadOptions } from "./options"
@@ -41,6 +42,10 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
   const chosen = probe.entries.filter((entry) => selection.has(entry.id)).map((entry) => entry.id)
   const available = selectable(probe.entries).length
   const override = mode === "album" ? albumPatch(probe.album, album) : null
+  const duplicates = useDuplicates({ probe_id: probe.probe_id, mode, album_override: override }, (ids) =>
+    setSelection((current) => withoutIds(current, ids)),
+  )
+  const keepDuplicates = chosen.filter((id) => duplicates.has(id))
 
   const bodyKey = useDebouncedValue(
     checkRequested && chosen.length
@@ -60,7 +65,14 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
 
   const start = () =>
     createJob.mutate(
-      { probe_id: probe.probe_id, entry_ids: chosen, mode, options: download.options, album_override: override },
+      {
+        probe_id: probe.probe_id,
+        entry_ids: chosen,
+        mode,
+        options: download.options,
+        album_override: override,
+        ...(keepDuplicates.length ? { keep_duplicates: keepDuplicates } : {}),
+      },
       {
         onSuccess: (job) => {
           toast.success(`«${job.title}» в очереди: ${countLabel(chosen.length, TRACKS)}`, {
@@ -87,6 +99,7 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
               {formatDuration(probe.duration_total ?? totalDuration(probe.entries))}
             </Badge>
             <Badge variant="outline">{SOURCE_LABELS[sourceOf(probe.source_url)]}</Badge>
+            {duplicates.size > 0 && <Badge variant="outline">В медиатеке: {duplicates.size}</Badge>}
           </>
         }
       />
@@ -127,6 +140,7 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
         selection={selection}
         onToggle={(id) => setSelection(toggleEntry(selection, id))}
         probeId={probe.probe_id}
+        duplicates={duplicates}
       />
       <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {mode === "album" && <AlbumCard value={album} onChange={setAlbum} />}

@@ -1,6 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { type CSSProperties, useId, useRef } from "react"
 import { previewAudioUrl } from "@/api/client"
+import type { Duplicate } from "@/api/collection"
 import type { Entry } from "@/api/downloads"
 import { CoverArt } from "@/components/common/CoverArt"
 import { Badge } from "@/components/ui/badge"
@@ -8,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { PlayButton } from "@/features/player/PlayButton"
 import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { duplicateHint, duplicateLabel } from "./duplicates"
 
 const ROW_HEIGHT = 56
 /** Обычный альбом рисуется целиком; виртуализация нужна длинным плейлистам. */
@@ -19,6 +21,8 @@ interface EntryListProps {
   selection: ReadonlySet<string>
   onToggle: (id: string) => void
   probeId: string
+  /** Треки, которые уже лежат в медиатеке. */
+  duplicates?: ReadonlyMap<string, Duplicate>
 }
 
 /** Список треков плейлиста: короткий целиком, длинный виртуализирован, сотни строк без тормозов. */
@@ -26,7 +30,7 @@ export function EntryList(props: EntryListProps) {
   return props.entries.length > VIRTUAL_FROM ? <VirtualEntries {...props} /> : <PlainEntries {...props} />
 }
 
-function PlainEntries({ entries, selection, onToggle, probeId }: EntryListProps) {
+function PlainEntries({ entries, selection, onToggle, probeId, duplicates }: EntryListProps) {
   return (
     <div role="list" aria-label="Треки" className={LIST}>
       {entries.map((entry, index) => (
@@ -37,13 +41,14 @@ function PlainEntries({ entries, selection, onToggle, probeId }: EntryListProps)
           checked={selection.has(entry.id)}
           onToggle={onToggle}
           probeId={probeId}
+          duplicate={duplicates?.get(entry.id)}
         />
       ))}
     </div>
   )
 }
 
-function VirtualEntries({ entries, selection, onToggle, probeId }: EntryListProps) {
+function VirtualEntries({ entries, selection, onToggle, probeId, duplicates }: EntryListProps) {
   const parent = useRef<HTMLDivElement>(null)
   const virtualizer = useVirtualizer({
     count: entries.length,
@@ -65,6 +70,7 @@ function VirtualEntries({ entries, selection, onToggle, probeId }: EntryListProp
               checked={selection.has(entry.id)}
               onToggle={onToggle}
               probeId={probeId}
+              duplicate={duplicates?.get(entry.id)}
               style={{ position: "absolute", top: 0, left: 0, transform: `translateY(${row.start}px)` }}
             />
           )
@@ -80,10 +86,11 @@ interface EntryRowProps {
   checked: boolean
   onToggle: (id: string) => void
   probeId: string
+  duplicate?: Duplicate
   style?: CSSProperties
 }
 
-function EntryRow({ entry, position, checked, onToggle, probeId, style }: EntryRowProps) {
+function EntryRow({ entry, position, checked, onToggle, probeId, duplicate, style }: EntryRowProps) {
   const id = useId()
   const title = entry.tags.title ?? entry.title
   const artist = entry.tags.artist ?? entry.uploader
@@ -112,6 +119,11 @@ function EntryRow({ entry, position, checked, onToggle, probeId, style }: EntryR
         {artist && <span className="block truncate text-small text-muted-foreground">{artist}</span>}
       </label>
       {entry.already_downloaded && <Badge variant="secondary">Уже скачано</Badge>}
+      {duplicate && (
+        <Badge variant="secondary" title={duplicateHint(duplicate)}>
+          {duplicateLabel(duplicate)}
+        </Badge>
+      )}
       {!entry.available && (
         <Badge variant="outline" className="text-destructive">
           Недоступно

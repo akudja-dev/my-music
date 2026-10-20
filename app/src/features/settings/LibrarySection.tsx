@@ -5,13 +5,14 @@ import { SettingRow } from "@/components/common/SettingRow"
 import { Button } from "@/components/ui/button"
 import { joinPath } from "@/features/organize/runLabels"
 import { pickFolder } from "@/lib/platform"
+import { CollectionSetting } from "./CollectionSetting"
 import { CommitInput } from "./CommitInput"
 import { inboxNameError, templatesOf } from "./labels"
 import { SectionSkeleton, SettingsGroup } from "./SettingsGroup"
 import { TemplateEditor } from "./TemplateEditor"
 import { useSaveSettings } from "./useSaveSettings"
 
-/** Библиотека: папка, входящие и шаблоны путей. */
+/** Библиотека: папка, входящие, медиатека и шаблоны путей. */
 export function LibrarySection() {
   const settings = useSettings().data
   const { save } = useSaveSettings()
@@ -58,6 +59,7 @@ export function LibrarySection() {
             onCommit={(text) => save({ library: { inbox_name: text } })}
           />
         </SettingRow>
+        <CollectionSetting library={library} />
       </SettingsGroup>
       {/* Сохранённые шаблоны сменились: редактор начинает с них заново. */}
       <TemplateEditor key={JSON.stringify(templates)} saved={templates} />

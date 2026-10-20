@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -352,3 +353,111 @@ def test_unreachable_archive_is_a_calm_notice_told_once(org):
     notices = [event["data"] for event in org.events if event["type"] == "notice"]
     assert [notice["level"] for notice in notices] == ["info", "warning"]
     assert "Cover Art Archive" in notices[0]["message"]
+
+
+# --- Медиатека ---------------------------------------------------------------
+
+
+class FakeCollection:
+    """Медиатека, где отпечаток совпадает у треков с названием из doubles."""
+
+    def __init__(self, doubles=()):
+        self.doubles = set(doubles)
+        self.rescans = 0
+        self.asked = []
+
+    def same_recording(self, path, target, root, artist, albumartist, duration=None):
+        from mymusic.collection.match import LibraryTrack
+
+        self.asked.append(path.name)
+        title = path.name.split(" - ", 1)[1].split(" [", 1)[0]
+        return LibraryTrack(path=f"{artist}/{title}.mp3", title=title) if title in self.doubles else None
+
+    def rescan(self):
+        self.rescans += 1
+
+
+def with_collection(org, collection=None):
+    nas = org.library.parent / "NAS"
+    nas.mkdir(exist_ok=True)
+    org.settings.update({"library": {"collection": str(nas)}})
+    org.service.stop()
+    org.service = OrganizerService(
+        settings=org.settings, secrets=MemorySecretStore(), tools=org.tools, paths=org.paths, db=org.db,
+        bus=org.bus, jobs=org.jobs, prober=org.prober, engine_factory=engine_factory(org.fake),
+        collection=collection,
+    )
+    org.service.start()
+    return nas
+
+
+def test_collection_receives_organized_files(org):
+    nas = with_collection(org, FakeCollection())
+    org.fake.by_title["Dogs"] = [release("r1")]
+    job_id, (path,) = add_job(org, [("Dogs", PF)])
+    org.service.enqueue_job(job_id).result(10)
+    expected = nas / PF / "Animals (1977)" / "01 - Dogs.mp3"
+    job = org.jobs.job(job_id)
+    assert expected.exists() and not path.exists() and job.items[0].final_path == str(expected)
+    assert org.service.runs.get(job.journal).root == str(nas)
+    assert org.service.collection.rescans >= 1
+    assert not (org.library / PF).exists()
+
+
+def test_existing_artist_folder_is_reused(org):
+    nas = with_collection(org)
+    (nas / "PINK FLOYD").mkdir()
+    org.fake.by_title["Dogs"] = [release("r1")]
+    job_id, _ = add_job(org, [("Dogs", PF)])
+    org.service.enqueue_job(job_id).result(10)
+    assert (nas / "PINK FLOYD" / "Animals (1977)" / "01 - Dogs.mp3").exists()
+    assert sorted(child.name for child in nas.iterdir()) == ["PINK FLOYD"]
+
+
+def test_unreachable_collection_keeps_files_in_inbox(org):
+    nas = with_collection(org)
+    nas.rmdir()
+    org.fake.by_title["Dogs"] = [release("r1")]
+    job_id, (path,) = add_job(org, [("Dogs", PF)])
+    org.service.enqueue_job(job_id).result(10)
+    job = org.jobs.job(job_id)
+    assert path.exists() and job.organize_state == "in_inbox"
+    assert job.items[0].organize_note == "медиатека не отвечала"
+    assert any(e["type"] == "notice" and e["data"]["level"] == "warning" for e in org.events)
+    assert [entry.name for entry in org.service.inbox_files()] == [path.name]
+
+
+def test_fingerprint_double_waits_in_inbox(org):
+    nas = with_collection(org, FakeCollection(doubles={"Dogs"}))
+    org.fake.by_title["Dogs"] = [release("r1")]
+    org.fake.by_title["Pigs"] = [release("r2", track_title="Pigs")]
+    job_id, (dogs, pigs) = add_job(org, [("Dogs", PF), ("Pigs", PF)])
+    org.service.enqueue_job(job_id).result(10)
+    job = org.jobs.job(job_id)
+    assert dogs.exists() and not pigs.exists()
+    assert job.organize_state == "in_inbox" and job.organize_summary["duplicates"] == 1
+    assert any(e["type"] == "notice" and "уже есть в медиатеке" in e["data"]["message"] for e in org.events)
+    note = next(item.organize_note for item in job.items if item.file_path == str(dogs))
+    assert note == f"уже есть в медиатеке: {Path(PF, 'Dogs.mp3')}"
+    # Остальной альбом не ждёт дубля и уходит в медиатеку.
+    assert [path.name for path in (nas / PF).rglob("*.mp3")] == ["Pigs.mp3"]
+
+
+def test_kept_duplicate_skips_fingerprint(org):
+    collection = FakeCollection(doubles={"Dogs"})
+    nas = with_collection(org, collection)
+    org.fake.by_title["Dogs"] = [release("r1")]
+    job_id, (dogs,) = add_job(org, [("Dogs", PF)])
+    org.db.execute("UPDATE job_items SET keep_duplicate = 1 WHERE job_id = ?", (job_id,))
+    org.service.enqueue_job(job_id).result(10)
+    assert not dogs.exists() and (nas / PF / "Animals (1977)" / "01 - Dogs.mp3").exists()
+    assert collection.asked == []
+
+
+def test_inbox_actions_do_not_check_fingerprint(org):
+    collection = FakeCollection(doubles={"Echoes"})
+    nas = with_collection(org, collection)
+    org.fake.fetched[MBID] = release(MBID, "Meddle", track_title="Echoes", date="1971")
+    path = put_audio(org.silence, org.inbox, f"{PF} - Echoes.mp3", TagSet(title="Echoes", artist=PF))
+    org.service.assign([str(path)], MBID).result(10)
+    assert (nas / PF / "Meddle (1971)" / "01 - Echoes.mp3").exists() and collection.asked == []

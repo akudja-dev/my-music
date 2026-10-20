@@ -61,6 +61,10 @@ EXTENSIONS = {"mp3": "mp3", "m4a": "m4a", "opus": "opus", "flac": "flac"}
 Move = tuple[str, Path, GroupResult]
 
 
+class LibraryUnavailable(RuntimeError):
+    """Медиатека задана, но не отвечает: сетевой диск выключен или пропала сеть."""
+
+
 def _norm(path: Any) -> str:
     return os.path.normcase(os.path.abspath(str(path)))
 
@@ -113,6 +117,7 @@ class OrganizerService:
         jobs: Any,
         prober: Any = None,
         engine_factory: Optional[Callable[..., Engine]] = None,
+        collection: Any = None,
     ) -> None:
         from .runs import ManualRuns
 
@@ -124,6 +129,7 @@ class OrganizerService:
         self.jobs = jobs
         self.prober = prober
         self.engine_factory = engine_factory or Engine
+        self.collection = collection
         self.decisions = DecisionStore(db)
         self.runs = RunStore(db)
         self.queue = TaskQueue(on_busy=self._on_busy)
@@ -154,13 +160,27 @@ class OrganizerService:
 
     # --- Общие помощники ---------------------------------------------------
 
-    def library(self) -> tuple[Path, Path]:
+    def library(self, *, reachable: bool = True) -> tuple[Path, Path]:
+        """Куда раскладывать и где входящие. Раскладка идёт в медиатеку, если она задана.
+
+        reachable=False не трогает сеть: путь нужен только для показа.
+        """
+        library = self.settings.get().library
+        inbox = self.inbox()
+        target = library.collection_path()
+        if target is None:
+            return library.root_path(), inbox
+        if reachable and not target.is_dir():
+            raise LibraryUnavailable(f"медиатека не отвечает: {target}")
+        return target, inbox
+
+    def inbox(self) -> Path:
         library = self.settings.get().library
         root, inbox = library.root_path(), library.inbox_path()
         if root is None or inbox is None:
             raise RuntimeError("сначала выберите папку библиотеки в настройках")
         inbox.mkdir(parents=True, exist_ok=True)
-        return root, inbox
+        return inbox
 
     def config(self, *, for_downloads: bool, mode: str = "normal", covers: bool = True,
                lastfm: Optional[bool] = None, fingerprint: Optional[bool] = None) -> Config:
@@ -223,6 +243,8 @@ class OrganizerService:
         }
         self.runs.add(path.name, source, job_id, title, str(root), counts)
         self.bus.publish("journals", {})
+        if self.collection is not None:
+            self.collection.rescan()
         return path.name
 
     def update_items(self, moves: list[Move], applied: set[str]) -> None:
@@ -266,11 +288,18 @@ class OrganizerService:
             ready = [group for group in groups if group.status in READY]
             pending = [group for group in groups if group.status == "ask"]
             leftover = [engine.tidy_names(group, root) for group in groups if group.status in LEFTOVER]
+            doubles: list[tuple[Path, str]] = []
+            if job_id is not None:
+                ready, doubles = self.screen_doubles(ready, root, job_id)
             moves = planned_moves(ready + leftover)
             result = engine.apply(ready + leftover, root, protect=[inbox])
         applied = set(result.applied_groups)
         journal = self.record_journal(result, source=source, job_id=job_id, title=title, root=root)
         self.update_items(moves, applied)
+        for path, found in doubles:
+            item = self.jobs.item_by_file(str(path))
+            if item is not None:
+                self.jobs.update_item(item.id, organize_note=f"уже есть в медиатеке: {found}")
         for group in pending:
             self.decisions.add(group.group_id, job_id, [str(track.path) for track in group.candidate.tracks],
                                describe(group.candidate))
@@ -283,9 +312,45 @@ class OrganizerService:
         counts = {
             "groups": len(groups), "applied": sum(1 for group in ready if group.group_id in applied),
             "pending": len(pending), "unsorted": len(leftover), "missing": len(result.missing),
-            "files_moved": result.stats.files_moved,
+            "files_moved": result.stats.files_moved, "duplicates": len(doubles),
         }
         return {"journal": journal, "counts": counts, "pending": [group.group_id for group in pending]}
+
+    def screen_doubles(self, groups: list[GroupResult], root: Path,
+                       job_id: str) -> tuple[list[GroupResult], list[tuple[Path, str]]]:
+        """Убирает из плана треки, запись которых уже лежит в медиатеке. Они ждут во входящих.
+
+        Сверка по отпечатку ловит то, что не видно по названию: другая письменность,
+        перезалив под другим заголовком. Трек, который пользователь качает повторно
+        сознательно, не проверяется.
+        """
+        if self.collection is None:
+            return groups, []
+        job = self.jobs.job(job_id)
+        keep = {_norm(item.file_path) for item in (job.items if job else [])
+                if item.keep_duplicate and item.file_path}
+        kept: list[GroupResult] = []
+        doubles: list[tuple[Path, str]] = []
+        for group in groups:
+            plans = []
+            for track_plan in group.plan.track_plans:
+                path = track_plan.track.path
+                found = None
+                if _norm(path) not in keep:
+                    tags = track_plan.new_tags
+                    found = self.collection.same_recording(
+                        path, track_plan.target_path, root, tags.artist, tags.albumartist,
+                        track_plan.track.duration,
+                    )
+                if found is None:
+                    plans.append(track_plan)
+                else:
+                    doubles.append((path, str(Path(found.path))))
+            if len(plans) != len(group.plan.track_plans):
+                group.plan.track_plans = plans
+            if plans:
+                kept.append(group)
+        return kept, doubles
 
     def enqueue_job(self, job_id: str) -> Future:
         job = self.jobs.job(job_id)
@@ -304,14 +369,27 @@ class OrganizerService:
         self._set_job(job_id, "running")
         try:
             outcome = self.organize_files(files, job_id=job_id, source="download", title=job.title)
+        except LibraryUnavailable as exc:
+            # Не сбой: файлы целы и ждут во входящих, пока сеть не вернётся.
+            for path in files:
+                item = self.jobs.item_by_file(str(path))
+                if item is not None:
+                    self.jobs.update_item(item.id, organize_note="медиатека не отвечала")
+            self.bus.publish("notice", {"level": "warning",
+                                        "message": f"«{job.title}» ждёт во входящих: {exc}"})
+            return self._set_job(job_id, "in_inbox", {"error": str(exc)})
         except Exception as exc:  # noqa: BLE001
             log.exception("организация задания %s", job_id)
             self.bus.publish("notice", {"level": "error",
                                         "message": f"Организация «{job.title}» не удалась: {exc}"})
             return self._set_job(job_id, "failed", {"error": str(exc)})
         counts = outcome["counts"]
-        state = "needs_decision" if counts["pending"] else ("in_inbox" if counts["unsorted"] else "done")
+        waiting = counts["unsorted"] or counts["duplicates"]
+        state = "needs_decision" if counts["pending"] else ("in_inbox" if waiting else "done")
         job = self._set_job(job_id, state, counts, outcome["journal"])
+        if counts["duplicates"]:
+            self.bus.publish("notice", {"level": "info", "job_id": job_id, "message": (
+                f"«{job.title}»: уже есть в медиатеке ({counts['duplicates']}), файлы ждут во входящих")})
         if state == "needs_decision":
             self.bus.publish("notice", {"level": "info", "kind": "needs_decision", "job_id": job_id,
                                         "message": f"«{job.title}»: нужно выбрать релиз"})
@@ -336,7 +414,7 @@ class OrganizerService:
     def _decision_dto(self, group_id: str) -> GroupDTO:
         record = self._pending_record(group_id)
         group = self._decision_group(record)
-        root, _ = self.library()
+        root, _ = self.library(reachable=False)
         return group_dto(group, root, record.job_id)
 
     def _pending_record(self, group_id: str) -> DecisionRecord:
@@ -354,7 +432,7 @@ class OrganizerService:
             self.decisions.set_state(record.group_id, "stale")
             self.bus.publish("decisions", {"count": len(self.decisions.pending())})
             raise LookupError("файлов этой группы больше нет во входящих")
-        root, _ = self.library()
+        root, _ = self.library(reachable=False)
         with self.engine(self.config(for_downloads=record.job_id is not None)) as engine:
             groups = list(engine.analyze(engine.scan(files=files), root))
         group = next((item for item in groups if item.group_id == record.group_id), groups[0] if groups else None)
@@ -411,7 +489,7 @@ class OrganizerService:
     # --- Входящие ----------------------------------------------------------
 
     def inbox_files(self) -> list[InboxFileDTO]:
-        _, inbox = self.library()
+        inbox = self.inbox()
         config = self.config(for_downloads=False)
         paths = list(iter_audio_files(inbox, config))
         tracks, broken = read_tracks(paths, config)
@@ -436,7 +514,7 @@ class OrganizerService:
         return result
 
     def _inbox_paths(self, paths: Iterable[str]) -> list[Path]:
-        _, inbox = self.library()
+        inbox = self.inbox()
         checked = []
         for raw in paths:
             path = Path(os.path.abspath(raw))
@@ -585,6 +663,8 @@ class OrganizerService:
         self._reopen_decisions(path)
         self.manual.reopen(path)
         self.bus.publish("journals", {})
+        if self.collection is not None:
+            self.collection.rescan()
         self.bus.publish("inbox", {})
         return counters
 
@@ -639,7 +719,7 @@ class OrganizerService:
         probe = self.prober.get(request.probe_id) if self.prober is not None else None
         if probe is None:
             raise LookupError("превью устарело, откройте ссылку заново")
-        root, _ = self.library()
+        root, _ = self.library(reachable=False)
         wanted = set(request.entry_ids) if request.entry_ids else None
         chosen = [entry for entry in probe.entries if entry.available and (wanted is None or entry.id in wanted)]
         if not chosen:
