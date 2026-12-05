@@ -18,6 +18,9 @@ from mymusic.downloads.errors import ACTIONS, classify_error
     ("ERROR: Postprocessing: ffprobe and ffmpeg not found. Please install", "no_ffmpeg", "open_tools"),
     ("ERROR: unable to download video data: HTTP Error 403: Forbidden", "ytdlp_outdated", "update_ytdlp"),
     ("ERROR: Requested format is not available", "ytdlp_outdated", "update_ytdlp"),
+    ("ERROR: [youtube] abc: The page needs to be reloaded.", "ytdlp_outdated", "update_ytdlp"),
+    ("WARNING: [youtube] abc: n challenge solving failed: Some formats may be missing.",
+     "ytdlp_outdated", "update_ytdlp"),
     ("ERROR: Unable to download webpage: <urlopen error timed out>", "network", "retry"),
     ("ERROR: [WinError 10054] An existing connection was forcibly closed", "network", "retry"),
     ("ERROR: unable to write data: [Errno 28] No space left on device", "disk_full", None),
@@ -35,6 +38,14 @@ def test_forbidden_suggests_retry_first():
     forbidden = classify_error("ERROR: unable to download video data: HTTP Error 403: Forbidden")
     assert forbidden.message == "Сайт отклонил загрузку: повторите, а если не поможет, обновите yt-dlp"
     assert classify_error("ERROR: Requested format is not available").message == "YouTube изменил защиту: обновите yt-dlp"
+
+
+def test_page_reload_suggests_update():
+    # Сломанный решатель n challenge: форматы остаются без URL, и yt-dlp просит перезагрузить страницу.
+    error = classify_error("ERROR: [youtube] FwaRv5yGJts: The page needs to be reloaded.")
+    assert error.code == "ytdlp_outdated"
+    assert error.action == "update_ytdlp"
+    assert error.message == "YouTube изменил защиту: обновите yt-dlp"
 
 
 def test_unknown_error_keeps_text():
