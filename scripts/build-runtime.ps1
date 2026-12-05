@@ -1,4 +1,4 @@
-# Встроенный Python для установщика: официальный embeddable-пакет python.org,
+﻿# Встроенный Python для установщика: официальный embeddable-пакет python.org,
 # бэкенд и music-tidy с зависимостями в Lib\site-packages. Результат лежит в
 # app\src-tauri\resources\runtime\python, откуда Tauri берёт ресурсы.
 param(
@@ -10,20 +10,40 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $target = Join-Path $root "app\src-tauri\resources\runtime\python"
 $cache = Join-Path $root "build\cache"
 $hostPython = Join-Path $root "backend\.venv\Scripts\python.exe"
+$constraints = Join-Path $PSScriptRoot "runtime-constraints.txt"
+
+# Хэши официальных архивов python.org: кэш мог оборваться или быть подменён.
+$PythonHashes = @{
+    "3.13.14" = "90B4E5B9898B72D744650524BFF92377C367F44BD5FBD09E3148656C080AD907"
+}
 
 $hostVersion = (& $hostPython -c "import platform; print(platform.python_version())").Trim()
 if (-not $hostVersion.StartsWith(($PythonVersion -split "\.")[0..1] -join ".")) {
     throw "хостовый Python $hostVersion не совпадает с рантаймом $PythonVersion по major.minor: колёса не подойдут"
 }
+if (-not (Test-Path $constraints)) {
+    throw "нет файла ограничений ${constraints}: сборка без него неповторяема"
+}
 
 New-Item -ItemType Directory -Force $cache | Out-Null
 $zip = Join-Path $cache "python-$PythonVersion-embed-amd64.zip"
+$expected = $PythonHashes[$PythonVersion]
+if (-not $expected) { throw "для Python $PythonVersion не задан SHA256: добавьте его в таблицу `$PythonHashes" }
+$url = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
+if (Test-Path $zip) {
+    $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+    if ($actual -ne $expected) {
+        Write-Host "Кэш архива повреждён ($actual), качаю заново"
+        Remove-Item $zip -Force
+    }
+}
 if (-not (Test-Path $zip)) {
-    $url = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
     Write-Host "Скачиваю $url"
     Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
 }
-Write-Host ("SHA256 {0}: {1}" -f (Split-Path $zip -Leaf), (Get-FileHash $zip -Algorithm SHA256).Hash)
+$actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw "SHA256 архива Python не совпал: $actual вместо $expected" }
+Write-Host ("SHA256 {0}: {1}" -f (Split-Path $zip -Leaf), $actual)
 
 # Рантайм собирается с нуля: старые пакеты не переживают пересборку.
 if (Test-Path $target) { Remove-Item -Recurse -Force $target }
@@ -40,7 +60,8 @@ $sitePackages = Join-Path $target "Lib\site-packages"
 New-Item -ItemType Directory -Force $sitePackages | Out-Null
 $sources = @((Resolve-Path $MusicTidy).Path, (Join-Path $root "backend"))
 $ownBuild = $sources | Where-Object { -not (Test-Path (Join-Path $_ "build")) }
-& $hostPython -m pip install --disable-pip-version-check --no-warn-script-location --target $sitePackages @sources
+# Версии зависимостей зафиксированы: две сборки в разные дни дают одинаковый рантайм.
+& $hostPython -m pip install --disable-pip-version-check --no-warn-script-location --target $sitePackages -c $constraints @sources
 $installed = $LASTEXITCODE
 # setuptools собирает колёса прямо в папках исходников: свой build убираем, чужой не трогаем.
 foreach ($source in $ownBuild) {
@@ -64,6 +85,14 @@ $python = Join-Path $target "python.exe"
 $env:PYTHONPATH = $null
 & $python -c "import sys, yt_dlp, yt_dlp_ejs, musictidy, mymusic, PIL, mutagen, fastapi, uvicorn; print('пакеты:', yt_dlp.version.__version__, sys.prefix)"
 if ($LASTEXITCODE -ne 0) { throw "в рантайме не хватает пакетов" }
+# music-tidy берётся из соседнего чекаута: сверяем, что в рантайме именно его версия.
+$tidyInstalled = (& $python -c "from importlib.metadata import version; print(version('music-tidy'))").Trim()
+$tidyToml = Join-Path (Resolve-Path $MusicTidy).Path "pyproject.toml"
+$tidySource = (Select-String -Path $tidyToml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
+if ($tidyInstalled -ne $tidySource) {
+    throw "music-tidy в рантайме $tidyInstalled, а в исходниках $tidySource : чекаут $MusicTidy не тот"
+}
+Write-Host "music-tidy: $tidyInstalled"
 $outside = & $python -c "import sys, os; root = os.path.normcase(sys.prefix); print('\n'.join(p for p in sys.path if p and not os.path.normcase(os.path.abspath(p)).startswith(root)))"
 if ($outside) { throw "рантайм видит пути вне себя: $outside" }
 $schema = Join-Path $cache "openapi-check.json"

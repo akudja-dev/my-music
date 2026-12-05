@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  frontend:
+    name: Интерфейс
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  shell:
+    name: Оболочка Tauri
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      # tauri-build вшивает assets из frontendDist: без сборки интерфейса cargo не соберётся.
+      - name: Собрать интерфейс
+        working-directory: app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Формат
+        working-directory: app/src-tauri
+        run: cargo fmt --all --check
+      - name: Clippy
+        working-directory: app/src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Тесты
+        working-directory: app/src-tauri
+        run: cargo test
+
+  backend:
+    name: Бэкенд
+    runs-on: windows-latest
+    # music-tidy лежит в отдельном репозитории и не опубликован на PyPI.
+    # Задайте переменную репозитория MUSIC_TIDY_REPO (owner/name), чтобы джоба работала.
+    if: ${{ vars.MUSIC_TIDY_REPO != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: my-music
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.MUSIC_TIDY_REPO }}
+          path: music-files-app
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: my-music/app/pnpm-lock.yaml
+      - name: Зависимости
+        working-directory: my-music/backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ../../music-files-app
+          python -m pip install -e ".[dev]"
+      - name: Тесты
+        working-directory: my-music/backend
+        run: python -m pytest -q
+      - name: Схема API не разъехалась
+        working-directory: my-music/app
+        env:
+          MYMUSIC_PYTHON: python
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm gen:api:check

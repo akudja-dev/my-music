@@ -5,8 +5,10 @@ Python-процесс, который запускает оболочка Tauri.
 
 ## Установка для разработки
 
+Из корня проекта (рядом должен лежать чекаут `music-files-app` с исходниками music-tidy):
+
 ```powershell
-cd E:\Claude_projects\my-music\backend
+cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ..\..\music-files-app
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
@@ -43,10 +45,29 @@ $env:MYMUSIC_TOKEN = "dev-token"
 ```
 
 Сеть тестам не нужна: yt-dlp, ytmusicapi, MusicBrainz и SponsorBlock подменяются.
-Тестовые аудиофайлы генерирует ffmpeg из PATH.
+Тестовые аудиофайлы генерирует ffmpeg из PATH: без него часть тестов молча
+пропускается, поэтому в CI ffmpeg должен быть установлен.
+
+Полная проверка перед коммитом (бэкенд, интерфейс, оболочка, схема API):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ..\scripts\check.ps1
+```
 
 ## Схема API
 
+Типы интерфейса генерируются из OpenAPI бэкенда, отдельный `openapi.json` в
+репозитории не хранится:
+
 ```powershell
-.\.venv\Scripts\python.exe -m mymusic --openapi ..\app\src\api\openapi.json
+cd ..\app
+pnpm gen:api          # обновить src/api/schema.d.ts
+pnpm gen:api:check    # проверить, что схема не разъехалась (это делает CI)
 ```
+
+## Сборка рантайма
+
+`scripts\build-runtime.ps1` собирает встроенный Python для установщика.
+Версии зависимостей зафиксированы в `scripts\runtime-constraints.txt`, архив
+Python сверяется по SHA256, версия music-tidy сверяется с исходниками. После
+обновления зависимостей перегенерируйте ограничения: `scripts\freeze-runtime.py`.
