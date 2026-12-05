@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core"
 import { type UnlistenFn, listen } from "@tauri-apps/api/event"
 import { isTauri } from "@/lib/platform"
+import { api, call } from "./client"
 
 export interface Endpoint {
   url: string
@@ -41,6 +42,17 @@ export function onBackendState(handler: (state: BackendState) => void): Promise<
   return listen<BackendState>("backend://status", (event) => handler(event.payload))
 }
 
+/**
+ * Перезапуск сервиса. Сначала мягкий путь: бэкенд сам выходит с кодом 75,
+ * оболочка поднимает его заново, загрузки не рвутся на середине. Жёсткий
+ * перезапуск оболочкой остаётся запасным, если сервис не ответил.
+ */
 export async function restartBackend(): Promise<void> {
+  try {
+    await call(() => api().POST("/api/system/restart"))
+    return
+  } catch {
+    // Сервис недоступен: просим оболочку убить процесс и запустить заново.
+  }
   if (isTauri()) await invoke("restart_backend")
 }

@@ -13,6 +13,10 @@ use backend::{LaunchConfig, Supervisor};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // В релизе консоли нет: без хука паника не видна ни в окне, ни в app.log.
+    std::panic::set_hook(Box::new(|info| {
+        log::error!("паника оболочки: {info}");
+    }));
     let app = tauri::Builder::default()
         // Второй запуск только поднимает уже открытое окно.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -25,7 +29,9 @@ pub fn run() {
         .plugin(log_plugin())
         .plugin(
             tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE & !StateFlags::DECORATIONS)
+                .with_state_flags(
+                    StateFlags::all() & !StateFlags::VISIBLE & !StateFlags::DECORATIONS,
+                )
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
@@ -61,10 +67,10 @@ pub fn run() {
         .expect("не удалось собрать приложение Tauri");
 
     app.run(|handle, event| {
-        if let tauri::RunEvent::Exit = event {
-            if let Some(supervisor) = handle.try_state::<Supervisor>() {
-                supervisor.shutdown();
-            }
+        if let tauri::RunEvent::Exit = event
+            && let Some(supervisor) = handle.try_state::<Supervisor>()
+        {
+            supervisor.shutdown();
         }
     });
 }
@@ -73,12 +79,17 @@ pub fn run() {
 fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     let mut builder = tauri_plugin_log::Builder::new()
         .clear_targets()
-        .target(Target::new(TargetKind::Folder { path: backend::logs_dir(), file_name: Some("app".into()) }))
+        .target(Target::new(TargetKind::Folder {
+            path: backend::logs_dir(),
+            file_name: Some("app".into()),
+        }))
         .max_file_size(2 * 1024 * 1024)
         .rotation_strategy(RotationStrategy::KeepSome(3))
         .level(log::LevelFilter::Info);
     if cfg!(debug_assertions) {
-        builder = builder.target(Target::new(TargetKind::Stdout)).level(log::LevelFilter::Debug);
+        builder = builder
+            .target(Target::new(TargetKind::Stdout))
+            .level(log::LevelFilter::Debug);
     }
     builder.build()
 }

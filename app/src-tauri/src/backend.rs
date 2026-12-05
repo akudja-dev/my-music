@@ -21,9 +21,14 @@ pub const MAX_CRASHES: usize = 3;
 pub const CRASH_WINDOW: Duration = Duration::from_secs(60);
 pub const STATUS_EVENT: &str = "backend://status";
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(60);
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
 const RESTART_DELAY: Duration = Duration::from_millis(800);
 const READY_PREFIX: &str = "MYMUSIC_READY ";
+// Проверка здоровья готового бэкенда: процесс жив, но событийный цикл может зависнуть.
+const HEALTH_INTERVAL: Duration = Duration::from_secs(15);
+const HEALTH_TIMEOUT: Duration = Duration::from_secs(3);
+const HEALTH_FAILURES: usize = 4;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
@@ -69,7 +74,8 @@ pub struct CrashPolicy {
 impl CrashPolicy {
     /// Запоминает падение; true, если ещё можно перезапустить.
     pub fn record(&mut self, now: Instant) -> bool {
-        self.crashes.retain(|at| now.duration_since(*at) < CRASH_WINDOW);
+        self.crashes
+            .retain(|at| now.duration_since(*at) < CRASH_WINDOW);
         self.crashes.push(now);
         self.crashes.len() <= MAX_CRASHES
     }
@@ -105,14 +111,29 @@ pub struct LaunchConfig {
 impl LaunchConfig {
     /// Python: MYMUSIC_PYTHON, в отладке backend\.venv, в релизе встроенный рантайм.
     pub fn detect(app: &AppHandle) -> Result<Self, String> {
-        let dev_backend = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("backend");
+        let dev_backend = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("backend");
         let (python, cwd) = if let Some(custom) = std::env::var_os("MYMUSIC_PYTHON") {
-            (PathBuf::from(custom), dev_backend.is_dir().then_some(dev_backend))
+            (
+                PathBuf::from(custom),
+                dev_backend.is_dir().then_some(dev_backend),
+            )
         } else if cfg!(debug_assertions) {
-            (dev_backend.join(".venv").join("Scripts").join("python.exe"), Some(dev_backend))
+            (
+                dev_backend.join(".venv").join("Scripts").join("python.exe"),
+                Some(dev_backend),
+            )
         } else {
-            let resources = app.path().resource_dir().map_err(|err| format!("нет папки ресурсов: {err}"))?;
-            (resources.join("runtime").join("python").join("python.exe"), None)
+            let resources = app
+                .path()
+                .resource_dir()
+                .map_err(|err| format!("нет папки ресурсов: {err}"))?;
+            (
+                resources.join("runtime").join("python").join("python.exe"),
+                None,
+            )
         };
         let args = ["-m", "mymusic", "--port", "0"].map(String::from).to_vec();
         Ok(Self { python, args, cwd })
@@ -132,6 +153,8 @@ struct State {
     crashes: CrashPolicy,
     restart_requested: bool,
     shutting_down: bool,
+    health_failures: usize,
+    last_health: Instant,
 }
 
 struct Shared {
@@ -160,6 +183,8 @@ impl Supervisor {
             crashes: CrashPolicy::default(),
             restart_requested: false,
             shutting_down: false,
+            health_failures: 0,
+            last_health: Instant::now(),
         };
         Self {
             shared: Arc::new(Shared {
@@ -174,7 +199,10 @@ impl Supervisor {
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
-        self.shared.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.shared
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     pub fn status(&self) -> BackendStatus {
@@ -211,11 +239,33 @@ impl Supervisor {
 
     /// Выход приложения: процесс останавливается, новые не запускаются.
     pub fn shutdown(&self) {
-        let mut state = self.lock();
-        state.shutting_down = true;
-        if let Some(mut child) = state.child.take() {
-            let _ = child.kill();
-            let _ = child.wait();
+        let child = {
+            let mut state = self.lock();
+            state.shutting_down = true;
+            state.child.take()
+        };
+        let Some(mut child) = child else { return };
+        let _ = child.kill();
+        // Без бесконечного wait: если kill не сработал, окно иначе не закроется.
+        let deadline = Instant::now() + SHUTDOWN_TIMEOUT;
+        loop {
+            match child.try_wait() {
+                Ok(Some(_)) => return,
+                Ok(None) => {
+                    if Instant::now() >= deadline {
+                        log::warn!(
+                            "бэкенд не завершился за {} с, его добьёт Job Object",
+                            SHUTDOWN_TIMEOUT.as_secs()
+                        );
+                        return;
+                    }
+                    thread::sleep(Duration::from_millis(50));
+                }
+                Err(err) => {
+                    log::warn!("не удалось дождаться бэкенда: {err}");
+                    return;
+                }
+            }
         }
     }
 
@@ -232,6 +282,8 @@ impl Supervisor {
         let generation = state.generation;
         state.port = None;
         state.started_at = Instant::now();
+        state.health_failures = 0;
+        state.last_health = Instant::now();
         self.set_status(&mut state, BackendStatus::Starting);
         match self.command().spawn() {
             Ok(mut child) => {
@@ -251,7 +303,10 @@ impl Supervisor {
                 self.watch(generation);
             }
             Err(err) => {
-                let message = format!("не удалось запустить {}: {err}", self.shared.config.python.display());
+                let message = format!(
+                    "не удалось запустить {}: {err}",
+                    self.shared.config.python.display()
+                );
                 log::error!("{message}");
                 self.set_status(&mut state, BackendStatus::Failed { message });
             }
@@ -286,11 +341,22 @@ impl Supervisor {
     fn read_stdout(&self, generation: u64, stdout: impl Read + Send + 'static) {
         let supervisor = self.clone();
         thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let Ok(line) = line else { break };
+            // Побайтово: одна строка не в UTF-8 не должна убивать читателя навсегда,
+            // иначе следующая строка MYMUSIC_READY уже не будет прочитана.
+            let mut reader = BufReader::new(stdout);
+            let mut buffer = Vec::new();
+            loop {
+                buffer.clear();
+                match reader.read_until(b'\n', &mut buffer) {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {}
+                }
+                let line = String::from_utf8_lossy(&buffer);
                 match parse_ready_line(&line) {
                     Some(ready) => supervisor.on_ready(generation, ready),
-                    None if !line.trim().is_empty() => log::info!(target: "backend", "{line}"),
+                    None if !line.trim().is_empty() => {
+                        log::info!(target: "backend", "{}", line.trim_end())
+                    }
                     None => {}
                 }
             }
@@ -304,36 +370,96 @@ impl Supervisor {
         }
         state.port = Some(ready.port);
         log::info!("бэкенд готов: порт {}", ready.port);
-        self.set_status(&mut state, BackendStatus::Ready { port: ready.port, pid: ready.pid });
+        self.set_status(
+            &mut state,
+            BackendStatus::Ready {
+                port: ready.port,
+                pid: ready.pid,
+            },
+        );
     }
 
-    /// Следит за процессом: выход и зависший запуск.
+    /// Следит за процессом: выход, зависший запуск и зависший готовый бэкенд.
     fn watch(&self, generation: u64) {
         let supervisor = self.clone();
-        thread::spawn(move || loop {
-            thread::sleep(POLL_INTERVAL);
-            let mut state = supervisor.lock();
-            if state.generation != generation || state.shutting_down {
-                return;
-            }
-            let timed_out =
-                matches!(state.status, BackendStatus::Starting) && state.started_at.elapsed() > STARTUP_TIMEOUT;
-            let Some(child) = state.child.as_mut() else { return };
-            if timed_out {
-                log::error!("бэкенд не ответил за {} с, останавливаю", STARTUP_TIMEOUT.as_secs());
-                let _ = child.kill();
-            }
-            match child.try_wait() {
-                Ok(Some(status)) => {
-                    state.child = None;
-                    drop(state);
-                    supervisor.on_exit(generation, status.code());
-                    return;
+        thread::spawn(move || {
+            loop {
+                thread::sleep(POLL_INTERVAL);
+                let probe = {
+                    let mut state = supervisor.lock();
+                    if state.generation != generation || state.shutting_down {
+                        return;
+                    }
+                    let timed_out = matches!(state.status, BackendStatus::Starting)
+                        && state.started_at.elapsed() > STARTUP_TIMEOUT;
+                    let Some(child) = state.child.as_mut() else {
+                        return;
+                    };
+                    if timed_out {
+                        log::error!(
+                            "бэкенд не ответил за {} с, останавливаю",
+                            STARTUP_TIMEOUT.as_secs()
+                        );
+                        let _ = child.kill();
+                    }
+                    match child.try_wait() {
+                        Ok(Some(status)) => {
+                            state.child = None;
+                            drop(state);
+                            supervisor.on_exit(generation, status.code());
+                            return;
+                        }
+                        Ok(None) => {}
+                        Err(err) => log::warn!("не удалось проверить процесс бэкенда: {err}"),
+                    }
+                    let port = match state.status {
+                        BackendStatus::Ready { port, .. } => Some(port),
+                        _ => None,
+                    };
+                    // Сеть подождём без лока: иначе опрос процесса встанет на таймауте.
+                    if state.last_health.elapsed() >= HEALTH_INTERVAL {
+                        state.last_health = Instant::now();
+                        port
+                    } else {
+                        None
+                    }
+                };
+                if let Some(port) = probe {
+                    supervisor.check_health(generation, port);
                 }
-                Ok(None) => {}
-                Err(err) => log::warn!("не удалось проверить процесс бэкенда: {err}"),
             }
         });
+    }
+
+    /// Процесс жив, но может не отвечать: проверяем /api/health и перезапускаем зависший.
+    fn check_health(&self, generation: u64, port: u16) {
+        let ok = health_ok(port, &self.shared.token);
+        let mut state = self.lock();
+        if state.generation != generation || state.shutting_down {
+            return;
+        }
+        if ok {
+            state.health_failures = 0;
+            return;
+        }
+        state.health_failures += 1;
+        log::warn!(
+            "бэкенд не ответил на проверку здоровья ({}/{})",
+            state.health_failures,
+            HEALTH_FAILURES
+        );
+        if state.health_failures < HEALTH_FAILURES {
+            return;
+        }
+        state.health_failures = 0;
+        log::error!(
+            "бэкенд не отвечает {} с, перезапускаю",
+            HEALTH_INTERVAL.as_secs() * HEALTH_FAILURES as u64
+        );
+        if let Some(child) = state.child.as_mut() {
+            let _ = child.kill();
+        }
+        // Выход процесса заметит watch и применит обычную политику падений.
     }
 
     fn on_exit(&self, generation: u64, code: Option<i32>) {
@@ -363,7 +489,12 @@ impl Supervisor {
                 self.spawn();
             }
         } else {
-            self.set_status(&mut state, BackendStatus::Failed { message: format!("{message}; подробности в логах") });
+            self.set_status(
+                &mut state,
+                BackendStatus::Failed {
+                    message: format!("{message}; подробности в логах"),
+                },
+            );
         }
     }
 
@@ -377,20 +508,62 @@ impl Supervisor {
     #[cfg(windows)]
     fn attach_to_job(&self, child: &Child) {
         use std::os::windows::io::AsRawHandle;
-        if let Some(job) = &self.shared.job {
-            if let Err(err) = job.assign_process(child.as_raw_handle() as isize) {
-                log::warn!("бэкенд не привязан к Job Object: {err:?}");
-            }
+        if let Some(job) = &self.shared.job
+            && let Err(err) = job.assign_process(child.as_raw_handle() as isize)
+        {
+            log::warn!("бэкенд не привязан к Job Object: {err:?}");
         }
+    }
+}
+
+/// Ответ /api/health со статусом 200: тело не нужно, важен только статус.
+pub fn health_response_ok(head: &str) -> bool {
+    head.starts_with("HTTP/1.1 200") || head.starts_with("HTTP/1.0 200")
+}
+
+/// Минимальный HTTP-запрос без клиентской библиотеки: оболочке незачем тянуть reqwest.
+fn health_ok(port: u16, token: &str) -> bool {
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+
+    let Ok(mut stream) = TcpStream::connect(("127.0.0.1", port)) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(HEALTH_TIMEOUT));
+    let _ = stream.set_write_timeout(Some(HEALTH_TIMEOUT));
+    let request = format!(
+        "GET /api/health HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n"
+    );
+    if stream.write_all(request.as_bytes()).is_err() {
+        return false;
+    }
+    let mut buffer = [0u8; 128];
+    match stream.read(&mut buffer) {
+        Ok(0) | Err(_) => false,
+        Ok(read) => health_response_ok(&String::from_utf8_lossy(&buffer[..read])),
     }
 }
 
 fn read_stderr(stderr: impl Read + Send + 'static) {
     thread::spawn(move || {
-        for line in BufReader::new(stderr).lines() {
-            let Ok(line) = line else { break };
-            if !line.trim().is_empty() {
-                log::warn!(target: "backend", "{line}");
+        let mut reader = BufReader::new(stderr);
+        let mut buffer = Vec::new();
+        loop {
+            buffer.clear();
+            match reader.read_until(b'\n', &mut buffer) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            let line = String::from_utf8_lossy(&buffer);
+            let text = line.trim_end();
+            if text.is_empty() {
+                continue;
+            }
+            // Обычный вывод бэкенда уже лежит в backend.log: предупреждением он не является.
+            if text.contains("Traceback") || text.contains("ERROR") || text.contains("CRITICAL") {
+                log::warn!(target: "backend", "{text}");
+            } else {
+                log::info!(target: "backend", "{text}");
             }
         }
     });
@@ -406,9 +579,18 @@ fn create_job() -> Option<win32job::Job> {
             return None;
         }
     };
-    let mut info = job.query_extended_limit_info().ok()?;
+    let mut info = match job.query_extended_limit_info() {
+        Ok(info) => info,
+        Err(err) => {
+            log::warn!("Job Object не прочитан, дети бэкенда могут пережить окно: {err:?}");
+            return None;
+        }
+    };
     info.limit_kill_on_job_close();
-    job.set_extended_limit_info(&info).ok()?;
+    if let Err(err) = job.set_extended_limit_info(&info) {
+        log::warn!("Job Object не настроен, дети бэкенда могут пережить окно: {err:?}");
+        return None;
+    }
     Some(job)
 }
 
@@ -420,9 +602,15 @@ mod tests {
     fn ready_line_parsed() {
         assert_eq!(
             parse_ready_line(r#"MYMUSIC_READY {"port": 51234, "pid": 77}"#),
-            Some(ReadyLine { port: 51234, pid: 77 })
+            Some(ReadyLine {
+                port: 51234,
+                pid: 77
+            })
         );
-        assert_eq!(parse_ready_line("  MYMUSIC_READY {\"port\": 1}\r"), Some(ReadyLine { port: 1, pid: 0 }));
+        assert_eq!(
+            parse_ready_line("  MYMUSIC_READY {\"port\": 1}\r"),
+            Some(ReadyLine { port: 1, pid: 0 })
+        );
     }
 
     #[test]
@@ -465,16 +653,37 @@ mod tests {
     #[test]
     fn status_serializes_with_state_tag() {
         let ready = serde_json::to_value(BackendStatus::Ready { port: 5, pid: 9 }).unwrap();
-        assert_eq!(ready, serde_json::json!({"state": "ready", "port": 5, "pid": 9}));
+        assert_eq!(
+            ready,
+            serde_json::json!({"state": "ready", "port": 5, "pid": 9})
+        );
         let starting = serde_json::to_value(BackendStatus::Starting).unwrap();
         assert_eq!(starting, serde_json::json!({"state": "starting"}));
-        let restarting = serde_json::to_value(BackendStatus::Restarting { attempt: 2, message: "x".into() }).unwrap();
-        assert_eq!(restarting, serde_json::json!({"state": "restarting", "attempt": 2, "message": "x"}));
+        let restarting = serde_json::to_value(BackendStatus::Restarting {
+            attempt: 2,
+            message: "x".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            restarting,
+            serde_json::json!({"state": "restarting", "attempt": 2, "message": "x"})
+        );
     }
 
     #[test]
     fn data_dir_is_my_music() {
         assert!(data_dir().ends_with("MyMusic"));
         assert!(logs_dir().ends_with("logs"));
+    }
+
+    #[test]
+    fn health_needs_status_200() {
+        assert!(health_response_ok(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json"
+        ));
+        assert!(health_response_ok("HTTP/1.0 200 OK"));
+        assert!(!health_response_ok("HTTP/1.1 401 Unauthorized"));
+        assert!(!health_response_ok("HTTP/1.1 500 Internal Server Error"));
+        assert!(!health_response_ok(""));
     }
 }

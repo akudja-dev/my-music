@@ -14,7 +14,9 @@ mod imp {
     use winreg::enums::HKEY_CURRENT_USER;
 
     pub fn accent() -> Option<String> {
-        let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey(r"Software\Microsoft\Windows\DWM").ok()?;
+        let key = RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey(r"Software\Microsoft\Windows\DWM")
+            .ok()?;
         let value: u32 = key.get_value("AccentColor").ok()?;
         Some(super::accent_from_abgr(value))
     }
