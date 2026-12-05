@@ -36,6 +36,11 @@ BATCH = 64
 READ_WORKERS = 8
 # Столько файлов исполнителя сверяется отпечатком: ближние по длительности первыми.
 MAX_FINGERPRINTS = 60
+# Сколько новых отпечатков считаем за одну сверку: каждый это fpcalc по сети,
+# а сверка идёт в единственном воркере организации, где ждут решения пользователя.
+MAX_COMPUTED = 10
+# Сколько отпечатков прогреваем в фоне за обход: кэш заполняется сам, без пауз в UI.
+WARM_LIMIT = 50
 # Служебные папки NAS и систем: корзины, миниатюры, метаданные.
 SKIP_PREFIXES = (".", "$", "@", "#")
 
@@ -186,10 +191,18 @@ class CollectionIndex:
         length, values = mine
         length = length or duration or 0.0
         ordered = sorted(candidates.values(), key=lambda track: abs((track.duration or 0) - length))
+        key = root_key(root)
+        computed = 0
         for track in ordered[:MAX_FINGERPRINTS]:
             if length and track.duration and min(length, track.duration) < 0.5 * max(length, track.duration):
                 continue
-            theirs = self._fingerprint_of(root, track, fingerprint)
+            theirs = self._cached_print(key, track)
+            if theirs is None:
+                # Бюджет исчерпан: остальных кандидатов сверяем только по кэшу.
+                if computed >= MAX_COMPUTED:
+                    continue
+                computed += 1
+                theirs = self._compute_print(key, root, track, fingerprint)
             if theirs and similarity(values, theirs) >= SAME_RECORDING:
                 return track
         return None
@@ -287,6 +300,7 @@ class CollectionIndex:
             self._lookup = lookup
         self._publish(state="ready", tracks=lookup.size, progress=None, total=None, message=None,
                       scanned_at=datetime.now().isoformat(timespec="seconds"))
+        self._warm_fingerprints(root, key)
 
     def _ensure(self, key: str) -> None:
         if self._stop.is_set() or self._key != key:
@@ -338,17 +352,36 @@ class CollectionIndex:
                 rows,
             )
 
-    def _fingerprint_of(self, root: Path, track: LibraryTrack, fingerprint: Fingerprinter) -> Optional[list[int]]:
-        key = root_key(root)
+    def _cached_print(self, key: str, track: LibraryTrack) -> Optional[list[int]]:
+        """Отпечаток из базы, без обращения к файлу: сеть не трогается."""
         row = self.db.query_one("SELECT fingerprint FROM collection_files WHERE root = ? AND rel = ?",
                                 (key, track.path))
-        if row is None:
+        if row is None or not row["fingerprint"]:
             return None
-        if row["fingerprint"]:
-            return unpack(row["fingerprint"])
+        return unpack(row["fingerprint"])
+
+    def _compute_print(self, key: str, root: Path, track: LibraryTrack,
+                       fingerprint: Fingerprinter) -> Optional[list[int]]:
         computed = fingerprint(root / track.path)
         if computed is None:
             return None
         self.db.execute("UPDATE collection_files SET fingerprint = ? WHERE root = ? AND rel = ?",
                         (pack(computed[1]), key, track.path))
         return computed[1]
+
+    def _warm_fingerprints(self, root: Path, key: str) -> None:
+        """Прогрев кэша в потоке медиатеки, чтобы сверка не считала отпечатки при пользователе."""
+        fingerprint = self.fingerprinter()
+        if fingerprint is None:
+            return
+        rows = self.db.query(
+            "SELECT rel FROM collection_files WHERE root = ? AND fingerprint IS NULL LIMIT ?", (key, WARM_LIMIT)
+        )
+        for row in rows:
+            # Новый обход или остановка важнее прогрева: уступаем сразу.
+            if self._stop.is_set() or self._wake.is_set() or self._key != key:
+                return
+            try:
+                self._compute_print(key, root, LibraryTrack(path=row["rel"]), fingerprint)
+            except Exception:  # noqa: BLE001
+                log.warning("отпечаток %s не посчитан", row["rel"], exc_info=True)

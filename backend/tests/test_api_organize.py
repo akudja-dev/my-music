@@ -111,7 +111,7 @@ def test_journals_and_undo(client, ctx, lib, silence_files):
 def test_misc(client, ctx, lib):
     assert client.post("/api/organize/choices/clear").json() == {"removed": 0}
     assert client.get("/api/organize/check").json() == []
-    assert client.post("/api/predict", json={"probe_id": "missing"}).status_code == 404
+    assert client.post("/api/organize/predict", json={"probe_id": "missing"}).status_code == 404
 
 
 def test_requires_library(client):

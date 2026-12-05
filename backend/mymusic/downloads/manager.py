@@ -8,7 +8,6 @@ import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -17,6 +16,7 @@ from musictidy.naming import finalize_component
 from ..events import EventBus
 from ..paths import AppPaths
 from ..settings import SettingsStore
+from ..util import now as _now
 from .errors import UserError, classify_error
 from .models import CreateJobRequest, Job, JobItem, TagGuess
 from .sponsorblock import SponsorBlockGate
@@ -28,6 +28,8 @@ log = logging.getLogger("mymusic.downloads")
 
 ACTIVE = ("downloading", "processing")
 TERMINAL = ("done", "failed", "canceled")
+# Сколько ждём воркеры при остановке: ffmpeg может конвертировать длинный трек.
+SHUTDOWN_WAIT = 5.0
 AUDIO_EXTS = {".mp3", ".m4a", ".opus", ".ogg", ".flac", ".webm", ".wav", ".aac", ".mp4"}
 STAGES = {
     "SponsorBlock": "Проверяю SponsorBlock",
@@ -50,10 +52,6 @@ class _Control:
         self.cancel = threading.Event()
         self.pause = False
         self.requeue = False
-
-
-def _now() -> str:
-    return datetime.now().isoformat(timespec="seconds")
 
 
 def _cancelled() -> type:
@@ -178,8 +176,18 @@ class DownloadManager:
             self._dispatcher.join(timeout=5)
             self._dispatcher = None
         if self._executor is not None:
-            self._executor.shutdown(wait=True, cancel_futures=True)
-            self._executor = None
+            executor, self._executor = self._executor, None
+            # Без wait=True: постпроцессинг ffmpeg не зовёт хуки прогресса,
+            # и закрытие окна иначе ждёт конца конвертации сколько угодно.
+            executor.shutdown(wait=False, cancel_futures=True)
+            deadline = time.monotonic() + SHUTDOWN_WAIT
+            while time.monotonic() < deadline:
+                with self._lock:
+                    if not self._controls:
+                        break
+                time.sleep(0.05)
+            else:
+                log.warning("загрузки не остановились за %.0f с, оставляю их оболочке", SHUTDOWN_WAIT)
 
     def wake(self) -> None:
         self._wake.set()
@@ -248,38 +256,44 @@ class DownloadManager:
         return self.store.jobs(active_only=active_only)
 
     def cancel_job(self, job_id: str) -> Job:
-        job = self._require(job_id)
-        for item in job.items:
-            if item.state in ("queued", "paused"):
-                self.store.update_item(item.id, state="canceled")
-            elif item.state in ACTIVE:
-                self._signal(item.id, pause=False)
-        return self._refresh(job_id)
+        # Под тем же локом, что и диспетчер: иначе трек успеет стать downloading
+        # между чтением состояния и записью, и сигнал отмены до него не дойдёт.
+        with self._lock:
+            job = self._require(job_id)
+            for item in job.items:
+                if item.state in ("queued", "paused"):
+                    self.store.update_item(item.id, state="canceled")
+                elif item.state in ACTIVE:
+                    self._signal(item.id, pause=False)
+            return self._refresh(job_id)
 
     def pause_job(self, job_id: str) -> Job:
-        job = self._require(job_id)
-        for item in job.items:
-            if item.state == "queued":
-                self.store.update_item(item.id, state="paused")
-            elif item.state in ACTIVE:
-                self._signal(item.id, pause=True)
-        return self._refresh(job_id)
+        with self._lock:
+            job = self._require(job_id)
+            for item in job.items:
+                if item.state == "queued":
+                    self.store.update_item(item.id, state="paused")
+                elif item.state in ACTIVE:
+                    self._signal(item.id, pause=True)
+            return self._refresh(job_id)
 
     def resume_job(self, job_id: str) -> Job:
-        job = self._require(job_id)
-        for item in job.items:
-            if item.state == "paused":
-                self.store.update_item(item.id, state="queued")
-        self._wake.set()
-        return self._refresh(job_id)
+        with self._lock:
+            job = self._require(job_id)
+            for item in job.items:
+                if item.state == "paused":
+                    self.store.update_item(item.id, state="queued")
+            self._wake.set()
+            return self._refresh(job_id)
 
     def retry_job(self, job_id: str) -> Job:
-        job = self._require(job_id)
-        for item in job.items:
-            if item.state in ("failed", "canceled"):
-                self.store.update_item(item.id, state="queued", progress=0.0, error=None, error_code=None)
-        self._wake.set()
-        return self._refresh(job_id)
+        with self._lock:
+            job = self._require(job_id)
+            for item in job.items:
+                if item.state in ("failed", "canceled"):
+                    self.store.update_item(item.id, state="queued", progress=0.0, error=None, error_code=None)
+            self._wake.set()
+            return self._refresh(job_id)
 
     def remove_job(self, job_id: str) -> None:
         job = self._require(job_id)
@@ -383,7 +397,7 @@ class DownloadManager:
             sponsorblock=wants_sponsorblock,
         )
         params["progress_hooks"] = [self._progress_hook(item, control)]
-        params["postprocessor_hooks"] = [self._postprocessor_hook(item)]
+        params["postprocessor_hooks"] = [self._postprocessor_hook(item, control)]
 
         cancelled = _cancelled()
         try:
@@ -471,8 +485,13 @@ class DownloadManager:
 
         return hook
 
-    def _postprocessor_hook(self, item: JobItem) -> Callable[[dict[str, Any]], None]:
+    def _postprocessor_hook(self, item: JobItem, control: _Control) -> Callable[[dict[str, Any]], None]:
+        cancelled = _cancelled()
+
         def hook(status: dict[str, Any]) -> None:
+            # Между постпроцессорами хук зовётся: отмена не ждёт конца конвертации.
+            if control.cancel.is_set():
+                raise cancelled("остановлено пользователем")
             if status.get("status") == "started":
                 self._update(item, state="processing", stage=STAGES.get(status.get("postprocessor"), "Обработка"))
 

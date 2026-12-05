@@ -120,6 +120,13 @@ MIGRATIONS: list[str] = [
     );
     ALTER TABLE job_items ADD COLUMN keep_duplicate INTEGER NOT NULL DEFAULT 0;
     """,
+    # Индексы под горячие чтения: список очереди, история и спорные группы.
+    # Без них SQLite перебирает таблицы целиком на каждый запрос интерфейса.
+    """
+    CREATE INDEX jobs_visible ON jobs(hidden, created_at DESC);
+    CREATE INDEX job_items_state ON job_items(state, updated_at DESC);
+    CREATE INDEX decisions_state ON decisions(state);
+    """,
 ]
 
 

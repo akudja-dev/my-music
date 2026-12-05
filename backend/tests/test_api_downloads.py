@@ -90,6 +90,22 @@ def test_files_are_restricted(client, ctx, tmp_path):
     assert client.get("/api/files/audio", params={"path": str(missing)}).status_code == 404
 
 
+def test_collection_files_are_served(client, ctx, tmp_path, silence_files):
+    # Разобранное уезжает в медиатеку, часто на сетевой диск вне root: плеер играет final_path.
+    setup_library(client, tmp_path)
+    collection = tmp_path / "NAS"
+    (collection / "Band").mkdir(parents=True)
+    track = collection / "Band" / "Band - Song.mp3"
+    track.write_bytes(silence_files["mp3"].read_bytes())
+    assert client.put("/api/settings", json={"library": {"collection": str(collection)}}).status_code == 200
+    audio = client.get("/api/files/audio", params={"path": str(track)})
+    assert audio.status_code == 200 and audio.content == track.read_bytes()
+    assert client.get("/api/covers/file", params={"path": str(track)}).status_code in (200, 404)
+    outside = tmp_path / "other.mp3"
+    outside.write_bytes(b"x")
+    assert client.get("/api/files/audio", params={"path": str(outside)}).status_code == 403
+
+
 def test_create_job_errors(client, ctx, tmp_path):
     use_ydl(ctx, {URL: INFO})
     probe = client.post("/api/probe", json={"url": URL}).json()

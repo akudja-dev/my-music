@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 
 function setup() {
-  const api = mockApi({ "POST /api/jobs": () => makeJob(), "POST /api/predict": () => makePrediction() })
+  const api = mockApi({ "POST /api/jobs": () => makeJob(), "POST /api/organize/predict": () => makePrediction() })
   const client = createTestClient()
   client.setQueryData(keys.settings, makeSettings())
   client.setQueryData(keys.presets, PRESETS)
@@ -90,10 +90,10 @@ describe("PlaylistPreview", () => {
 
   it("проверка в MusicBrainz по кнопке", async () => {
     const api = setup()
-    expect(api.calls.some((call) => call.path === "/api/predict")).toBe(false)
+    expect(api.calls.some((call) => call.path === "/api/organize/predict")).toBe(false)
     await userEvent.click(screen.getByRole("button", { name: "Проверить в MusicBrainz" }))
     expect(await screen.findByText("Надёжное совпадение", {}, { timeout: 3000 })).toBeInTheDocument()
-    expect(api.calls.find((call) => call.path === "/api/predict")?.body).toMatchObject({
+    expect(api.calls.find((call) => call.path === "/api/organize/predict")?.body).toMatchObject({
       probe_id: "pl",
       entry_ids: ["a"],
       mode: "album",

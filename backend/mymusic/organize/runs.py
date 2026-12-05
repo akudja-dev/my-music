@@ -19,15 +19,15 @@ from musictidy.engine import Cancelled, Engine, GroupResult
 from musictidy.journal import read_entries
 from musictidy.models import RunStats
 
+from ..util import norm as _norm
 from .dto import (
     ApplyDTO, GroupDTO, ProblemDTO, RunDTO, RunRequest, RunResolveRequest, group_dto, problem_dto, warning_dto,
 )
-from .queue import PRIORITY_ANALYZE, PRIORITY_APPLY, PRIORITY_USER
+from .queue import PRIORITY_ANALYZE, PRIORITY_APPLY, PRIORITY_USER, RUN_WAIT
 
 log = logging.getLogger("mymusic.organize.runs")
 
 MAX_RUNS = 3
-WAIT = 3600.0
 FINISHED = ("ready", "failed", "canceled")
 
 
@@ -54,6 +54,8 @@ class ManualRun:
     unreadable: list[str] = field(default_factory=list)
     journals: list[str] = field(default_factory=list)
     cancel: threading.Event = field(default_factory=threading.Event)
+    # Воркер очереди меняет группы и проблемы, HTTP-потоки читают их для dto.
+    lock: threading.Lock = field(default_factory=threading.Lock)
 
 
 def _since(stats: RunStats, before: RunStats) -> RunStats:
@@ -103,13 +105,13 @@ class ManualRuns:
         if request.group_id not in run.groups:
             raise LookupError("группа не найдена")
         future = self.service.queue.submit(PRIORITY_USER, "Решение в разборе", lambda: self._resolve(run, request))
-        return future.result(timeout=WAIT)
+        return future.result(timeout=RUN_WAIT)
 
     def apply(self, run_id: str, group_ids: list[str]) -> ApplyDTO:
         run = self._require(run_id)
         future = self.service.queue.submit(PRIORITY_APPLY, f"Применяю разбор {run.root.name}",
                                            lambda: self._apply(run, group_ids))
-        return future.result(timeout=WAIT)
+        return future.result(timeout=RUN_WAIT)
 
     def cancel(self, run_id: str) -> RunDTO:
         run = self._require(run_id)
@@ -134,8 +136,6 @@ class ManualRuns:
 
     def reopen(self, journal: Path) -> None:
         """Откат журнала вернул файлы на прежние места: его группы снова в плане."""
-        from .service import _norm
-
         with self._lock:
             owners = [run for run in self._runs.values() if journal.name in run.applied_by]
         if not owners:
@@ -143,10 +143,11 @@ class ManualRuns:
         back = {_norm(entry["dst"]): Path(entry["src"]) for entry in read_entries(journal)
                 if entry.get("op") == "move" and entry.get("dst") and entry.get("src")}
         for run in owners:
-            group_ids = run.applied_by.pop(journal.name, set())
-            run.applied -= group_ids
-            for group_id in sorted(group_ids):
-                group = run.groups.get(group_id)
+            with run.lock:
+                group_ids = run.applied_by.pop(journal.name, set())
+                run.applied -= group_ids
+                groups = [(group_id, run.groups.get(group_id)) for group_id in sorted(group_ids)]
+            for group_id, group in groups:
                 if group is None:
                     continue
                 if group.plan is not None:
@@ -178,7 +179,8 @@ class ManualRuns:
         if run.cancel.is_set():
             return self._finish(run, "canceled")
         problems = run.engine.check()
-        run.problems = [problem_dto(problem) for problem in problems]
+        with run.lock:
+            run.problems = [problem_dto(problem) for problem in problems]
         fatal = next((p for p in problems if p.fatal), None)
         if fatal is not None:
             return self._finish(run, "failed", fatal.message)
@@ -186,18 +188,23 @@ class ManualRuns:
             scan = run.engine.scan(root=run.root)
         except Cancelled:
             return self._finish(run, "canceled")
-        run.unreadable = [str(track.path) for track in scan.unreadable]
-        run.generator = run.engine.analyze(scan, run.library_root)
+        generator = run.engine.analyze(scan, run.library_root)
+        with run.lock:
+            run.unreadable = [str(track.path) for track in scan.unreadable]
+            run.generator = generator
         self._next(run)
 
     def _next(self, run: ManualRun) -> None:
         self.service.queue.submit(PRIORITY_ANALYZE, f"Разбор {run.root.name}", lambda: self._step(run))
 
     def _step(self, run: ManualRun) -> None:
-        if run.state != "analyzing" or run.generator is None:
+        with run.lock:
+            analyzing = run.state == "analyzing" and run.generator is not None
+            generator = run.generator
+        if not analyzing or generator is None:
             return
         try:
-            group = next(run.generator)
+            group = next(generator)
         except StopIteration:
             return self._finish(run, "ready")
         except Cancelled:
@@ -205,34 +212,39 @@ class ManualRuns:
         except Exception as exc:  # noqa: BLE001
             log.exception("разбор %s", run.root)
             return self._finish(run, "failed", str(exc))
-        run.groups[group.group_id] = group
+        with run.lock:
+            run.groups[group.group_id] = group
         self.service.bus.publish("run_group", {
             "run_id": run.id, "group": group_dto(group, run.library_root).model_dump(mode="json")})
         self._next(run)
 
     def _resolve(self, run: ManualRun, request: RunResolveRequest) -> GroupDTO:
-        group = run.groups[request.group_id]
+        with run.lock:
+            group = run.groups[request.group_id]
         resolved = self.service.apply_choice(run.engine, group, request, run.library_root)
-        run.groups[group.group_id] = resolved
+        with run.lock:
+            run.groups[group.group_id] = resolved
         return group_dto(resolved, run.library_root)
 
     def _apply(self, run: ManualRun, group_ids: list[str]) -> ApplyDTO:
         from .service import planned_moves
 
-        selected = [run.groups[group_id] for group_id in group_ids
-                    if group_id in run.groups and group_id not in run.applied and run.groups[group_id].applicable]
+        with run.lock:
+            selected = [run.groups[group_id] for group_id in group_ids
+                        if group_id in run.groups and group_id not in run.applied and run.groups[group_id].applicable]
         moves = planned_moves(selected)
         before = replace(run.engine.stats)
         result = run.engine.apply(selected, run.library_root, protect=[run.inbox])
         # Статистика движка копится весь разбор: журналу и тосту нужны счётчики этого применения.
         result.stats = _since(result.stats, before)
         applied = set(result.applied_groups)
-        run.applied |= applied
         journal = self.service.record_journal(result, source="manual", job_id=None, title=run.root.name,
                                               root=run.library_root)
-        if journal:
-            run.journals.append(journal)
-            run.applied_by[journal] = applied
+        with run.lock:
+            run.applied |= applied
+            if journal:
+                run.journals.append(journal)
+                run.applied_by[journal] = applied
         self.service.update_items(moves, applied)
         self.service.bus.publish("inbox", {})
         self._publish(run)
@@ -242,9 +254,10 @@ class ManualRuns:
                         covers_embedded=stats.covers_embedded, cancelled=result.cancelled)
 
     def _finish(self, run: ManualRun, state: str, error: Optional[str] = None) -> None:
-        run.state = state
-        run.error = error
-        run.generator = None
+        with run.lock:
+            run.state = state
+            run.error = error
+            run.generator = None
         self._publish(run)
 
     # --- События и модели --------------------------------------------------
@@ -252,16 +265,19 @@ class ManualRuns:
     def _sink(self, run: ManualRun):
         def on_event(event: Any) -> None:
             if event.kind in ("stage", "progress", "group"):
-                if event.stage:
-                    run.stage = event.stage
-                run.current = event.current
-                run.total = event.total
+                with run.lock:
+                    if event.stage:
+                        run.stage = event.stage
+                    run.current = event.current
+                    run.total = event.total
+                    stage, current, total = run.stage, run.current, run.total
                 self.service.bus.publish_throttled(f"run:{run.id}", "run_progress", {
-                    "run_id": run.id, "stage": run.stage, "current": run.current,
-                    "total": run.total, "message": event.message,
+                    "run_id": run.id, "stage": stage, "current": current,
+                    "total": total, "message": event.message,
                 })
             elif event.kind == "warning":
-                run.problems.append(warning_dto(event))
+                with run.lock:
+                    run.problems.append(warning_dto(event))
 
         return on_event
 
@@ -270,16 +286,27 @@ class ManualRuns:
                                  supersede=f"run:{run.id}")
 
     def dto(self, run: ManualRun, include_groups: bool = True) -> RunDTO:
+        # Снимок под локом: воркер очереди в это время добавляет группы и проблемы,
+        # а итерация меняющегося словаря иначе падает с RuntimeError.
+        with run.lock:
+            groups = list(run.groups.values())
+            applied = set(run.applied)
+            problems = list(run.problems)
+            unreadable = list(run.unreadable)
+            journals = list(run.journals)
+            state, error = run.state, run.error
+            stage, current, total = run.stage, run.current, run.total
         summary: dict[str, int] = {}
-        for group in run.groups.values():
+        for group in groups:
             summary[group.status] = summary.get(group.status, 0) + 1
-        if run.applied:
-            summary["applied"] = len(run.applied)
-        groups = [group_dto(group, run.library_root, applied=group.group_id in run.applied)
-                  for group in run.groups.values()] if include_groups else []
+        if applied:
+            summary["applied"] = len(applied)
+        # group_dto читает диски: наружу из-под лока, чтобы не блокировать воркер.
+        dto_groups = [group_dto(group, run.library_root, applied=group.group_id in applied)
+                      for group in groups] if include_groups else []
         return RunDTO(
-            id=run.id, root=str(run.root), mode=run.mode, state=run.state, error=run.error,
-            created_at=run.created_at, stage=run.stage, current=run.current, total=run.total,
-            problems=list(run.problems), summary=summary, groups=groups, unreadable=list(run.unreadable),
-            journals=list(run.journals),
+            id=run.id, root=str(run.root), mode=run.mode, state=state, error=error,
+            created_at=run.created_at, stage=stage, current=current, total=total,
+            problems=problems, summary=summary, groups=dto_groups, unreadable=unreadable,
+            journals=journals,
         )

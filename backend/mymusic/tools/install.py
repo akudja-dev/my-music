@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import zipfile
 from pathlib import Path
 from typing import Callable, Optional
+from urllib.parse import urlsplit
 
 import requests
 
@@ -14,6 +16,8 @@ FFMPEG_URL = (
     "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/"
     "ffmpeg-master-latest-win64-gpl.zip"
 )
+# Только официальные площадки релизов: адрес приходит из настроек и кода, не от пользователя.
+ALLOWED_HOSTS = {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 
 Progress = Callable[[int, Optional[int]], None]
 
@@ -28,10 +32,36 @@ def fpcalc_url() -> str:
     return RELEASE_URL.format(platform="windows-x86_64")
 
 
+def _check_url(url: str) -> None:
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
+        raise InstallError(f"ненадёжный адрес инструмента: {url}")
+
+
+def _published_sha256(url: str) -> Optional[str]:
+    """Хэш из файла .sha256sum рядом с релизом: Deno его публикует, FFmpeg-Builds нет."""
+    try:
+        response = requests.get(url + ".sha256sum", timeout=(10, 30), headers={"User-Agent": "MyMusic"})
+        if response.status_code != 200:
+            return None
+        text = response.text.strip()
+    except requests.RequestException:
+        return None
+    digest = text.split()[0] if text else ""
+    return digest.lower() if len(digest) == 64 else None
+
+
 def download(url: str, dest: Path, progress: Optional[Progress] = None) -> Path:
-    """Скачивает файл потоком во временный .part и переименовывает по готовности."""
+    """Скачивает файл потоком во временный .part и переименовывает по готовности.
+
+    Если издатель публикует .sha256sum, содержимое сверяется с ним: оборванная
+    или подменённая загрузка не должна попасть в папку инструментов.
+    """
+    _check_url(url)
+    expected = _published_sha256(url)
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_name(dest.name + ".part")
+    digest = hashlib.sha256()
     try:
         with requests.get(url, stream=True, timeout=(10, 60), headers={"User-Agent": "MyMusic"}) as response:
             if response.status_code != 200:
@@ -43,9 +73,12 @@ def download(url: str, dest: Path, progress: Optional[Progress] = None) -> Path:
                     if not block:
                         continue
                     handle.write(block)
+                    digest.update(block)
                     done += len(block)
                     if progress:
                         progress(done, total)
+        if expected and digest.hexdigest() != expected:
+            raise InstallError(f"{url}: контрольная сумма не совпала")
         partial.replace(dest)
     except requests.RequestException as exc:
         raise InstallError(f"не удалось скачать {url}: {exc}") from exc

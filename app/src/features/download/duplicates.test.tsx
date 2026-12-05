@@ -40,7 +40,7 @@ beforeEach(() => {
 function setup(probe: ProbeResult, duplicates: Duplicate[], collection: string | null = "\\\\nas\\Music") {
   const api = mockApi({
     "POST /api/jobs": () => makeJob(),
-    "POST /api/predict": () => makePrediction(),
+    "POST /api/organize/predict": () => makePrediction(),
     "POST /api/collection/check": () => ({ status: READY, duplicates }),
   })
   const client = createTestClient()

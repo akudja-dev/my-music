@@ -17,7 +17,7 @@ beforeEach(() => {
 function setup(probeRoute: (request: { body: unknown }) => unknown) {
   const api = mockApi({
     "POST /api/probe": probeRoute,
-    "POST /api/predict": () => makePrediction(),
+    "POST /api/organize/predict": () => makePrediction(),
     "GET /api/history": () => [],
   })
   const client = createTestClient()

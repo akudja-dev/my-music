@@ -18,6 +18,8 @@ log = logging.getLogger("mymusic.events")
 Message = dict[str, Any]
 # Медленный клиент не должен копить память сервера бесконечно.
 QUEUE_LIMIT = 1000
+# Как часто писать о переполнении: иначе лог сам станет причиной тормозов.
+OVERFLOW_LOG_INTERVAL = 30.0
 
 
 class EventBus:
@@ -30,6 +32,7 @@ class EventBus:
         self._pending: dict[str, tuple[str, dict[str, Any]]] = {}
         self._last_sent: dict[str, float] = {}
         self._timers: dict[str, threading.Timer] = {}
+        self._overflow_at: dict[int, float] = {}
 
     def bind(self, loop: asyncio.AbstractEventLoop) -> None:
         self._loop = loop
@@ -97,6 +100,20 @@ class EventBus:
         for queue in list(self._queues):
             if queue.qsize() < QUEUE_LIMIT:
                 queue.put_nowait(message)
+            else:
+                self._report_overflow(queue, message)
+
+    def _report_overflow(self, queue: asyncio.Queue, message: Message) -> None:
+        """Медленный клиент теряет события: молча дропать нельзя, это видно в логе."""
+        now = time.monotonic()
+        key = id(queue)
+        with self._lock:
+            last = self._overflow_at.get(key, 0.0)
+            if now - last < OVERFLOW_LOG_INTERVAL:
+                return
+            self._overflow_at[key] = now
+        log.warning("очередь подписчика переполнена (%s), событие %s потеряно; клиенту нужен ресинк",
+                    QUEUE_LIMIT, message.get("type"))
 
     def subscribe(self) -> asyncio.Queue:
         """Вызывать из потока цикла событий."""
@@ -106,6 +123,8 @@ class EventBus:
 
     def unsubscribe(self, queue: asyncio.Queue) -> None:
         self._queues.discard(queue)
+        with self._lock:
+            self._overflow_at.pop(id(queue), None)
 
     def close(self) -> None:
         with self._lock:

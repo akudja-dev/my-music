@@ -58,7 +58,7 @@ export function usePrediction(body: PredictBody | null) {
   const ready = useBackendReady()
   return useQuery({
     queryKey: ["predict", body] as const,
-    queryFn: () => call(() => api().POST("/api/predict", { body: body as PredictBody })),
+    queryFn: () => call(() => api().POST("/api/organize/predict", { body: body as PredictBody })),
     enabled: ready && body !== null,
     staleTime: 10 * 60 * 1000,
     retry: false,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from ..collection.index import CollectionStatus, DuplicateDTO
@@ -12,6 +12,7 @@ from ..context import AppContext
 from ..downloads.manager import planned_tags
 from ..downloads.models import TagGuess
 from .deps import get_ctx
+from .errors import fail
 
 router = APIRouter(tags=["collection"])
 
@@ -45,7 +46,7 @@ def check(request: CollectionCheckRequest, ctx: AppContext = Depends(get_ctx)) -
     """Треки превью, которые уже лежат в медиатеке: по исполнителю, альбому и названию."""
     probe = ctx.prober.get(request.probe_id)
     if probe is None:
-        raise HTTPException(404, detail="превью устарело, откройте ссылку заново")
+        raise fail(404, "probe_expired", "превью устарело, откройте ссылку заново", "retry")
     wanted = set(request.entry_ids) if request.entry_ids else None
     chosen = [entry for entry in probe.entries if entry.available and (wanted is None or entry.id in wanted)]
     _, tags = planned_tags(probe, chosen, request.mode, request.overrides, request.album_override)

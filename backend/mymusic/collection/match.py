@@ -110,6 +110,8 @@ class Lookup:
     def __init__(self, tracks: Iterable[LibraryTrack]) -> None:
         self._by_title: dict[str, list[tuple[LibraryTrack, set[str]]]] = defaultdict(list)
         self._by_folder: dict[str, list[LibraryTrack]] = defaultdict(list)
+        # Ключ исполнителя -> треки: сверка отпечатком не перебирает всю медиатеку.
+        self._by_artist: dict[str, dict[str, LibraryTrack]] = defaultdict(dict)
         self.size = 0
         for track in tracks:
             self.size += 1
@@ -121,6 +123,8 @@ class Lookup:
                 continue
             keys = artist_keys(track.artist, track.albumartist, track.folder, parsed.get("artist"))
             self._by_title[key].append((track, keys))
+            for artist_key in keys:
+                self._by_artist[artist_key].setdefault(track.path, track)
 
     def find(self, artist: Optional[str], albumartist: Optional[str], album: Optional[str],
              title: Optional[str]) -> Optional[Found]:
@@ -145,10 +149,9 @@ class Lookup:
         if not wanted:
             return []
         seen: dict[str, LibraryTrack] = {}
-        for entries in self._by_title.values():
-            for track, keys in entries:
-                if wanted & keys:
-                    seen.setdefault(track.path, track)
+        for key in wanted:
+            for path, track in self._by_artist.get(key, {}).items():
+                seen.setdefault(path, track)
         return list(seen.values())
 
     def in_folder(self, folder: str) -> list[LibraryTrack]:

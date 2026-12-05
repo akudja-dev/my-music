@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
-import os
+import logging
 import threading
 import tomllib
 from pathlib import Path
@@ -14,6 +14,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .db import Database
 from .templates import TEMPLATE_NAMES, template_error
+from .util import within
+
+log = logging.getLogger("mymusic.settings")
 
 
 class _Strict(BaseModel):
@@ -215,7 +218,9 @@ def _tolerant(stored: dict[str, Any]) -> Settings:
     base = Settings().model_dump()
     try:
         return Settings.model_validate(deep_merge(base, _intersect(base, stored)))
-    except ValidationError:
+    except ValidationError as exc:
+        # Молчаливый откат к дефолтам терял настройки пользователя без следа.
+        log.warning("настройки в базе не прошли проверку, возвращаю значения по умолчанию: %s", exc)
         return Settings()
 
 
@@ -240,15 +245,9 @@ def check_library(settings: Settings) -> Optional[str]:
         return f"Папка библиотеки не найдена: {root}"
     collection = settings.library.collection_path()
     inbox = settings.library.inbox_path()
-    if collection is not None and inbox is not None and _inside(collection, inbox):
+    if collection is not None and inbox is not None and within(collection, inbox):
         return "Медиатека не может лежать во входящих"
     return None
-
-
-def _inside(path: Path, parent: Path) -> bool:
-    child = os.path.normcase(os.path.abspath(path))
-    folder = os.path.normcase(os.path.abspath(parent)).rstrip("\\/")
-    return child == folder or child.startswith(folder + os.sep)
 
 
 def ensure_inbox(settings: Settings) -> Optional[Path]:

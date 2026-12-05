@@ -65,6 +65,19 @@ def test_ytdlp_check_and_update(client, ctx):
     assert client.get("/api/tools").json()["ytdlp"]["pending_restart"] is True
 
 
+def test_ytdlp_update_refuses_parallel_run(client, ctx):
+    fake_runtime(ctx)
+    # Обновление уже идёт: второй POST не должен запускать ещё один поток.
+    assert ctx.runtime.begin_update() is True
+    try:
+        response = client.post("/api/tools/ytdlp/update")
+        assert response.status_code == 202
+        assert response.json() == {"started": False}
+    finally:
+        ctx.runtime.end_update()
+    assert client.post("/api/tools/ytdlp/update").json() == {"started": True}
+
+
 def test_ytdlp_check_network_error(client, ctx):
     def offline(url):
         raise requests.ConnectionError("offline")

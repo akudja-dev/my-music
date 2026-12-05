@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
-import os
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from ..db import Database
 from ..models import DownloadOptions
+from ..util import norm as _normcase, now as _now
 from .errors import ACTIONS
 from .models import ErrorInfo, HistoryItem, Job, JobItem, TagGuess
 
@@ -27,10 +26,6 @@ ITEM_COLUMNS = (
 )
 
 
-def _now() -> str:
-    return datetime.now().isoformat(timespec="seconds")
-
-
 def _error(code: Optional[str], message: Optional[str]) -> Optional[ErrorInfo]:
     if not message:
         return None
@@ -41,10 +36,6 @@ def _error(code: Optional[str], message: Optional[str]) -> Optional[ErrorInfo]:
 def _whole(value: Optional[float]) -> Optional[int]:
     """Байты целые: строки до исправления хранят дробную оценку размера HLS."""
     return None if value is None else round(value)
-
-
-def _normcase(path: str) -> str:
-    return os.path.normcase(os.path.abspath(path))
 
 
 class JobStore:
@@ -122,7 +113,22 @@ class JobStore:
         if active_only:
             sql += " AND state IN ('queued', 'running', 'paused')"
         sql += " ORDER BY created_at DESC LIMIT ?"
-        return [self._to_job(row) for row in self.db.query(sql, (limit,))]
+        rows = self.db.query(sql, (limit,))
+        # Треки всех заданий одним запросом: иначе это N+1 под локом базы.
+        items = self._items_for([row["id"] for row in rows])
+        return [self._to_job(row, items.get(row["id"], [])) for row in rows]
+
+    def _items_for(self, job_ids: list[str]) -> dict[str, list[JobItem]]:
+        if not job_ids:
+            return {}
+        marks = ", ".join("?" for _ in job_ids)
+        rows = self.db.query(
+            f"SELECT * FROM job_items WHERE job_id IN ({marks}) ORDER BY idx", tuple(job_ids)
+        )
+        grouped: dict[str, list[JobItem]] = {}
+        for row in rows:
+            grouped.setdefault(row["job_id"], []).append(self._to_item(row))
+        return grouped
 
     def items_in(self, states: Iterable[str]) -> list[JobItem]:
         states = list(states)
@@ -184,24 +190,30 @@ class JobStore:
         )
 
     def history(self, query: str = "", limit: int = 100, offset: int = 0) -> list[HistoryItem]:
-        rows = self.db.query(
-            "SELECT * FROM job_items WHERE state = 'done' AND (file_path IS NOT NULL OR final_path IS NOT NULL) "
-            "ORDER BY updated_at DESC, idx"
-        )
         needle = query.strip().casefold()
-        result: list[HistoryItem] = []
-        for row in rows:
+        sql = ("SELECT * FROM job_items WHERE state = 'done' AND (file_path IS NOT NULL OR final_path IS NOT NULL) "
+               "ORDER BY updated_at DESC, idx")
+        params: tuple = ()
+        if not needle:
+            # Без поиска страницу режет SQL: иначе читается и разбирается вся история.
+            sql += " LIMIT ? OFFSET ?"
+            params = (limit, offset)
+        matched: list[JobItem] = []
+        for row in self.db.query(sql, params):
             item = self._to_item(row)
-            haystack = " ".join(filter(None, [item.title, item.tags.artist, item.tags.album])).casefold()
-            if needle and needle not in haystack:
-                continue
-            path = item.final_path or item.file_path
-            result.append(HistoryItem(
-                item_id=item.id, job_id=item.job_id, title=item.tags.title or item.title,
-                artist=item.tags.artist, album=item.tags.album, source_url=item.url, path=path,
-                downloaded_at=item.updated_at, exists=bool(path and Path(path).exists()),
-            ))
-        return result[offset: offset + limit]
+            if needle:
+                haystack = " ".join(filter(None, [item.title, item.tags.artist, item.tags.album])).casefold()
+                if needle not in haystack:
+                    continue
+            matched.append(item)
+        page = matched[offset:offset + limit] if needle else matched
+        # exists это stat по сетевой шаре: только для показанной страницы, не для всей таблицы.
+        return [HistoryItem(
+            item_id=item.id, job_id=item.job_id, title=item.tags.title or item.title,
+            artist=item.tags.artist, album=item.tags.album, source_url=item.url,
+            path=item.final_path or item.file_path, downloaded_at=item.updated_at,
+            exists=bool((item.final_path or item.file_path) and Path(item.final_path or item.file_path).exists()),
+        ) for item in page]
 
     # --- Преобразование ----------------------------------------------------
 
@@ -219,7 +231,7 @@ class JobStore:
             keep_duplicate=bool(row["keep_duplicate"]),
         )
 
-    def _to_job(self, row) -> Job:
+    def _to_job(self, row, items: Optional[list[JobItem]] = None) -> Job:
         return Job(
             id=row["id"], created_at=row["created_at"], updated_at=row["updated_at"],
             source_url=row["source_url"], title=row["title"], subtitle=row["subtitle"],
@@ -228,5 +240,6 @@ class JobStore:
             album=TagGuess.model_validate_json(row["album"]) if row["album"] else None,
             folder=row["folder"], state=row["state"], organize_state=row["organize_state"],
             organize_summary=json.loads(row["organize_summary"]) if row["organize_summary"] else None,
-            journal=row["journal"], hidden=bool(row["hidden"]), items=self.job_items(row["id"]),
+            journal=row["journal"], hidden=bool(row["hidden"]),
+            items=self.job_items(row["id"]) if items is None else items,
         )

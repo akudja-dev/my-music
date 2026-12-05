@@ -815,7 +815,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/predict": {
+    "/api/organize/predict": {
         parameters: {
             query?: never;
             header?: never;
@@ -825,7 +825,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Predict */
-        post: operations["predict_api_predict_post"];
+        post: operations["predict_api_organize_predict_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3977,7 +3977,7 @@ export interface operations {
             };
         };
     };
-    predict_api_predict_post: {
+    predict_api_organize_predict_post: {
         parameters: {
             query?: never;
             header?: never;

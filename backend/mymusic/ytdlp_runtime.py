@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import sys
+import threading
 import zipfile
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -66,6 +67,25 @@ class RuntimePackages:
         self.root = root
         self.fetch_json = fetch_json
         self.fetch_bytes = fetch_bytes
+        self._update_lock = threading.Lock()
+        self._updating = False
+
+    # --- Защита от параллельных обновлений ---------------------------------
+
+    def begin_update(self) -> bool:
+        """True, если обновление можно начать; False, если оно уже идёт.
+
+        Два одновременных install гоняют staging-папки и запись указателя.
+        """
+        with self._update_lock:
+            if self._updating:
+                return False
+            self._updating = True
+            return True
+
+    def end_update(self) -> None:
+        with self._update_lock:
+            self._updating = False
 
     # --- Активная версия ---------------------------------------------------
 

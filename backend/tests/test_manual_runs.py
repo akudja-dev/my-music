@@ -61,6 +61,35 @@ def by_status(run):
     return {group.status: group for group in run.groups}
 
 
+def test_dto_survives_concurrent_group_updates(env):
+    # Воркер очереди добавляет группы, HTTP-поток в это время строит dto:
+    # итерация меняющегося словаря иначе падает с RuntimeError.
+    from dataclasses import replace
+
+    run = env.runs.start(RunRequest(root=str(env.old)))
+    assert ready(env, run.id)
+    manual = env.runs._require(run.id)
+    template = next(iter(manual.groups.values()))
+    stop = threading.Event()
+
+    def writer():
+        number = 0
+        while not stop.is_set() and number < 40:
+            extra = replace(template, group_id=f"extra-{number}")
+            with manual.lock:
+                manual.groups[extra.group_id] = extra
+            number += 1
+
+    thread = threading.Thread(target=writer, daemon=True)
+    thread.start()
+    try:
+        for _ in range(40):
+            assert env.runs.get(run.id).id == run.id
+    finally:
+        stop.set()
+        thread.join(5)
+
+
 def test_analyze_then_apply_selected(env):
     run = env.runs.start(RunRequest(root=str(env.old)))
     assert run.state == "analyzing"

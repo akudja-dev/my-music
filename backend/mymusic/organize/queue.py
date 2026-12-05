@@ -21,6 +21,11 @@ PRIORITY_DOWNLOAD = 10
 PRIORITY_APPLY = 20
 PRIORITY_ANALYZE = 50
 
+# Сколько HTTP-запрос ждёт задачу очереди. Решение пользователя быстрое,
+# применение разбора может идти долго: перенос файлов и обложки по сети.
+WAIT = 180.0
+RUN_WAIT = 3600.0
+
 
 class TaskQueue:
     def __init__(self, on_busy: Optional[Callable[[Optional[str]], None]] = None) -> None:

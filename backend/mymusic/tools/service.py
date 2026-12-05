@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 import shutil
 import threading
+import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -18,6 +20,9 @@ from .process import run_text
 log = logging.getLogger("mymusic.tools")
 
 TOOL_NAMES = ("ffmpeg", "js_runtime", "fpcalc")
+# Статус спрашивают на каждое создание YoutubeDL: запуск процесса ради версии
+# стоит сотни миллисекунд, а на зависшем сетевом диске ждёт весь таймаут.
+STATUS_TTL = 60.0
 Downloader = Callable[..., Path]
 
 
@@ -49,9 +54,35 @@ class ToolsService:
         self.downloader = downloader
         self._installing: set[str] = set()
         self._lock = threading.Lock()
+        self._statuses: dict[str, tuple[tuple, float, ToolStatus]] = {}
 
     def status(self, name: str) -> ToolStatus:
         tools = self.settings.get().tools
+        key = self._key(name, tools)
+        with self._lock:
+            cached = self._statuses.get(name)
+            if cached and cached[0] == key and time.monotonic() - cached[1] < STATUS_TTL:
+                return replace(cached[2])
+        found = self._detect(name, tools)
+        with self._lock:
+            self._statuses[name] = (key, time.monotonic(), found)
+        return replace(found)
+
+    def invalidate(self) -> None:
+        """Сброс кэша: настройки сменились или инструмент только что установился."""
+        with self._lock:
+            self._statuses.clear()
+
+    def _key(self, name: str, tools) -> tuple:
+        if name == "ffmpeg":
+            return (str(self.paths.tools), tools.ffmpeg_path)
+        if name == "js_runtime":
+            return (str(self.paths.tools), tools.js_runtime, tools.js_runtime_path)
+        if name == "fpcalc":
+            return (str(self.paths.tools), tools.fpcalc_path)
+        raise KeyError(name)
+
+    def _detect(self, name: str, tools) -> ToolStatus:
         if name == "ffmpeg":
             return find_ffmpeg(tools.ffmpeg_path, self.paths.tools, self.which, self.version_of)
         if name == "js_runtime":
@@ -113,6 +144,7 @@ class ToolsService:
                              supersede=key)
         finally:
             archive.unlink(missing_ok=True)
+            self.invalidate()
             with self._lock:
                 self._installing.discard(name)
 

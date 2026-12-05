@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -12,6 +12,7 @@ from ..downloads.models import CreateJobRequest, HistoryItem, Job, ProbeResult, 
 from ..downloads.probe import ProbeError
 from ..downloads.proxy import requests_proxies
 from .deps import get_ctx
+from .errors import fail
 from .schemas import RemovedResult, YoutubeCheck
 
 router = APIRouter(tags=["downloads"])
@@ -33,14 +34,14 @@ def probe(request: ProbeRequest, ctx: AppContext = Depends(get_ctx)) -> ProbeRes
     try:
         return ctx.prober.probe(request.url)
     except ProbeError as exc:
-        raise HTTPException(422, detail=exc.error.to_dict()) from exc
+        raise fail(422, exc.error.code, exc.error.message, exc.error.action) from exc
 
 
 @router.get("/probe/{probe_id}", response_model=ProbeResult)
 def get_probe(probe_id: str, ctx: AppContext = Depends(get_ctx)) -> ProbeResult:
     result = ctx.prober.get(probe_id)
     if result is None:
-        raise HTTPException(404, detail="превью устарело")
+        raise fail(404, "probe_expired", "превью устарело", "retry")
     return result
 
 
@@ -49,7 +50,7 @@ def search(request: SearchRequest, ctx: AppContext = Depends(get_ctx)) -> Search
     try:
         return ctx.prober.search(request.query, request.source)
     except ProbeError as exc:
-        raise HTTPException(422, detail=exc.error.to_dict()) from exc
+        raise fail(422, exc.error.code, exc.error.message, exc.error.action) from exc
 
 
 @router.post("/youtube/check", response_model=YoutubeCheck)
@@ -62,9 +63,10 @@ def preview_audio(probe_id: str, entry_id: str, request: Request, ctx: AppContex
     try:
         stream = ctx.preview.stream_info(probe_id, entry_id)
     except LookupError as exc:
-        raise HTTPException(404, detail=str(exc)) from exc
+        raise fail(404, "not_found", str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(502, detail=classify_error(str(exc)).to_dict()) from exc
+        error = classify_error(str(exc))
+        raise fail(502, error.code, error.message, error.action) from exc
 
     if stream.protocol.startswith("http"):
         headers = dict(stream.headers)
@@ -76,9 +78,7 @@ def preview_audio(probe_id: str, entry_id: str, request: Request, ctx: AppContex
         )
         if upstream.status_code not in (200, 206):
             upstream.close()
-            raise HTTPException(502, detail={"code": "preview_failed",
-                                             "message": f"источник ответил {upstream.status_code}",
-                                             "action": "update_ytdlp"})
+            raise fail(502, "preview_failed", f"источник ответил {upstream.status_code}", "update_ytdlp")
         passthrough = {name: upstream.headers[name] for name in ("Content-Length", "Content-Range")
                        if name in upstream.headers}
         passthrough["Accept-Ranges"] = "bytes"
@@ -94,7 +94,7 @@ def preview_audio(probe_id: str, entry_id: str, request: Request, ctx: AppContex
     try:
         path = ctx.preview.snippet(stream, f"{probe_id}:{entry_id}")
     except LookupError as exc:
-        raise HTTPException(502, detail={"code": "preview_failed", "message": str(exc), "action": None}) from exc
+        raise fail(502, "preview_failed", str(exc)) from exc
     return FileResponse(path, media_type="audio/webm")
 
 
@@ -108,11 +108,11 @@ def create_job(request: CreateJobRequest, ctx: AppContext = Depends(get_ctx)) ->
     try:
         return ctx.downloads.create_job(request)
     except LookupError as exc:
-        raise HTTPException(404, detail=str(exc)) from exc
+        raise fail(404, "probe_expired", str(exc), "retry") from exc
     except RuntimeError as exc:
-        raise HTTPException(409, detail=str(exc)) from exc
+        raise fail(409, "no_library", str(exc), "open_settings") from exc
     except ValueError as exc:
-        raise HTTPException(422, detail=str(exc)) from exc
+        raise fail(422, "invalid", str(exc)) from exc
 
 
 @router.post("/jobs/clear-finished", response_model=RemovedResult)
@@ -124,18 +124,18 @@ def clear_finished(ctx: AppContext = Depends(get_ctx)) -> RemovedResult:
 def get_job(job_id: str, ctx: AppContext = Depends(get_ctx)) -> Job:
     job = ctx.downloads.job(job_id)
     if job is None:
-        raise HTTPException(404, detail="задание не найдено")
+        raise fail(404, "not_found", "задание не найдено")
     return job
 
 
 @router.post("/jobs/{job_id}/{action}", response_model=Job)
 def job_action(job_id: str, action: str, ctx: AppContext = Depends(get_ctx)) -> Job:
     if action not in JOB_ACTIONS:
-        raise HTTPException(404, detail="неизвестное действие")
+        raise fail(404, "unknown_action", "неизвестное действие")
     try:
         return getattr(ctx.downloads, f"{action}_job")(job_id)
     except KeyError as exc:
-        raise HTTPException(404, detail="задание не найдено") from exc
+        raise fail(404, "not_found", "задание не найдено") from exc
 
 
 @router.delete("/jobs/{job_id}", status_code=204)
@@ -143,9 +143,9 @@ def delete_job(job_id: str, ctx: AppContext = Depends(get_ctx)) -> Response:
     try:
         ctx.downloads.remove_job(job_id)
     except KeyError as exc:
-        raise HTTPException(404, detail="задание не найдено") from exc
+        raise fail(404, "not_found", "задание не найдено") from exc
     except ValueError as exc:
-        raise HTTPException(409, detail=str(exc)) from exc
+        raise fail(409, "busy", str(exc)) from exc
     return Response(status_code=204)
 
 

@@ -17,6 +17,7 @@ import socket
 import sys
 import threading
 import time
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -38,19 +39,34 @@ def parse_args(argv: Optional[list[str]]) -> argparse.Namespace:
 
 def parent_alive(pid: int) -> bool:
     if sys.platform == "win32":
+        kernel32 = _kernel32()
         synchronize = 0x00100000
-        handle = ctypes.windll.kernel32.OpenProcess(synchronize, False, pid)
+        handle = kernel32.OpenProcess(synchronize, False, pid)
         if not handle:
             return False
         try:
-            return ctypes.windll.kernel32.WaitForSingleObject(handle, 0) == 0x102  # WAIT_TIMEOUT
+            return kernel32.WaitForSingleObject(handle, 0) == 0x102  # WAIT_TIMEOUT
         finally:
-            ctypes.windll.kernel32.CloseHandle(handle)
+            kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
     except OSError:
         return False
     return True
+
+
+@lru_cache(maxsize=1)
+def _kernel32():
+    """Без restype ctypes возвращает c_int и урезает 64-битный HANDLE."""
+    from ctypes import wintypes
+
+    lib = ctypes.windll.kernel32
+    lib.OpenProcess.restype = wintypes.HANDLE
+    lib.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    lib.WaitForSingleObject.restype = wintypes.DWORD
+    lib.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    lib.CloseHandle.argtypes = (wintypes.HANDLE,)
+    return lib
 
 
 def watch_parent(pid: int, on_gone) -> None:

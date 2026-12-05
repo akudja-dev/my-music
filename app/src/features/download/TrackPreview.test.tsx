@@ -16,7 +16,7 @@ beforeEach(() => {
 })
 
 function setup(probe: ProbeResult = makeProbe()) {
-  const api = mockApi({ "POST /api/predict": () => makePrediction(), "POST /api/jobs": () => makeJob() })
+  const api = mockApi({ "POST /api/organize/predict": () => makePrediction(), "POST /api/jobs": () => makeJob() })
   const client = createTestClient()
   client.setQueryData(keys.settings, makeSettings())
   client.setQueryData(keys.presets, PRESETS)

@@ -34,10 +34,12 @@ class AuthMiddleware:
     async def __call__(self, scope, receive, send):
         if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
-        if scope["type"] == "http" and scope["method"] == "OPTIONS":
-            return await self.app(scope, receive, send)
         headers = {key.decode("latin-1").lower(): value.decode("latin-1")
                    for key, value in scope.get("headers", [])}
+        # Без токена пропускается только настоящий CORS-preflight, не любой OPTIONS.
+        if (scope["type"] == "http" and scope["method"] == "OPTIONS"
+                and "access-control-request-method" in headers):
+            return await self.app(scope, receive, send)
         origin = headers.get("origin")
         if origin and origin not in self.origins:
             return await self._reject(scope, receive, send, 403, "origin not allowed")
@@ -106,10 +108,12 @@ def create_app(ctx: AppContext) -> FastAPI:
             while True:
                 getter = asyncio.create_task(queue.get())
                 done, _ = await asyncio.wait({getter, receiver}, return_when=asyncio.FIRST_COMPLETED)
+                # Событие, готовое одновременно с отключением, всё равно отправляем.
+                if getter in done:
+                    await websocket.send_json(getter.result())
                 if receiver in done:
                     getter.cancel()
                     break
-                await websocket.send_json(getter.result())
         except (WebSocketDisconnect, RuntimeError):
             pass
         finally:

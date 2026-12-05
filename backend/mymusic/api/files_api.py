@@ -1,8 +1,8 @@
 """Локальные файлы библиотеки: аудио и встроенные обложки.
 
-Отдаются только файлы внутри библиотеки (вместе с входящими) и кэша
-превью, только аудио. Путь сначала приводится к абсолютному без ..,
-затем сверяется с разрешёнными корнями.
+Отдаются только файлы внутри библиотеки (вместе с входящими), медиатеки
+и кэша превью, только аудио. Путь сначала приводится к абсолютному без ..,
+затем сверяется с разрешёнными корнями; ссылки и джанкции раскрываются.
 """
 
 from __future__ import annotations
@@ -11,11 +11,13 @@ import mimetypes
 import os
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import FileResponse
 
 from ..context import AppContext
+from ..util import real, within
 from .deps import get_ctx
+from .errors import fail
 
 router = APIRouter(tags=["files"])
 
@@ -25,27 +27,28 @@ MIME = {".opus": "audio/ogg", ".oga": "audio/ogg", ".m4a": "audio/mp4", ".flac":
 
 
 def allowed_roots(ctx: AppContext) -> list[Path]:
+    library = ctx.settings.get().library
     roots = [ctx.paths.preview_cache]
-    library = ctx.settings.get().library.root_path()
-    if library is not None:
-        roots.append(library)
+    # Разобранное уезжает в медиатеку, и плеер играет её файлы по final_path.
+    for path in (library.root_path(), library.collection_path()):
+        if path is not None:
+            roots.append(path)
     return roots
-
-
-def _within(path: Path, root: Path) -> bool:
-    child = os.path.normcase(os.path.abspath(str(path)))
-    parent = os.path.normcase(os.path.abspath(str(root))).rstrip("\\/")
-    return child == parent or child.startswith(parent + os.sep)
 
 
 def checked_path(ctx: AppContext, raw: str, exts: set[str]) -> Path:
     path = Path(os.path.abspath(raw))
     if path.suffix.lower() not in exts:
-        raise HTTPException(403, detail="тип файла не разрешён")
-    if not any(_within(path, root) for root in allowed_roots(ctx)):
-        raise HTTPException(403, detail="путь вне библиотеки")
+        raise fail(403, "forbidden", "тип файла не разрешён")
+    roots = allowed_roots(ctx)
+    if not any(within(path, root) for root in roots):
+        # Джанкция внутри библиотеки может вести наружу: сверяем раскрытые пути.
+        target = real(path)
+        if not any(within(target, real(root)) for root in roots):
+            raise fail(403, "forbidden", "путь вне библиотеки")
+        path = target
     if not path.is_file():
-        raise HTTPException(404, detail="файл не найден")
+        raise fail(404, "not_found", "файл не найден")
     return path
 
 
@@ -63,9 +66,9 @@ def release_cover(release_id: str, artist: str = "", album: str = "", ctx: AppCo
     try:
         data = ctx.covers.get(release_id, artist, album, archive=archive) if ctx.covers else None
     except LookupError as exc:
-        raise HTTPException(404, detail=str(exc)) from exc
+        raise fail(404, "not_found", str(exc)) from exc
     if data is None:
-        raise HTTPException(404, detail="обложки нет")
+        raise fail(404, "no_cover", "обложки нет")
     return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
 
@@ -79,6 +82,6 @@ def file_cover(path: str, ctx: AppContext = Depends(get_ctx)) -> Response:
     except (TagError, OSError, ValueError):
         art = None
     if not art:
-        raise HTTPException(404, detail="обложки нет")
+        raise fail(404, "no_cover", "обложки нет")
     media = "image/png" if art[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
     return Response(content=art, media_type=media, headers={"Cache-Control": "max-age=60"})

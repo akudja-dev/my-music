@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 import time
 
 import pytest
 
-from mymusic.events import EventBus
+from mymusic.events import QUEUE_LIMIT, EventBus
 
 pytestmark = pytest.mark.any_events
 
@@ -85,3 +86,21 @@ def test_failing_listener_does_not_break_others():
     bus.add_listener(seen.append)
     bus.publish("x", {})
     assert len(seen) == 1
+
+
+def test_overflow_is_logged_not_silent(caplog):
+    bus = EventBus()
+
+    async def scenario():
+        bus.bind(asyncio.get_running_loop())
+        queue = bus.subscribe()
+        for _ in range(QUEUE_LIMIT):
+            queue.put_nowait({"type": "filler", "data": {}, "ts": 0.0})
+        with caplog.at_level(logging.WARNING, logger="mymusic.events"):
+            bus.publish("job", {"id": 1})
+            await asyncio.sleep(0.05)
+        return queue.qsize()
+
+    # Память сервера ограничена, но потеря события должна быть видна в логе.
+    assert asyncio.run(scenario()) == QUEUE_LIMIT
+    assert any("переполнена" in record.getMessage() for record in caplog.records)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Response
 
 from ..context import AppContext
 from ..organize.dto import (
@@ -29,24 +29,25 @@ from ..organize.dto import (
     RunResolveRequest,
     UndoRequest,
 )
+from ..organize.queue import WAIT
 from .deps import get_ctx
+from .errors import fail
 from .schemas import AcceptResult, QueuedResult, RemovedResult, TrashedResult, UndoResult
 
 router = APIRouter(tags=["organize"])
-WAIT = 180.0
 
 
 def _call(action: Callable[[], Any]) -> Any:
     try:
         return action()
     except LookupError as exc:
-        raise HTTPException(404, detail=str(exc)) from exc
+        raise fail(404, "not_found", str(exc)) from exc
     except RuntimeError as exc:
-        raise HTTPException(409, detail=str(exc)) from exc
+        raise fail(409, "conflict", str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(422, detail=str(exc)) from exc
+        raise fail(422, "invalid", str(exc)) from exc
     except (FutureTimeout, TimeoutError) as exc:
-        raise HTTPException(504, detail="организация не успела ответить, попробуйте ещё раз") from exc
+        raise fail(504, "timeout", "организация не успела ответить, попробуйте ещё раз", "retry") from exc
 
 
 @router.get("/organize/decisions", response_model=list[DecisionSummary])
@@ -151,6 +152,6 @@ def check(ctx: AppContext = Depends(get_ctx)):
     return _call(ctx.organizer.check)
 
 
-@router.post("/predict", response_model=PredictionDTO)
+@router.post("/organize/predict", response_model=PredictionDTO)
 def predict(request: PredictRequest, ctx: AppContext = Depends(get_ctx)):
     return _call(lambda: ctx.organizer.predict(request))

@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Optional
 
 FORMAT = "%(asctime)s %(levelname)-7s %(name)s: %(message)s"
-NOISY = ("urllib3", "asyncio", "multipart", "httpcore", "httpx", "websockets")
+# Шум сторонних библиотек: PING/PONG вебсокета, бэкенды keyring, декодеры PIL.
+NOISY = ("urllib3", "asyncio", "multipart", "httpcore", "httpx", "websockets",
+         "uvicorn", "keyring", "PIL", "win32ctypes", "musictidy.net")
 
 
 class SecretMasker(logging.Filter):
@@ -44,8 +46,27 @@ class SecretMasker(logging.Filter):
 MASKER = SecretMasker()
 
 
+def proxy_secrets(url: Optional[str]) -> list[str]:
+    """Логин и пароль из адреса прокси: yt-dlp печатает его в отладочном логе."""
+    if not url:
+        return []
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url)
+    secrets: list[str] = []
+    if parts.password:
+        secrets.append(parts.password)
+        if parts.username:
+            secrets.append(f"{parts.username}:{parts.password}")
+    return secrets
+
+
 def setup_logging(log_dir: Path, verbose: bool = False) -> None:
-    """Пишет подробный лог в файл с ротацией; с verbose ещё и в консоль."""
+    """Пишет лог в файл с ротацией; подробности только о своём коде.
+
+    Сторонние библиотеки (uvicorn, keyring, PIL) иначе заливают файл
+    отладкой: PING/PONG вебсокета каждые 20 секунд тонут в полезном сигнале.
+    """
     log_dir.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter(FORMAT)
     file_handler = logging.handlers.RotatingFileHandler(
@@ -59,6 +80,7 @@ def setup_logging(log_dir: Path, verbose: bool = False) -> None:
         stream.setFormatter(formatter)
         stream.addFilter(MASKER)
         handlers.append(stream)
-    logging.basicConfig(level=logging.DEBUG, handlers=handlers, force=True)
+    logging.basicConfig(level=logging.INFO, handlers=handlers, force=True)
+    logging.getLogger("mymusic").setLevel(logging.DEBUG)
     for name in NOISY:
         logging.getLogger(name).setLevel(logging.WARNING)

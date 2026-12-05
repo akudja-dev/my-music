@@ -63,7 +63,7 @@ class TestSettingsApi:
     def test_missing_library_root(self, client, tmp_path):
         response = client.put("/api/settings", json={"library": {"root": str(tmp_path / "nope")}})
         assert response.status_code == 422
-        assert "не найдена" in response.json()["detail"]
+        assert "не найдена" in response.json()["detail"]["message"]
         assert client.get("/api/settings").json()["library"]["root"] is None
 
     def test_library_root_creates_inbox(self, client, tmp_path):
@@ -79,7 +79,7 @@ class TestSettingsApi:
     def test_broken_template_rejected(self, client):
         response = client.put("/api/settings", json={"library": {"track_file": "{title"}})
         assert response.status_code == 422
-        assert response.json()["detail"] == (
+        assert response.json()["detail"]["message"] == (
             "library.track_file: фигурные скобки не закрыты: у каждой { должна быть пара }"
         )
         assert client.get("/api/settings").json()["library"]["track_file"] == "{track:02d} - {title}"
@@ -168,3 +168,36 @@ class TestEvents:
 def test_restart_requests_exit(client, ctx):
     assert client.post("/api/system/restart").json() == {"ok": True}
     assert ctx.exit_codes == [75]
+
+
+class TestErrorShape:
+    """detail всегда code/message/action: клиенту не нужно различать строку и словарь."""
+
+    @pytest.mark.parametrize("method,path", [
+        ("GET", "/api/jobs/missing"),
+        ("GET", "/api/probe/missing"),
+        ("GET", "/api/files/audio?path=C:/Windows/win.ini"),
+        ("POST", "/api/tools/nope/install"),
+        ("DELETE", "/api/presets/nope"),
+        ("POST", "/api/organize/runs/missing/cancel"),
+        ("GET", "/api/organize/journals/nope.jsonl"),
+    ])
+    def test_error_detail_is_error_info(self, client, method, path):
+        response = client.request(method, path)
+        assert response.status_code >= 400
+        detail = response.json()["detail"]
+        assert isinstance(detail, dict)
+        assert isinstance(detail["code"], str) and detail["code"]
+        assert isinstance(detail["message"], str) and detail["message"]
+        assert detail.get("action") is None or isinstance(detail["action"], str)
+
+    def test_websocket_close_codes(self, ctx):
+        with raw_client(ctx) as raw:
+            with pytest.raises(WebSocketDisconnect) as denied:
+                with raw.websocket_connect("/ws") as ws:
+                    ws.receive_json()
+            assert denied.value.code == 4401
+            with pytest.raises(WebSocketDisconnect) as foreign:
+                with raw.websocket_connect("/ws", headers={"Origin": "https://evil.example"}) as ws:
+                    ws.receive_json()
+            assert foreign.value.code == 4403

@@ -26,6 +26,7 @@ from musictidy.scan import iter_audio_files, read_tracks
 
 from ..downloads.manager import planned_tags
 from ..downloads.tagging import to_tagset
+from ..util import norm as _norm, within as _within
 from .config import build_config
 from .dto import (
     ChoiceRequest,
@@ -46,7 +47,7 @@ from .dto import (
     relative,
     warning_dto,
 )
-from .queue import PRIORITY_DOWNLOAD, PRIORITY_USER, TaskQueue
+from .queue import PRIORITY_DOWNLOAD, PRIORITY_USER, WAIT, TaskQueue
 from .store import DecisionRecord, DecisionStore, RunStore
 
 log = logging.getLogger("mymusic.organize")
@@ -54,7 +55,6 @@ log = logging.getLogger("mymusic.organize")
 READY = ("auto", "chosen", "accepted")
 LEFTOVER = ("unsorted", "skipped", "error")
 JOURNAL_NAME = re.compile(r"^run-[\w-]+\.jsonl$")
-WAIT = 180.0
 ENTRY_LIMIT = 1000
 EXTENSIONS = {"mp3": "mp3", "m4a": "m4a", "opus": "opus", "flac": "flac"}
 
@@ -63,16 +63,6 @@ Move = tuple[str, Path, GroupResult]
 
 class LibraryUnavailable(RuntimeError):
     """Медиатека задана, но не отвечает: сетевой диск выключен или пропала сеть."""
-
-
-def _norm(path: Any) -> str:
-    return os.path.normcase(os.path.abspath(str(path)))
-
-
-def _within(path: Path, root: Path) -> bool:
-    child = _norm(path)
-    parent = _norm(root).rstrip("\\/")
-    return child == parent or child.startswith(parent + os.sep)
 
 
 def planned_moves(groups: Iterable[GroupResult]) -> list[Move]:

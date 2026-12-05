@@ -21,7 +21,7 @@ from .downloads.ytmusic import YTMusicSource
 from .events import EventBus
 from .keycheck import JsonGetter, requests_get_json
 from .keystore import SECRET_NAMES, KeyringSecretStore, SecretStore
-from .logs import MASKER
+from .logs import MASKER, proxy_secrets
 from .organize.config import FALLBACK_CONTACT
 from .organize.covers import ReleaseCovers
 from .organize.service import OrganizerService
@@ -119,7 +119,11 @@ def build_context(
     secret_store = secrets if secrets is not None else KeyringSecretStore()
     for name in SECRET_NAMES:
         MASKER.add(secret_store.get(name))
+    for secret in proxy_secrets(settings.get().download.proxy):
+        MASKER.add(secret)
+    on_settings.append(_mask_proxy)
     tools = ToolsService(paths, settings, bus, which=which, version_of=version_of)
+    on_settings.append(lambda value: tools.invalidate())
     jobs = JobStore(db)
     ytmusic = YTMusicSource(ytmusic_factory, proxy=lambda: settings.get().download.proxy)
     ytdl = YtdlFactory(settings, tools, ydl_class)
@@ -161,6 +165,12 @@ def build_context(
     )
     context.services.extend([collection, organizer, downloads])
     return context
+
+
+def _mask_proxy(value: Settings) -> None:
+    """Пароль прокси не должен попасть в лог при смене адреса."""
+    for secret in proxy_secrets(value.download.proxy):
+        MASKER.add(secret)
 
 
 def _fingerprinter(tools: ToolsService) -> Optional[Fingerprinter]:

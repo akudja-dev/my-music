@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Response
+from fastapi import APIRouter, Body, Depends, Response
 from pydantic import BaseModel, ValidationError
 
 from ..context import AppContext
@@ -17,6 +17,7 @@ from ..presets import Preset
 from ..settings import Settings, check_library, discover_contact_email, ensure_inbox, suggest_library_root
 from ..templates import TemplatePreview, TemplateSet, preview
 from .deps import get_ctx
+from .errors import fail
 from .schemas import EnvCandidate, ImportEnvResult, Suggestions, VerifyResult
 
 router = APIRouter(tags=["settings"])
@@ -32,10 +33,10 @@ def put_settings(patch: dict[str, Any] = Body(...), ctx: AppContext = Depends(ge
     try:
         candidate = ctx.settings.merged(patch)
     except ValidationError as exc:
-        raise HTTPException(422, detail=_describe(exc)) from exc
+        raise fail(422, "invalid", _describe(exc)) from exc
     problem = check_library(candidate)
     if problem:
-        raise HTTPException(422, detail=problem)
+        raise fail(422, "invalid", problem, "open_settings")
     saved = ctx.settings.save(candidate)
     ensure_inbox(saved)
     return saved
@@ -68,7 +69,7 @@ def put_secrets(values: dict[str, Optional[str]] = Body(...), ctx: AppContext = 
         try:
             validate_name(name)
         except KeyError as exc:
-            raise HTTPException(422, detail=f"неизвестный ключ: {name}") from exc
+            raise fail(422, "invalid", f"неизвестный ключ: {name}") from exc
     for name, value in values.items():
         clean = (value or "").strip() or None
         MASKER.add(clean)
@@ -92,7 +93,7 @@ class ImportEnvRequest(BaseModel):
 def post_import_env(request: ImportEnvRequest, ctx: AppContext = Depends(get_ctx)) -> ImportEnvResult:
     path = Path(request.path) if request.path else discover_env_file()
     if path is None or not path.is_file():
-        raise HTTPException(404, detail="файл .env не найден")
+        raise fail(404, "not_found", "файл .env не найден")
     imported = import_env(ctx.secrets, path)
     for name in imported:
         MASKER.add(ctx.secrets.get(name))
@@ -124,7 +125,7 @@ def create_preset(request: PresetCreate, ctx: AppContext = Depends(get_ctx)) -> 
     try:
         return ctx.presets.create(request.name, request.options)
     except ValueError as exc:
-        raise HTTPException(422, detail=str(exc)) from exc
+        raise fail(422, "invalid", str(exc)) from exc
 
 
 @router.delete("/presets/{preset_id}", status_code=204)
@@ -132,9 +133,9 @@ def delete_preset(preset_id: str, ctx: AppContext = Depends(get_ctx)) -> Respons
     try:
         ctx.presets.delete(preset_id)
     except ValueError as exc:
-        raise HTTPException(409, detail=str(exc)) from exc
+        raise fail(409, "conflict", str(exc)) from exc
     except KeyError as exc:
-        raise HTTPException(404, detail="пресет не найден") from exc
+        raise fail(404, "not_found", "пресет не найден") from exc
     return Response(status_code=204)
 
 

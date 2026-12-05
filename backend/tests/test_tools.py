@@ -116,6 +116,76 @@ class TestExtract:
             extract(archive, {"deno.exe": tmp_path / "deno.exe"})
 
 
+class TestDownload:
+    """Целостность загрузки: адрес только официальный, хэш издателя сверяется."""
+
+    def response(self, body=b"zip", status=200, text=""):
+        class Response:
+            status_code = status
+            headers = {"Content-Length": str(len(body))}
+
+            def __init__(self):
+                self.text = text
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def iter_content(self, size):
+                yield body
+
+        return Response()
+
+    def patch(self, monkeypatch, body=b"zip", digest=None, sidecar_status=200):
+        import mymusic.tools.install as module
+
+        def get(url, **kwargs):
+            if url.endswith(".sha256sum"):
+                text = f"{digest}  deno.zip" if digest else ""
+                return self.response(status=sidecar_status, text=text)
+            return self.response(body=body)
+
+        monkeypatch.setattr(module.requests, "get", get)
+
+    def test_rejects_untrusted_url(self, tmp_path):
+        from mymusic.tools.install import InstallError, download
+
+        for url in ("http://github.com/denoland/deno/x.zip", "https://evil.example/x.zip"):
+            with pytest.raises(InstallError):
+                download(url, tmp_path / "x.zip")
+
+    def test_checksum_mismatch_rejected(self, tmp_path, monkeypatch):
+        from mymusic.tools.install import InstallError, download
+
+        self.patch(monkeypatch, body=b"payload", digest="0" * 64)
+        dest = tmp_path / "deno.zip"
+        with pytest.raises(InstallError, match="контрольная сумма"):
+            download("https://github.com/denoland/deno/x.zip", dest)
+        assert not dest.exists()
+        assert not list(tmp_path.glob("*.part"))
+
+    def test_checksum_match_accepted(self, tmp_path, monkeypatch):
+        import hashlib
+
+        from mymusic.tools.install import download
+
+        body = b"payload"
+        self.patch(monkeypatch, body=body, digest=hashlib.sha256(body).hexdigest())
+        dest = tmp_path / "deno.zip"
+        assert download("https://github.com/denoland/deno/x.zip", dest) == dest
+        assert dest.read_bytes() == body
+
+    def test_without_sidecar_still_downloads(self, tmp_path, monkeypatch):
+        from mymusic.tools.install import download
+
+        self.patch(monkeypatch, body=b"ffmpeg", sidecar_status=404)
+        dest = tmp_path / "ffmpeg.zip"
+        assert download("https://github.com/yt-dlp/FFmpeg-Builds/x.zip", dest) == dest
+        assert dest.read_bytes() == b"ffmpeg"
+
+
 class TestService:
     def make(self, paths, tmp_path, downloader, version="deno 2.4.0"):
         db = Database(tmp_path / "app.db")
@@ -160,3 +230,43 @@ class TestService:
         service, _, _ = self.make(paths, tmp_path, None)
         with pytest.raises(KeyError):
             service.install("nope")
+
+    def test_status_is_cached(self, paths, tmp_path):
+        calls = []
+
+        def version_of(cmd):
+            calls.append(cmd[0])
+            return "ffmpeg version 7.1"
+
+        db = Database(tmp_path / "app.db")
+        settings = SettingsStore(db, defaults_factory=Settings)
+        service = ToolsService(paths, settings, EventBus(), which=nothing, version_of=version_of)
+        touch(paths.tools / "ffmpeg" / "bin" / "ffmpeg.exe")
+        first = service.status("ffmpeg")
+        for _ in range(5):
+            assert service.status("ffmpeg") == first
+        # Запуск процесса ради версии дорогой: на каждое создание YoutubeDL его не делаем.
+        assert len(calls) == 1
+        service.invalidate()
+        service.status("ffmpeg")
+        assert len(calls) == 2
+
+    def test_settings_change_busts_cache(self, paths, tmp_path):
+        db = Database(tmp_path / "app.db")
+        settings = SettingsStore(db, defaults_factory=Settings)
+        service = ToolsService(paths, settings, EventBus(), which=nothing,
+                               version_of=lambda cmd: "ffmpeg version 7.1")
+        assert service.status("ffmpeg").found is False
+        custom = touch(tmp_path / "ff" / "ffmpeg.exe")
+        settings.update({"tools": {"ffmpeg_path": custom}})
+        assert service.status("ffmpeg").path == custom
+
+    def test_install_refreshes_status(self, paths, tmp_path):
+        def fake_download(url, dest, progress):
+            make_zip(dest, {"deno-x/deno.exe": b"deno"})
+            return dest
+
+        service, _, _ = self.make(paths, tmp_path, fake_download)
+        assert service.js_runtimes() == {}
+        service.install("js_runtime").join(5)
+        assert service.js_runtimes() == {"deno": {"path": str(paths.tools / "deno" / "deno.exe")}}

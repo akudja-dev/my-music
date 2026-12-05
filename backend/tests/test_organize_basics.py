@@ -221,6 +221,40 @@ def test_hidden_job_leaves_queue_but_keeps_history(db, tmp_path):
     assert store.item_by_file(str(path)).id == "i"
 
 
+def test_history_pages_and_stats_only_the_page(db, tmp_path, monkeypatch):
+    store = JobStore(db)
+    items = []
+    for number in range(6):
+        path = tmp_path / f"{number}.mp3"
+        if number % 2 == 0:
+            path.write_bytes(b"x")
+        items.append({"id": f"i{number}", "job_id": "j", "idx": number, "url": "u", "tags": "{}",
+                      "state": "done", "file_path": str(path), "updated_at": f"2026-01-0{number + 1}T00:00:00"})
+    store.insert({"id": "j", "created_at": "t", "updated_at": "t", "source_url": "s", "title": "T", "subtitle": None,
+                  "thumbnail": None, "kind": "playlist", "mode": "tracks", "options": "{}", "album": None,
+                  "folder": "", "state": "done"}, items)
+
+    calls = []
+    original = Path.exists
+
+    def counting(self):
+        calls.append(str(self))
+        return original(self)
+
+    monkeypatch.setattr(Path, "exists", counting)
+    page = store.history(limit=2, offset=0)
+    assert [entry.item_id for entry in page] == ["i5", "i4"]
+    # stat по сетевой шаре дорогой: только показанная страница, не вся история.
+    assert len(calls) == 2
+    assert [entry.exists for entry in page] == [False, True]
+    calls.clear()
+    assert [entry.item_id for entry in store.history(limit=2, offset=2)] == ["i3", "i2"]
+    assert len(calls) == 2
+    calls.clear()
+    assert store.history(limit=2, offset=10) == []
+    assert calls == []
+
+
 def test_problems_speak_the_app_language():
     lastfm = problem_dto(Problem("no_lastfm_key", "LASTFM_API_KEY не задан: жанры из Last.fm подтягиваться не будут"))
     assert lastfm == ProblemDTO(
