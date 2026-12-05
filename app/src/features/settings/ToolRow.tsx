@@ -6,10 +6,11 @@ import { type ToolName, type ToolStatus, useInstallTool } from "@/api/settings"
 import { ProgressBar } from "@/components/common/ProgressBar"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
+import { errorMessage } from "@/lib/errors"
 import { capitalize } from "@/lib/format"
 import { pickFile } from "@/lib/platform"
 import { installProgress, installing, useToolsActivity } from "@/stores/toolsActivity"
-import { TOOL_LABELS, TOOL_PURPOSES, toolPathPatch, toolSource } from "./labels"
+import { TOOL_PURPOSES, toolLabel, toolPathPatch, toolSource } from "./labels"
 import { useSaveSettings } from "./useSaveSettings"
 
 interface ToolRowProps {
@@ -20,12 +21,14 @@ interface ToolRowProps {
 
 /** Программа: найдена ли, откуда и какая версия; установка с ходом, свой путь. */
 export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
+  // Имя приходит из схемы: новый инструмент на бэкенде не должен дать undefined в подписи.
   const name = status.name as ToolName
-  const event = useToolsActivity((state) => state.installs[name])
+  const event = useToolsActivity((state) => state.installs[status.name])
   const install = useInstallTool()
   const { save } = useSaveSettings()
   const client = useQueryClient()
-  const label = TOOL_LABELS[name]
+  const label = toolLabel(status.name)
+  const purpose = status.name in TOOL_PURPOSES ? TOOL_PURPOSES[name] : "Внешняя программа для загрузок"
   const finished = event?.state === "done" || event?.state === "error"
   const busy = installing(event) || install.isPending || (busyOnServer && !finished)
   const progress = installProgress(event)
@@ -44,7 +47,7 @@ export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
       (result) => {
         if (!result.started) toast.info(`${label} уже ставится`)
       },
-      (error: unknown) => toast.error(error instanceof Error ? error.message : `Не удалось начать установку ${label}`),
+      (error: unknown) => toast.error(errorMessage(error, `Не удалось начать установку ${label}`)),
     )
   }
 
@@ -62,7 +65,7 @@ export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-body font-medium">{label}</p>
-          <p className="mt-0.5 text-small text-muted-foreground">{TOOL_PURPOSES[name]}</p>
+          <p className="mt-0.5 text-small text-muted-foreground">{purpose}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {status.found ? (

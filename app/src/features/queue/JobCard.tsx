@@ -17,6 +17,7 @@ import { useNavigation } from "@/stores/navigation"
 import { ItemError } from "./ItemError"
 import { JobItems } from "./JobItems"
 import { type JobAction, jobActions, jobStatus, revealTarget, transferStats } from "./status"
+import { errorMessage } from "@/lib/errors"
 
 const ACTIONS: Record<Exclude<JobAction, "decide">, { label: string; icon: LucideIcon }> = {
   pause: { label: "Пауза", icon: Pause },
@@ -25,10 +26,6 @@ const ACTIONS: Record<Exclude<JobAction, "decide">, { label: string; icon: Lucid
   retry: { label: "Повторить", icon: RotateCw },
   reveal: { label: "Показать в проводнике", icon: FolderOpen },
   remove: { label: "Убрать из списка", icon: Trash2 },
-}
-
-function failureText(error: unknown): string {
-  return error instanceof Error ? error.message : "Действие не удалось"
 }
 
 /** Карточка задания: обложка, статус, прогресс, скорость, действия; плейлист раскрывается до треков. */
@@ -45,7 +42,7 @@ export function JobCard({ job }: { job: Job }) {
   const busy = command.isPending || remove.isPending
 
   const send = (name: JobCommand) =>
-    command.mutate({ id: job.id, command: name }, { onError: (error) => toast.error(failureText(error)) })
+    command.mutate({ id: job.id, command: name }, { onError: (error) => toast.error(errorMessage(error, "Действие не удалось")) })
 
   const perform = (action: JobAction) => {
     switch (action) {
@@ -56,11 +53,11 @@ export function JobCard({ job }: { job: Job }) {
         send(action)
         return
       case "remove":
-        remove.mutate(job.id, { onError: (error) => toast.error(failureText(error)) })
+        remove.mutate(job.id, { onError: (error) => toast.error(errorMessage(error, "Действие не удалось")) })
         return
       case "reveal": {
         const path = revealTarget(job)
-        if (path) void revealPath(path).catch((error: unknown) => toast.error(failureText(error)))
+        if (path) void revealPath(path).catch((error: unknown) => toast.error(errorMessage(error, "Действие не удалось")))
         return
       }
       case "decide":

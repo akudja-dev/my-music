@@ -22,6 +22,7 @@ import { PreviewHeader } from "./PreviewHeader"
 import { defaultSelection, filterEntries, selectable, setVisible, toggleEntry, totalDuration } from "./selection"
 import { useDownload } from "./store"
 import { type AlbumFields, albumFields, albumPatch } from "./tags"
+import { errorMessage } from "@/lib/errors"
 
 const SELECTED = "px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
 
@@ -80,7 +81,7 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
           })
           reset()
         },
-        onError: (error) => toast.error(error instanceof Error ? error.message : "Не удалось поставить в очередь"),
+        onError: (error) => toast.error(errorMessage(error, "Не удалось поставить в очередь")),
       },
     )
 

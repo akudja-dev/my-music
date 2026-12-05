@@ -4,6 +4,7 @@ import { useEnvCandidate, useImportEnv } from "@/api/settings"
 import { SettingRow } from "@/components/common/SettingRow"
 import { Button } from "@/components/ui/button"
 import { pickFile } from "@/lib/platform"
+import { errorMessage } from "@/lib/errors"
 
 /** Ключи из файла .env: бэкенд сам находит файл music-tidy, или его можно выбрать. */
 export function EnvImport({ onImported }: { onImported?: () => void }) {
@@ -18,7 +19,7 @@ export function EnvImport({ onImported }: { onImported?: () => void }) {
           result.imported.length ? `Импортировано ключей: ${result.imported.length}` : "В файле нет ключей Last.fm и AcoustID",
         )
       },
-      (error: unknown) => toast.error(error instanceof Error ? error.message : "Не удалось импортировать ключи"),
+      (error: unknown) => toast.error(errorMessage(error, "Не удалось импортировать ключи")),
     )
   }
 

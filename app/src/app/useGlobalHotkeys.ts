@@ -10,6 +10,14 @@ export function isInteractiveTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(INTERACTIVE) !== null
 }
 
+/** Пробел прокручивает список, если фокус на самом прокручиваемом контейнере. */
+export function isScrollableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  const style = window.getComputedStyle(target)
+  const scrolls = /(auto|scroll)/.test(style.overflowY)
+  return scrolls && target.scrollHeight > target.clientHeight
+}
+
 /** Ctrl+K палитра, Ctrl+1..3 разделы, Ctrl+, настройки, пробел плей и пауза превью. */
 export function useGlobalHotkeys(): void {
   const navigate = useNavigation((state) => state.navigate)
@@ -22,7 +30,7 @@ export function useGlobalHotkeys(): void {
     "mod+Comma": () => navigate("settings"),
     Space: (event) => {
       const player = usePlayer.getState()
-      if (!player.track || isInteractiveTarget(event.target)) return false
+      if (!player.track || isInteractiveTarget(event.target) || isScrollableTarget(event.target)) return false
       player.toggle()
     },
   })

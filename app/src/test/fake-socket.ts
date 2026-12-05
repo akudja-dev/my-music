@@ -9,6 +9,8 @@ export class FakeSocket implements SocketLike {
   onclose: (() => void) | null = null
   onerror: (() => void) | null = null
   closed = false
+  /** Как у настоящего WebSocket: 1 открыт, 3 закрыт. Сторож сверяет это поле. */
+  readyState = 1
   readonly url: string
 
   constructor(url: string) {

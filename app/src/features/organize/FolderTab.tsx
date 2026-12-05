@@ -11,6 +11,7 @@ import { RunPlan } from "./RunPlan"
 import { RunProgress } from "./RunProgress"
 import { RunSetup } from "./RunSetup"
 import { modeLabel, runStateLabel } from "./runLabels"
+import { errorMessage } from "@/lib/errors"
 
 /** Сообщения разбора, которые не сбой: показываются без знака предупреждения. */
 const CALM_CODES = new Set(["caa_unavailable"])
@@ -44,7 +45,7 @@ export function FolderTab() {
         onStart={(settings) =>
           void start.mutateAsync(settings).then(
             (created) => open(created.id),
-            (error: unknown) => toast.error(error instanceof Error ? error.message : "Не удалось начать разбор"),
+            (error: unknown) => toast.error(errorMessage(error, "Не удалось начать разбор")),
           )
         }
       />

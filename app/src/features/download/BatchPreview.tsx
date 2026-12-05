@@ -18,6 +18,7 @@ import { useDownloadOptions } from "./options"
 import { describeOutcome, downloadSteps } from "./outcome"
 import { defaultSelection } from "./selection"
 import { MAX_BATCH, useDownload } from "./store"
+import { errorMessage } from "@/lib/errors"
 
 interface BatchPreviewProps {
   urls: string[]
@@ -70,7 +71,7 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
         })
         created += 1
       } catch (error) {
-        toast.error(`«${probe.title}»: ${error instanceof Error ? error.message : "не поставлено в очередь"}`)
+        toast.error(`«${probe.title}»: ${errorMessage(error, "не поставлено в очередь")}`)
       }
     }
     setBusy(false)
@@ -142,7 +143,7 @@ function BatchRow({ url, query, duplicates }: BatchRowProps) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-small text-muted-foreground">{displayUrl(url)}</p>
             <p role="alert" className="truncate text-small text-destructive">
-              {query.error instanceof Error ? query.error.message : "Не открылось"}
+              {errorMessage(query.error, "Не открылось")}
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={() => void query.refetch()}>

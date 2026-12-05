@@ -60,7 +60,8 @@ describe("InboxTab", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Требует решения" }))
     expect(useNavigation.getState()).toMatchObject({ section: "organize", tabs: { organize: "decisions" } })
     await userEvent.type(screen.getByRole("searchbox", { name: "Поиск во входящих" }), "song c")
-    expect(screen.getAllByRole("listitem")).toHaveLength(1)
+    // Поиск с задержкой: список сужается, когда ввод перестал меняться.
+    await vi.waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1))
     expect(screen.getByText("Найдено: 1 из 3")).toBeInTheDocument()
   })
 

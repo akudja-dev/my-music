@@ -18,16 +18,13 @@ import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { errorMessage } from "@/lib/errors"
 import { countLabel, formatPercent } from "@/lib/format"
 import { useNavigation } from "@/stores/navigation"
 import { CommitInput } from "./CommitInput"
 import { CHOICES, MAX_COVER_SIZES, MIN_COVER_SIZES, TOGGLE, isEmail } from "./labels"
 import { SectionSkeleton, SettingsGroup } from "./SettingsGroup"
 import { useSaveSettings } from "./useSaveSettings"
-
-function message(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback
-}
 
 /** Организация: автоорганизация, пороги, обложки, источники, запомненные решения. */
 export function OrganizeSection() {
@@ -61,7 +58,7 @@ export function OrganizeSection() {
         setConfirming(false)
         toast.success(result.removed ? `Забыто: ${countLabel(result.removed, CHOICES)}` : "Запомненных решений не было")
       },
-      (error: unknown) => toast.error(message(error, "Не удалось забыть решения")),
+      (error: unknown) => toast.error(errorMessage(error, "Не удалось забыть решения")),
     )
   }
 

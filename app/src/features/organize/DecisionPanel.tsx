@@ -18,6 +18,7 @@ import { GroupFiles } from "./GroupFiles"
 import { MappingTable } from "./MappingTable"
 import { ReleaseDialog } from "./ReleaseDialog"
 import { toastWithUndo } from "./undo"
+import { errorMessage } from "@/lib/errors"
 
 const MAX_CANDIDATES = 5
 
@@ -49,7 +50,7 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
         setManual(false)
         toastWithUndo(done, result.journal)
       },
-      (error: unknown) => toast.error(error instanceof Error ? error.message : "Не удалось применить решение"),
+      (error: unknown) => toast.error(errorMessage(error, "Не удалось применить решение")),
     )
   }
   const apply = () => {

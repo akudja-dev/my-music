@@ -227,4 +227,13 @@
   .animate-rise-in {
     animation: reduced-fade 120ms ease-out both;
   }
+  /* Анимации Radix и tw-animate-css: диалоги, поповеры, меню, раскрытия.
+     Одно правило вместо классов motion-reduce в каждом ui-компоненте. */
+  .animate-in,
+  .animate-out,
+  [data-state="open"],
+  [data-state="closed"] {
+    animation: none !important;
+    transition: none !important;
+  }
 }

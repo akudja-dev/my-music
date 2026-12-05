@@ -5,6 +5,7 @@ import { errorActions } from "@/components/common/ErrorNotice"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useNavigation } from "@/stores/navigation"
+import { errorMessage } from "@/lib/errors"
 
 interface ItemErrorProps {
   error: ErrorInfo
@@ -33,7 +34,7 @@ export function ItemError({ error, onRetry, compact = false }: ItemErrorProps) {
           variant="outline"
           onClick={() =>
             void Promise.resolve(action.run()).catch((cause: unknown) =>
-              toast.error(cause instanceof Error ? cause.message : String(cause)),
+              toast.error(errorMessage(cause, String(cause))),
             )
           }
         >

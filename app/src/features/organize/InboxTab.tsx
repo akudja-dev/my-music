@@ -1,5 +1,5 @@
 import { Check, Disc3, Fingerprint, Inbox, RefreshCw, ScanSearch, Search, Trash2, X } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import {
   type IdentifyMode,
@@ -28,11 +28,13 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { errorMessage } from "@/lib/errors"
 import { FILES, countLabel } from "@/lib/format"
 import { useNavigation } from "@/stores/navigation"
 import { type InboxAction, InboxRow } from "./InboxRow"
-import { canAcceptAsIs, inboxMatches } from "./labels"
+import { canAcceptAsIs, inboxMatchesNeedle, inboxNeedle } from "./labels"
 import { ReleaseDialog } from "./ReleaseDialog"
 import { toastWithUndo } from "./undo"
 
@@ -41,7 +43,7 @@ type Pending = { kind: "release" | "trash"; paths: string[]; bulk: boolean } | n
 
 function failed(fallback: string) {
   return (error: unknown) => {
-    toast.error(error instanceof Error ? error.message : fallback)
+    toast.error(errorMessage(error, fallback))
     return false
   }
 }
@@ -68,6 +70,10 @@ export function InboxTab() {
   const [pending, setPending] = useState<Pending>(null)
   const slow = useDelayedFlag(inbox.isPending, 300)
   const busy = reidentify.isPending || accept.isPending || assign.isPending || trash.isPending
+  // Поиск не фильтрует список на каждую букву, а запрос нормализуется один раз.
+  const needle = inboxNeedle(useDebouncedValue(search, 200))
+  const files = useMemo(() => inbox.data ?? [], [inbox.data])
+  const visible = useMemo(() => files.filter((file) => inboxMatchesNeedle(file, needle)), [files, needle])
 
   const run = {
     identify: (paths: string[], mode: IdentifyMode) =>
@@ -91,7 +97,6 @@ export function InboxTab() {
 
   if (inbox.isPending) return slow ? <InboxSkeleton /> : null
   if (inbox.isError) return <ErrorNotice error={inbox.error} onRetry={() => void inbox.refetch()} />
-  const files = inbox.data
   if (!files.length) {
     return (
       <EmptyState
@@ -107,7 +112,6 @@ export function InboxTab() {
     )
   }
 
-  const visible = files.filter((file) => inboxMatches(file, search))
   const chosen = files.filter((file) => selected.has(file.path))
   const paths = chosen.map((file) => file.path)
   const acceptable = chosen.every(canAcceptAsIs)

@@ -86,6 +86,13 @@ export async function call<T>(
     const detail = error && typeof error === "object" && "detail" in error ? (error as { detail: unknown }).detail : error
     throw new ApiError(result.response.status, detail)
   }
+  // Слепое приведение верило бы и пустому ответу: явная ошибка на границе API
+  // лучше, чем undefined, который упадёт в случайном компоненте.
+  // 204 это законный пустой ответ: удаление пресета, задания, разбора.
+  const emptyOk = result.response.status === 204 || result.response.status === 205
+  if (!emptyOk && (result.data === undefined || result.data === null)) {
+    throw new ApiError(result.response.status, "Сервис вернул пустой ответ")
+  }
   return result.data as DeepRequired<T>
 }
 

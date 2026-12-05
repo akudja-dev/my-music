@@ -15,28 +15,28 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { errorMessage } from "@/lib/errors"
 import { formatRelative } from "@/lib/format"
 import { journalCounts, journalSource, operationLabel, undoSummary } from "./journalLabels"
 import { relativeTo } from "./runLabels"
 
 const DATE_TIME = new Intl.DateTimeFormat("ru-RU", { dateStyle: "long", timeStyle: "short" })
-
-function message(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback
-}
+/** Порция операций: тысяча строк разом заметна на слабой машине. */
+const PAGE = 100
 
 /** Операции прогона и откат: сначала сухой прогон со счётчиками, потом выполнение. */
 export function JournalDetail({ journal }: { journal: Journal }) {
   const detail = useJournal(journal.name)
   const undo = useUndoJournal()
   const [preview, setPreview] = useState<UndoCounts | null>(null)
+  const [limit, setLimit] = useState(PAGE)
   const counts = journalCounts(journal)
   const root = journal.root ?? ""
 
   const check = () =>
     undo
       .mutateAsync({ name: journal.name, dryRun: true })
-      .then(setPreview, (error: unknown) => toast.error(message(error, "Не удалось проверить откат")))
+      .then(setPreview, (error: unknown) => toast.error(errorMessage(error, "Не удалось проверить откат")))
   const confirm = () => {
     // Откат большого прогона идёт долго: подтверждение не висит, ход виден на кнопке.
     setPreview(null)
@@ -46,7 +46,7 @@ export function JournalDetail({ journal }: { journal: Journal }) {
           result.errors ? `Прогон отменён, не получилось: ${result.errors}` : "Прогон отменён: файлы вернулись на места",
         )
       },
-      (error: unknown) => toast.error(message(error, "Не удалось отменить прогон")),
+      (error: unknown) => toast.error(errorMessage(error, "Не удалось отменить прогон")),
     )
   }
 
@@ -87,7 +87,7 @@ export function JournalDetail({ journal }: { journal: Journal }) {
         ) : (
           <>
             <ol aria-label="Операции" className="grid max-h-[50vh] grid-cols-1 gap-1.5 overflow-y-auto pr-1 text-caption">
-              {detail.data.entries.map((entry, index) => (
+              {detail.data.entries.slice(0, limit).map((entry, index) => (
                 <li key={index} className="grid grid-cols-1 gap-0.5">
                   <span className="font-medium">{operationLabel(entry.op)}</span>
                   <span className="break-all font-mono text-muted-foreground">
@@ -98,6 +98,11 @@ export function JournalDetail({ journal }: { journal: Journal }) {
                 </li>
               ))}
             </ol>
+            {detail.data.entries.length > limit && (
+              <Button variant="outline" size="sm" className="justify-self-center" onClick={() => setLimit(limit + PAGE)}>
+                Показать ещё ({detail.data.entries.length - limit})
+              </Button>
+            )}
             {detail.data.truncated && (
               <p className="text-caption text-muted-foreground">Показаны первые 1000 операций</p>
             )}

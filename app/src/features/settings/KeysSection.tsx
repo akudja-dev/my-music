@@ -6,6 +6,7 @@ import { EnvImport } from "./EnvImport"
 import { KeyField } from "./KeyField"
 import { VERIFY_FIELDS } from "./labels"
 import { SettingsGroup } from "./SettingsGroup"
+import { errorMessage } from "@/lib/errors"
 
 /** Ключи API: статус, новые значения, проверка, импорт из .env. */
 export function KeysSection() {
@@ -14,7 +15,7 @@ export function KeysSection() {
   const states = verify.data
   const check = () => {
     verify.mutateAsync().catch((error: unknown) =>
-      toast.error(error instanceof Error ? error.message : "Не удалось проверить ключи"),
+      toast.error(errorMessage(error, "Не удалось проверить ключи")),
     )
   }
 

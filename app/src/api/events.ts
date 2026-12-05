@@ -15,6 +15,8 @@ export interface SocketLike {
   onmessage: ((event: { data: unknown }) => void) | null
   onclose: (() => void) | null
   onerror: (() => void) | null
+  /** Есть у настоящего WebSocket; у тестовой подмены может отсутствовать. */
+  readyState?: number
   close(): void
 }
 
@@ -23,6 +25,9 @@ type StatusListener = (status: SocketStatus, previous: SocketStatus) => void
 
 const DEFAULT_DELAYS = [500, 1000, 2000, 4000, 8000] as const
 const browserSocket = (url: string): SocketLike => new WebSocket(url) as unknown as SocketLike
+const SOCKET_OPEN = 1
+/** Как часто проверяем, что соединение ещё живо: close мог не прийти. */
+const WATCHDOG_INTERVAL = 30_000
 
 /**
  * WebSocket событий бэкенда. Обрыв переподключается с нарастающей паузой,
@@ -33,6 +38,7 @@ export class EventSocket {
   private endpoint: Endpoint | null = null
   private attempt = 0
   private timer: ReturnType<typeof setTimeout> | null = null
+  private watchdog: ReturnType<typeof setInterval> | null = null
   private status: SocketStatus = "idle"
   private readonly listeners = new Map<string, Set<Listener>>()
   private readonly statusListeners = new Set<StatusListener>()
@@ -94,6 +100,7 @@ export class EventSocket {
       if (this.socket !== socket) return
       this.attempt = 0
       this.setStatus("open")
+      this.startWatchdog()
     }
     socket.onmessage = (event) => {
       if (this.socket === socket) this.dispatch(event.data)
@@ -101,11 +108,29 @@ export class EventSocket {
     socket.onclose = () => {
       if (this.socket !== socket) return
       this.socket = null
+      this.stopWatchdog()
       this.setStatus("closed")
       this.scheduleReconnect()
     }
     // За ошибкой всегда следует close, переподключение там.
     socket.onerror = () => undefined
+  }
+
+  /** Соединение могло умереть без close: сверяем готовность и рвём сами. */
+  private startWatchdog(): void {
+    this.stopWatchdog()
+    this.watchdog = setInterval(() => {
+      const socket = this.socket
+      if (!socket || socket.readyState === undefined || socket.readyState === SOCKET_OPEN) return
+      this.dropSocket()
+      this.setStatus("closed")
+      this.scheduleReconnect()
+    }, WATCHDOG_INTERVAL)
+  }
+
+  private stopWatchdog(): void {
+    if (this.watchdog !== null) clearInterval(this.watchdog)
+    this.watchdog = null
   }
 
   private dispatch(raw: unknown): void {
@@ -137,6 +162,7 @@ export class EventSocket {
   }
 
   private dropSocket(): void {
+    this.stopWatchdog()
     const socket = this.socket
     this.socket = null
     if (!socket) return

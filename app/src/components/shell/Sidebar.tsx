@@ -8,7 +8,7 @@ import {
   Settings,
 } from "lucide-react"
 import type { ReactNode } from "react"
-import { useActiveJobs, useDecisions } from "@/api/queries"
+import { useActiveJobCount, useDecisionsCount } from "@/api/queries"
 import { useSidebarToggle } from "@/app/appearance"
 import { cn } from "@/lib/utils"
 import { type Section, useNavigation } from "@/stores/navigation"
@@ -35,8 +35,8 @@ export function Sidebar({ footer }: { footer?: ReactNode }) {
   const navigate = useNavigation((state) => state.navigate)
   const collapsed = useNavigation((state) => state.sidebarCollapsed)
   const toggle = useSidebarToggle()
-  const activeJobs = useActiveJobs().data?.length ?? 0
-  const decisions = useDecisions().data?.length ?? 0
+  const activeJobs = useActiveJobCount().data ?? 0
+  const decisions = useDecisionsCount().data ?? 0
   const badges: Partial<Record<Section, number>> = { queue: activeJobs, organize: decisions }
 
   const item = (entry: NavEntry) => (

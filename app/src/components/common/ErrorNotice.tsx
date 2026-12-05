@@ -4,6 +4,7 @@ import { ApiError, api, call } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { type Section, useNavigation } from "@/stores/navigation"
+import { errorMessage } from "@/lib/errors"
 
 export interface NoticeAction {
   label: string
@@ -52,7 +53,7 @@ interface ErrorNoticeProps {
 export function ErrorNotice({ error, onRetry, className }: ErrorNoticeProps) {
   const navigate = useNavigation((state) => state.navigate)
   const info = error instanceof ApiError ? error.info : null
-  const message = error instanceof Error ? error.message : "Неизвестная ошибка"
+  const message = errorMessage(error, "Неизвестная ошибка")
   const actions = errorActions(info?.action ?? null, navigate, onRetry)
   return (
     <div
@@ -74,7 +75,7 @@ export function ErrorNotice({ error, onRetry, className }: ErrorNoticeProps) {
                 variant={index === 0 ? "default" : "outline"}
                 onClick={() =>
                   void Promise.resolve(action.run()).catch((cause: unknown) =>
-                    toast.error(cause instanceof Error ? cause.message : String(cause)),
+                    toast.error(errorMessage(cause, String(cause))),
                   )
                 }
               >

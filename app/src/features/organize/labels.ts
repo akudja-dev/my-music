@@ -156,7 +156,16 @@ export function canAcceptAsIs(file: InboxFile): boolean {
 
 /** Поиск во входящих по тегам и имени файла без учёта регистра. */
 export function inboxMatches(file: InboxFile, query: string): boolean {
-  const needle = query.trim().toLocaleLowerCase("ru")
+  return inboxMatchesNeedle(file, inboxNeedle(query))
+}
+
+/** Запрос приводится к нижнему регистру один раз, а не для каждого файла списка. */
+export function inboxNeedle(query: string): string {
+  return query.trim().toLocaleLowerCase("ru")
+}
+
+/** То же сравнение с уже подготовленным запросом: для фильтрации длинного списка. */
+export function inboxMatchesNeedle(file: InboxFile, needle: string): boolean {
   if (!needle) return true
   return [file.title, file.artist, file.album, file.name]
     .filter(Boolean)

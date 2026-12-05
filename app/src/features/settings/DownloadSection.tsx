@@ -17,13 +17,10 @@ import { CommitInput } from "./CommitInput"
 import { BROWSERS, type Browser, CONCURRENCY, TOGGLE, isProxy, isRateLimit } from "./labels"
 import { SectionSkeleton, SettingsGroup } from "./SettingsGroup"
 import { useSaveSettings } from "./useSaveSettings"
+import { errorMessage } from "@/lib/errors"
 
 const NONE = "none"
 const FILE = "file"
-
-function message(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback
-}
 
 /** Загрузка: пресет по умолчанию, свои пресеты, параллельность, SponsorBlock, cookies, проверка YouTube, прокси, скорость. */
 export function DownloadSection() {
@@ -46,7 +43,7 @@ export function DownloadSection() {
   const deletePreset = (id: string, name: string) => {
     removePreset.mutateAsync(id).then(
       () => toast.success(`Пресет «${name}» удалён`),
-      (error: unknown) => toast.error(message(error, "Не удалось удалить пресет")),
+      (error: unknown) => toast.error(errorMessage(error, "Не удалось удалить пресет")),
     )
   }
 
@@ -232,7 +229,7 @@ function YoutubeCheckRow() {
   const check = useYoutubeCheck()
   const navigate = useNavigation((state) => state.navigate)
   const run = () => {
-    check.mutateAsync().catch((error: unknown) => toast.error(message(error, "Не удалось проверить доступ")))
+    check.mutateAsync().catch((error: unknown) => toast.error(errorMessage(error, "Не удалось проверить доступ")))
   }
   const result = check.data
   const actions = result && !result.ok ? errorActions(result.error?.action ?? null, navigate, run) : []

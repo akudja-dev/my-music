@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query"
 import { queryClient } from "@/api/queries"
+import { ErrorBoundary } from "@/components/common/ErrorBoundary"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useLinkIntake } from "@/features/download/useLinkIntake"
@@ -30,7 +31,9 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={400}>
         <Runtime />
-        <Screens />
+        <ErrorBoundary>
+          <Screens />
+        </ErrorBoundary>
         <Toaster position="bottom-right" duration={4000} closeButton />
       </TooltipProvider>
     </QueryClientProvider>

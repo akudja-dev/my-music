@@ -16,3 +16,8 @@ export function installErrorLogging(): void {
 export function logInfo(message: string): void {
   if (isTauri()) void logToFile(`[ui] ${message}`)
 }
+
+/** Ошибка компонента: в лог приложения, даже если окно осталось живым. */
+export function logUiError(message: string): void {
+  if (isTauri()) void logError(`[ui] ${message}`)
+}

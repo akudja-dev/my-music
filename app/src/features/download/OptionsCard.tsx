@@ -18,6 +18,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { errorMessage } from "@/lib/errors"
 import { formatBytes } from "@/lib/format"
 import type { DownloadOptionsState } from "./options"
 import { codecOf } from "./outcome"
@@ -190,7 +191,7 @@ function SavePresetDialog({ open, onOpenChange, options, onSaved }: SavePresetDi
           setName("")
           onOpenChange(false)
         },
-        onError: (error) => toast.error(error instanceof Error ? error.message : "Не удалось сохранить пресет"),
+        onError: (error) => toast.error(errorMessage(error, "Не удалось сохранить пресет")),
       },
     )
   }

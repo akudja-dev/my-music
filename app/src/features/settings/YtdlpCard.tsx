@@ -12,10 +12,7 @@ import { type YtdlpUpdate, useToolsActivity } from "@/stores/toolsActivity"
 import { TOGGLE } from "./labels"
 import { SettingsGroup } from "./SettingsGroup"
 import { useSaveSettings } from "./useSaveSettings"
-
-function message(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback
-}
+import { errorMessage } from "@/lib/errors"
 
 /** Строка состояния обновлений: идёт, не удалось, ждёт перезапуска, итог проверки или время прошлой. */
 function updateStatus(info: Tools["ytdlp"], activity: YtdlpUpdate | null, updating: boolean, result: UpdateCheck | null): string {
@@ -41,10 +38,10 @@ export function YtdlpCard({ tools }: { tools: Tools }) {
   const result = check.data && check.data.current === info.version ? check.data : null
 
   const runCheck = () => {
-    check.mutateAsync().catch((error: unknown) => toast.error(message(error, "Не удалось проверить обновления")))
+    check.mutateAsync().catch((error: unknown) => toast.error(errorMessage(error, "Не удалось проверить обновления")))
   }
   const runUpdate = () => {
-    update.mutateAsync().catch((error: unknown) => toast.error(message(error, "Не удалось начать обновление")))
+    update.mutateAsync().catch((error: unknown) => toast.error(errorMessage(error, "Не удалось начать обновление")))
   }
 
   return (

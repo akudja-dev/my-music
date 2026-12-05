@@ -83,3 +83,41 @@ export function useDecisions() {
     enabled: ready,
   })
 }
+
+/**
+ * Счётчики для бейджей и кольца в шапке. Кэш активных заданий патчится каждым
+ * тиком прогресса: без select оболочка перерисовывалась бы несколько раз в секунду,
+ * хотя число заданий и средний прогресс меняются редко.
+ */
+export function useActiveJobCount() {
+  const ready = useBackendReady()
+  return useQuery({
+    queryKey: keys.activeJobs,
+    queryFn: () => call(() => api().GET("/api/jobs", { params: { query: { active: true } } })),
+    enabled: ready,
+    select: (jobs) => jobs.length,
+  })
+}
+
+export function useActiveJobSummary() {
+  const ready = useBackendReady()
+  return useQuery({
+    queryKey: keys.activeJobs,
+    queryFn: () => call(() => api().GET("/api/jobs", { params: { query: { active: true } } })),
+    enabled: ready,
+    select: (jobs) => ({
+      count: jobs.length,
+      progress: jobs.length ? jobs.reduce((sum, job) => sum + job.progress, 0) / jobs.length : 0,
+    }),
+  })
+}
+
+export function useDecisionsCount() {
+  const ready = useBackendReady()
+  return useQuery({
+    queryKey: keys.decisions,
+    queryFn: () => call(() => api().GET("/api/organize/decisions")),
+    enabled: ready,
+    select: (decisions) => decisions.length,
+  })
+}

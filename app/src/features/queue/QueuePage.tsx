@@ -1,4 +1,4 @@
-import { useActiveJobs } from "@/api/queries"
+import { useActiveJobCount } from "@/api/queries"
 import { CountBadge } from "@/components/common/CountBadge"
 import { Page } from "@/components/common/Page"
 import { PageHeader } from "@/components/common/PageHeader"
@@ -11,7 +11,7 @@ import { HistoryList } from "./HistoryList"
 export function QueuePage() {
   const tab = useNavigation((state) => state.tabs.queue ?? "active")
   const setTab = useNavigation((state) => state.setTab)
-  const active = useActiveJobs().data?.length ?? 0
+  const active = useActiveJobCount().data ?? 0
   return (
     <Page>
       <PageHeader title="Очередь" description="Загрузки в работе и история скачанного." />

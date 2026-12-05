@@ -78,4 +78,30 @@ describe("EventSocket", () => {
     FakeSocket.all[0].send({ type: "decisions", data: { count: 1 }, ts: 1 })
     expect(seen).toEqual([1])
   })
+
+  it("мертвое соединение без close перезапускается сторожем", () => {
+    const socket = make()
+    const statuses: string[] = []
+    socket.onStatus((status) => statuses.push(status))
+    socket.connect(endpoint)
+    FakeSocket.all[0].open()
+    // Связь умерла, но onclose не пришёл: статус остался бы "open" навсегда.
+    FakeSocket.all[0].readyState = 3
+    vi.advanceTimersByTime(30_000)
+    expect(FakeSocket.all[0].closed).toBe(true)
+    expect(socket.state).toBe("closed")
+    vi.advanceTimersByTime(100)
+    expect(FakeSocket.all).toHaveLength(2)
+    expect(statuses).toEqual(["connecting", "open", "closed", "connecting"])
+  })
+
+  it("живое соединение сторож не трогает", () => {
+    const socket = make()
+    socket.connect(endpoint)
+    FakeSocket.all[0].open()
+    vi.advanceTimersByTime(120_000)
+    expect(FakeSocket.all).toHaveLength(1)
+    expect(FakeSocket.all[0].closed).toBe(false)
+    expect(socket.state).toBe("open")
+  })
 })

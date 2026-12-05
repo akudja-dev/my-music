@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useActiveJobs } from "@/api/queries"
+import { useActiveJobSummary, useActiveJobs } from "@/api/queries"
 import type { Job } from "@/api/types"
 import { ProgressBar } from "@/components/common/ProgressBar"
 import { ProgressRing } from "@/components/common/ProgressRing"
@@ -16,10 +16,12 @@ export function activitySummary(jobs: readonly Job[]): { count: number; progress
 
 /** Кольцо активных загрузок в строке заголовка; по клику список с прогрессом. */
 export function ActivityIndicator() {
-  const jobs = useActiveJobs().data ?? []
+  // Кольцо смотрит только на число и средний прогресс: тик прогресса отдельного
+  // трека не должен перерисовывать шапку. Список живёт в раскрытом поповере.
+  const summary = useActiveJobSummary().data ?? { count: 0, progress: 0 }
   const navigate = useNavigation((state) => state.navigate)
   const [open, setOpen] = useState(false)
-  const { count, progress } = activitySummary(jobs)
+  const { count, progress } = summary
   if (count === 0) return null
   const percent = formatPercent(progress)
 
@@ -45,24 +47,7 @@ export function ActivityIndicator() {
           <span className="text-body font-medium">Загрузки</span>
           <span className="text-caption text-muted-foreground">{countLabel(count, JOBS)}</span>
         </div>
-        <ul className="max-h-72 overflow-y-auto py-1">
-          {jobs.slice(0, 8).map((job) => (
-            <li key={job.id} className="px-3.5 py-2">
-              <div className="flex items-baseline gap-2">
-                <span className="min-w-0 flex-1 truncate text-small font-medium">{job.title}</span>
-                <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
-                  {formatPercent(job.progress)}
-                </span>
-              </div>
-              <ProgressBar
-                value={job.progress}
-                label={job.title}
-                tone={job.state === "paused" ? "muted" : "primary"}
-                className="mt-1.5"
-              />
-            </li>
-          ))}
-        </ul>
+        <ActivityJobs />
         <div className="border-t p-1.5">
           <Button
             variant="ghost"
@@ -78,5 +63,28 @@ export function ActivityIndicator() {
         </div>
       </PopoverContent>
     </Popover>
+  )
+}
+
+/** Список активных заданий: подписка на весь кэш только пока поповер открыт. */
+function ActivityJobs() {
+  const jobs = useActiveJobs().data ?? []
+  return (
+    <ul className="max-h-72 overflow-y-auto py-1">
+      {jobs.slice(0, 8).map((job) => (
+        <li key={job.id} className="px-3.5 py-2">
+          <div className="flex items-baseline gap-2">
+            <span className="min-w-0 flex-1 truncate text-small font-medium">{job.title}</span>
+            <span className="shrink-0 text-caption tabular-nums text-muted-foreground">{formatPercent(job.progress)}</span>
+          </div>
+          <ProgressBar
+            value={job.progress}
+            label={job.title}
+            tone={job.state === "paused" ? "muted" : "primary"}
+            className="mt-1.5"
+          />
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -1,5 +1,5 @@
 import { Check, LoaderCircle, Search } from "lucide-react"
-import { useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { toast } from "sonner"
 import type { Choice, Group } from "@/api/organize"
 import { type Run, useApplyRun, useResolveInRun } from "@/api/runs"
@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { errorMessage } from "@/lib/errors"
 import { FILES, GROUPS, countLabel } from "@/lib/format"
 import { RunDecisionDialog } from "./RunDecisionDialog"
 import { RunGroupCard } from "./RunGroupCard"
@@ -27,10 +28,6 @@ const PAGE = 50
 const ALL = "all"
 // Фильтр второго уровня: выбранный заметен, но не спорит с вкладками и кнопкой «Применить».
 const SELECTED = "px-2.5 data-[state=on]:bg-foreground/20 data-[state=on]:font-semibold data-[state=on]:text-foreground"
-
-function message(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback
-}
 
 interface RunPlanProps {
   run: Run
@@ -50,19 +47,36 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
   const [deciding, setDeciding] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
 
-  const isSelected = (group: Group) => selectable(group) && (marks.get(group.group_id) ?? preselected(group))
-  const totals = selectionTotals(run.groups, isSelected)
-  const visible = run.groups.filter((group) => groupMatches(group, status === ALL ? null : status, search))
-  const counts = new Map<string, number>()
-  for (const group of run.groups) counts.set(group.status, (counts.get(group.status) ?? 0) + 1)
-  const decidingGroup = run.groups.find((group) => group.group_id === deciding) ?? null
+  const isSelected = useCallback(
+    (group: Group) => selectable(group) && (marks.get(group.group_id) ?? preselected(group)),
+    [marks],
+  )
+  // Разбор шлёт прогресс постоянно: без мемоизации каждый тик пересчитывает
+  // сводку и фильтры по всем группам и перерисовывает все карточки.
+  const totals = useMemo(() => selectionTotals(run.groups, isSelected), [run.groups, isSelected])
+  const visible = useMemo(
+    () => run.groups.filter((group) => groupMatches(group, status === ALL ? null : status, search)),
+    [run.groups, status, search],
+  )
+  const counts = useMemo(() => {
+    const result = new Map<string, number>()
+    for (const group of run.groups) result.set(group.status, (result.get(group.status) ?? 0) + 1)
+    return result
+  }, [run.groups])
+  const decidingGroup = useMemo(
+    () => run.groups.find((group) => group.group_id === deciding) ?? null,
+    [run.groups, deciding],
+  )
 
-  const mark = (groupId: string, on: boolean) => setMarks((current) => new Map(current).set(groupId, on))
+  const mark = useCallback((groupId: string, on: boolean) => {
+    setMarks((current) => new Map(current).set(groupId, on))
+  }, [])
+  const decide = useCallback((groupId: string) => setDeciding(groupId), [])
   const choose = (choice: Choice) => {
     if (!deciding) return
     resolve.mutateAsync({ groupId: deciding, choice }).then(
       () => setDeciding(null),
-      (error: unknown) => toast.error(message(error, "Не удалось применить выбор")),
+      (error: unknown) => toast.error(errorMessage(error, "Не удалось применить выбор")),
     )
   }
   const confirm = () => {
@@ -80,7 +94,7 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
         }
         if (result.cancelled) toast.info("Применение прервано, остальное осталось как было")
       },
-      (error: unknown) => toast.error(message(error, "Не удалось применить план")),
+      (error: unknown) => toast.error(errorMessage(error, "Не удалось применить план")),
     )
   }
 
@@ -143,8 +157,8 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
                 group={group}
                 root={run.root}
                 selected={isSelected(group)}
-                onToggle={(on) => mark(group.group_id, on)}
-                onDecide={() => setDeciding(group.group_id)}
+                onToggle={mark}
+                onDecide={decide}
               />
             ))}
           </div>

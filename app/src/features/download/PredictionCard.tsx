@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { FILES, countLabel, formatPercent } from "@/lib/format"
 import { openUrl } from "@/lib/platform"
 import { type PredictionTone, candidateMeta, predictionStatus } from "./prediction"
+import { errorMessage } from "@/lib/errors"
 
 const ICONS: Record<PredictionTone, LucideIcon> = { success: CircleCheck, warning: CircleHelp, muted: Inbox }
 
@@ -48,7 +49,7 @@ export function PredictionCard({ query, idle = false, action }: PredictionCardPr
           </div>
         ) : query.isError ? (
           <p role="alert" className="text-small text-destructive">
-            {query.error instanceof Error ? query.error.message : "Прогноз не получился"}
+            {errorMessage(query.error, "Прогноз не получился")}
           </p>
         ) : (
           <PredictionBody prediction={query.data} />

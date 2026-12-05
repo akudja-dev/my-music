@@ -10,6 +10,7 @@ import { useDelayedFlag } from "@/hooks/useDelayedFlag"
 import { JOBS, countLabel } from "@/lib/format"
 import { useNavigation } from "@/stores/navigation"
 import { JobCard } from "./JobCard"
+import { errorMessage } from "@/lib/errors"
 
 /** Вкладка «Активные»: задания очереди, пока их не очистили. */
 export function ActiveJobs() {
@@ -51,7 +52,7 @@ export function ActiveJobs() {
             onClick={() =>
               clear.mutate(undefined, {
                 onSuccess: (result) => toast.success(`Убрано из списка: ${result.removed}`),
-                onError: (error) => toast.error(error instanceof Error ? error.message : "Не удалось очистить"),
+                onError: (error) => toast.error(errorMessage(error, "Не удалось очистить")),
               })
             }
           >

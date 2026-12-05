@@ -13,6 +13,7 @@ import { useSettings } from "@/api/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
+import { errorMessage } from "@/lib/errors"
 import { TRACKS, countLabel, formatDuration } from "@/lib/format"
 import { SOURCE_LABELS, sourceOf } from "@/lib/url"
 import { useNavigation } from "@/stores/navigation"
@@ -83,7 +84,7 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
           })
           reset()
         },
-        onError: (error) => toast.error(error instanceof Error ? error.message : "Не удалось поставить в очередь"),
+        onError: (error) => toast.error(errorMessage(error, "Не удалось поставить в очередь")),
       },
     )
 

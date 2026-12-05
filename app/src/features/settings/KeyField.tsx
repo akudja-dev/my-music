@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { openUrl } from "@/lib/platform"
 import { SECRET_LABELS, SECRET_LINKS, SECRET_PURPOSES, keyStateView } from "./labels"
+import { errorMessage } from "@/lib/errors"
 
 interface KeyFieldProps {
   name: SecretName
@@ -32,7 +33,7 @@ export function KeyField({ name, isSet, state, onSaved }: KeyFieldProps) {
         onSaved?.()
         toast.success(next ? `${label} сохранён` : `${label} удалён`)
       },
-      (error: unknown) => toast.error(error instanceof Error ? error.message : "Не удалось сохранить ключ"),
+      (error: unknown) => toast.error(errorMessage(error, "Не удалось сохранить ключ")),
     )
   }
 

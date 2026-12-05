@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, CircleCheck, ImageIcon } from "lucide-react"
-import { useState } from "react"
+import { memo, useState } from "react"
 import { releaseCoverUrl } from "@/api/client"
 import type { Group } from "@/api/organize"
 import type { Plan } from "@/api/runs"
@@ -17,12 +17,13 @@ interface RunGroupCardProps {
   /** Корень разбора: «было» показывается относительно него. */
   root: string
   selected: boolean
-  onToggle: (selected: boolean) => void
-  onDecide: () => void
+  /** Колбэки принимают id группы: ссылка стабильна и memo не ломается на каждом тике прогресса. */
+  onToggle: (groupId: string, selected: boolean) => void
+  onDecide: (groupId: string) => void
 }
 
 /** Группа плана: обложка, было и станет, статус и скор, отметка; раскрывается до файлов и тегов. */
-export function RunGroupCard({ group, root, selected, onToggle, onDecide }: RunGroupCardProps) {
+export const RunGroupCard = memo(function RunGroupCard({ group, root, selected, onToggle, onDecide }: RunGroupCardProps) {
   const [open, setOpen] = useState(false)
   const status = groupStatus(group.status)
   const match = group.match
@@ -38,7 +39,7 @@ export function RunGroupCard({ group, root, selected, onToggle, onDecide }: RunG
           <Checkbox
             aria-label={`Применить: ${group.title}`}
             checked={selected}
-            onCheckedChange={(value) => onToggle(value === true)}
+            onCheckedChange={(value) => onToggle(group.group_id, value === true)}
           />
         ) : (
           <span className="size-4 shrink-0" aria-hidden="true" />
@@ -71,12 +72,12 @@ export function RunGroupCard({ group, root, selected, onToggle, onDecide }: RunG
         )}
         {match && <ScoreBadge score={match.score} breakdown={match.breakdown} />}
         {group.status === "ask" && !group.applied && (
-          <Button size="sm" onClick={onDecide}>
+          <Button size="sm" onClick={() => onDecide(group.group_id)}>
             Выбрать релиз
           </Button>
         )}
         {group.status === "unsorted" && !group.applied && (
-          <Button size="sm" variant="outline" onClick={onDecide}>
+          <Button size="sm" variant="outline" onClick={() => onDecide(group.group_id)}>
             Указать релиз
           </Button>
         )}
@@ -95,7 +96,7 @@ export function RunGroupCard({ group, root, selected, onToggle, onDecide }: RunG
       {open && plan && <PlanFiles plan={plan} />}
     </article>
   )
-}
+})
 
 /** Файлы группы: старое имя, новый путь относительно библиотеки, изменённые теги, новая обложка. */
 function PlanFiles({ plan }: { plan: Plan }) {
