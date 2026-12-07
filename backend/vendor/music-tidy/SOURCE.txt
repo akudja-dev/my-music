@@ -1,0 +1,9 @@
+﻿Источник: D:\it-projects\music-files-app
+Коммит: 47db871
+Версия: 1.1.0
+Скопировано: 2026-12-07
+
+Копия нужна CI: music-tidy не опубликован на PyPI, а джоба бэкенда
+собирается из одного репозитория.
+Обновить: powershell -ExecutionPolicy Bypass -File scripts\sync-music-tidy.ps1
+Проверить расхождения: powershell -ExecutionPolicy Bypass -File scripts\sync-music-tidy.ps1 -Check

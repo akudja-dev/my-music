@@ -3,10 +3,19 @@
 # app\src-tauri\resources\runtime\python, откуда Tauri берёт ресурсы.
 param(
     [string]$PythonVersion = "3.13.14",
-    [string]$MusicTidy = (Join-Path $PSScriptRoot "..\..\music-files-app")
+    # По умолчанию берём соседний чекаут, а если его нет, копию из backend\vendor.
+    [string]$MusicTidy = ""
 )
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+if (-not $MusicTidy) {
+    $sibling = Join-Path $root "..\music-files-app"
+    $MusicTidy = if (Test-Path (Join-Path $sibling "musictidy")) {
+        $sibling
+    } else {
+        Join-Path $root "backend\vendor\music-tidy"
+    }
+}
 $target = Join-Path $root "app\src-tauri\resources\runtime\python"
 $cache = Join-Path $root "build\cache"
 $hostPython = Join-Path $root "backend\.venv\Scripts\python.exe"
@@ -85,7 +94,7 @@ $python = Join-Path $target "python.exe"
 $env:PYTHONPATH = $null
 & $python -c "import sys, yt_dlp, yt_dlp_ejs, musictidy, mymusic, PIL, mutagen, fastapi, uvicorn; print('пакеты:', yt_dlp.version.__version__, sys.prefix)"
 if ($LASTEXITCODE -ne 0) { throw "в рантайме не хватает пакетов" }
-# music-tidy берётся из соседнего чекаута: сверяем, что в рантайме именно его версия.
+# music-tidy берётся из чекаута или vendored-копии: сверяем, что в рантайме именно его версия.
 $tidyInstalled = (& $python -c "from importlib.metadata import version; print(version('music-tidy'))").Trim()
 $tidyToml = Join-Path (Resolve-Path $MusicTidy).Path "pyproject.toml"
 $tidySource = (Select-String -Path $tidyToml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value

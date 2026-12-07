@@ -17,12 +17,12 @@
 - `scripts/`: генерация типов API и сборка встроенного Python.
 - `docs/superpowers/`: спецификация и планы.
 
-music-tidy подключается как библиотека из соседней папки `..\music-files-app`.
+music-tidy подключается как библиотека. Его исходники лежат в `backend\vendor\music-tidy`: пакета нет на PyPI, и без копии джоба бэкенда в CI не собралась бы. Копия обновляется из соседнего чекаута `..\music-files-app` скриптом `scripts\sync-music-tidy.ps1`, а `scripts\check.ps1` сверяет их.
 
 ## Разработка
 
 ```powershell
-cd backend; python -m venv .venv; .venv\Scripts\pip install -e ..\..\music-files-app -e .[dev]
+cd backend; python -m venv .venv; .venv\Scripts\pip install -e vendor\music-tidy -e .[dev]
 cd ..\app; pnpm install; pnpm tauri dev
 ```
 

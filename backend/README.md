@@ -5,14 +5,16 @@ Python-процесс, который запускает оболочка Tauri.
 
 ## Установка для разработки
 
-Из корня проекта (рядом должен лежать чекаут `music-files-app` с исходниками music-tidy):
+Из корня проекта:
 
 ```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ..\..\music-files-app
+.\.venv\Scripts\python.exe -m pip install -e vendor\music-tidy
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
+
+music-tidy не опубликован на PyPI, поэтому в `backend\vendor\music-tidy` лежит копия его исходников. Если рядом есть чекаут `..\..\music-files-app`, можно поставить его вместо копии, но перед коммитом обновите копию: `powershell -File ..\scripts\sync-music-tidy.ps1`. Расхождения ловит `scripts\check.ps1`.
 
 ## Запуск
 
@@ -69,5 +71,6 @@ pnpm gen:api:check    # проверить, что схема не разъех�
 
 `scripts\build-runtime.ps1` собирает встроенный Python для установщика.
 Версии зависимостей зафиксированы в `scripts\runtime-constraints.txt`, архив
-Python сверяется по SHA256, версия music-tidy сверяется с исходниками. После
-обновления зависимостей перегенерируйте ограничения: `scripts\freeze-runtime.py`.
+Python сверяется по SHA256, версия music-tidy сверяется с исходниками: берётся
+соседний чекаут `..\music-files-app`, а если его нет, `backend\vendor\music-tidy`.
+После обновления зависимостей перегенерируйте ограничения: `scripts\freeze-runtime.py`.

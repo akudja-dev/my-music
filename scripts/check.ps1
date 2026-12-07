@@ -15,6 +15,13 @@ function Step([string]$name, [scriptblock]$action) {
     }
 }
 
+# Vendored-копия music-tidy должна совпадать с соседним чекаутом, иначе CI
+# проверяет один код, а локальные тесты другой.
+$musicTidySource = Join-Path $root "..\music-files-app"
+if (Test-Path (Join-Path $musicTidySource "musictidy")) {
+    Step "vendor music-tidy" { & (Join-Path $root "scripts\sync-music-tidy.ps1") -Check }
+}
+
 Push-Location (Join-Path $root "backend")
 Step "pytest" { & .\.venv\Scripts\python.exe -m pytest -q }
 Pop-Location
