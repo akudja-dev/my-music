@@ -90,8 +90,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           # music-tidy нет на PyPI: в репозитории лежит его копия (scripts\sync-music-tidy.ps1).
-          python -m pip install -e vendor/music-tidy
-          python -m pip install -e ".[dev]"
+          # Версии рантайма зафиксированы: схема OpenAPI должна совпадать с тем, что
+          # уходит в установщик, а не с тем, что pip выбрал сегодня.
+          python -m pip install -c ../scripts/runtime-constraints.txt -e vendor/music-tidy
+          python -m pip install -c ../scripts/runtime-constraints.txt -e ".[dev]"
       - name: Тесты
         working-directory: backend
         run: python -m pytest -q

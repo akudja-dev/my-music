@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest"
-import { cleanup } from "@testing-library/react"
+import { cleanup, configure } from "@testing-library/react"
 import { afterEach, vi } from "vitest"
+
+// findBy и waitFor по умолчанию ждут одну секунду: на загруженном раннере CI
+// debounce и перерисовка не укладываются, хотя тест исправен.
+configure({ asyncUtilTimeout: 5000 })
 
 // jsdom не умеет ResizeObserver и scrollIntoView, а Radix и cmdk их вызывают.
 class ResizeObserverStub {
