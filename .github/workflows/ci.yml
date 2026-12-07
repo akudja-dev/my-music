@@ -46,6 +46,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
+      # Рантайм собирается локально (scripts/build-runtime.ps1) и в git не лежит.
+      # tauri-build требует существования пути из bundle.resources даже для clippy и test.
+      - name: Заглушка ресурсов рантайма
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force app/src-tauri/resources/runtime | Out-Null
+          Set-Content app/src-tauri/resources/runtime/PLACEHOLDER.txt "Заглушка для CI: настоящий рантайм собирает scripts/build-runtime.ps1"
       # tauri-build вшивает assets из frontendDist: без сборки интерфейса cargo не соберётся.
       - name: Собрать интерфейс
         working-directory: app
