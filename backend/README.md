@@ -10,11 +10,11 @@ Python-процесс, который запускает оболочка Tauri.
 ```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e vendor\music-tidy
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip install -c ..\scripts\runtime-constraints.txt -e vendor\music-tidy
+.\.venv\Scripts\python.exe -m pip install -c ..\scripts\runtime-constraints.txt -e ".[dev]"
 ```
 
-music-tidy не опубликован на PyPI, поэтому в `backend\vendor\music-tidy` лежит копия его исходников. Если рядом есть чекаут `..\..\music-files-app`, можно поставить его вместо копии, но перед коммитом обновите копию: `powershell -File ..\scripts\sync-music-tidy.ps1`. Расхождения ловит `scripts\check.ps1`.
+Ограничения `scripts\runtime-constraints.txt` задают те же версии, с которыми собран встроенный рантайм: по ним CI проверяет схему OpenAPI, чтобы она совпадала с установщиком, а не с тем, что pip выбрал сегодня. music-tidy не опубликован на PyPI, поэтому в `backend\vendor\music-tidy` лежит копия его исходников. Если рядом есть чекаут `..\..\music-files-app`, можно поставить его вместо копии, но перед коммитом обновите копию: `powershell -File ..\scripts\sync-music-tidy.ps1`. Расхождения ловит `scripts\check.ps1`.
 
 ## Запуск
 

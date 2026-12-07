@@ -22,9 +22,12 @@ try {
   const header = "// Сгенерировано scripts/gen-api.mjs из OpenAPI бэкенда (pnpm gen:api). Не править вручную.\n\n"
   const generated = header + astToString(ast)
   const target = path.join(app, "src", "api", "schema.d.ts")
+  // Git на Windows может чекаутить файл с CRLF, а генератор пишет LF:
+  // одинаковое содержимое не должно выглядеть расхождением.
+  const normalize = (value) => value.replace(/\r\n/g, "\n")
   if (check) {
     const current = existsSync(target) ? readFileSync(target, "utf8") : ""
-    if (current !== generated) {
+    if (normalize(current) !== normalize(generated)) {
       console.error("schema.d.ts разошёлся с OpenAPI бэкенда: запустите pnpm gen:api и закоммитьте результат")
       process.exitCode = 1
     } else {

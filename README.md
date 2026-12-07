@@ -22,7 +22,7 @@ music-tidy подключается как библиотека. Его исхо
 ## Разработка
 
 ```powershell
-cd backend; python -m venv .venv; .venv\Scripts\pip install -e vendor\music-tidy -e .[dev]
+cd backend; python -m venv .venv; .venv\Scripts\pip install -c ..\scripts\runtime-constraints.txt -e vendor\music-tidy -e .[dev]
 cd ..\app; pnpm install; pnpm tauri dev
 ```
 
