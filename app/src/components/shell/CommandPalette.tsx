@@ -10,11 +10,13 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command"
+import { useT } from "@/i18n/useT"
 import { useNavigation } from "@/stores/navigation"
 import { NAV_ITEMS, SETTINGS_ITEM } from "./Sidebar"
 
 /** Палитра команд (Ctrl+K): разделы и быстрые действия. Следующие планы добавляют свои группы. */
 export function CommandPalette() {
+  const t = useT()
   const open = useNavigation((state) => state.paletteOpen)
   const setOpen = useNavigation((state) => state.setPaletteOpen)
   const navigate = useNavigation((state) => state.navigate)
@@ -25,61 +27,61 @@ export function CommandPalette() {
     setOpen(false)
     action()
   }
-  const sidebarLabel = collapsed ? "Развернуть меню" : "Свернуть меню"
+  const sidebarLabel = collapsed ? t("Развернуть меню") : t("Свернуть меню")
 
   return (
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Палитра команд"
-      description="Переход по разделам и быстрые действия"
+      title={t("Палитра команд")}
+      description={t("Переход по разделам и быстрые действия")}
     >
       <Command>
-        <CommandInput placeholder="Раздел или команда..." />
+        <CommandInput placeholder={t("Раздел или команда...")} />
         <CommandList>
-          <CommandEmpty>Ничего не найдено</CommandEmpty>
-          <CommandGroup heading="Разделы">
+          <CommandEmpty>{t("Ничего не найдено")}</CommandEmpty>
+          <CommandGroup heading={t("Разделы")}>
             {[...NAV_ITEMS, SETTINGS_ITEM].map(({ section, label, icon: Icon, shortcut }) => (
-              <CommandItem key={section} value={label} onSelect={run(() => navigate(section))}>
+              <CommandItem key={section} value={t(label)} onSelect={run(() => navigate(section))}>
                 <Icon strokeWidth={1.75} />
-                {label}
+                {t(label)}
                 <CommandShortcut>{shortcut}</CommandShortcut>
               </CommandItem>
             ))}
           </CommandGroup>
-          <CommandGroup heading="Организация">
-            <CommandItem value="Требует решения" onSelect={run(() => navigate("organize", "decisions"))}>
+          <CommandGroup heading={t("Организация")}>
+            <CommandItem value={t("Требует решения")} onSelect={run(() => navigate("organize", "decisions"))}>
               <CircleHelp strokeWidth={1.75} />
-              Требует решения
+              {t("Требует решения")}
             </CommandItem>
-            <CommandItem value="Входящие" onSelect={run(() => navigate("organize", "inbox"))}>
+            <CommandItem value={t("Входящие")} onSelect={run(() => navigate("organize", "inbox"))}>
               <Inbox strokeWidth={1.75} />
-              Входящие
+              {t("Входящие")}
             </CommandItem>
-            <CommandItem value="Разобрать папку" onSelect={run(() => navigate("organize", "runs"))}>
+            <CommandItem value={t("Разобрать папку")} onSelect={run(() => navigate("organize", "runs"))}>
               <FolderSearch strokeWidth={1.75} />
-              Разобрать папку
+              {t("Разобрать папку")}
             </CommandItem>
-            <CommandItem value="Журнал организации" onSelect={run(() => navigate("organize", "journal"))}>
+            <CommandItem value={t("Журнал организации")} onSelect={run(() => navigate("organize", "journal"))}>
               <History strokeWidth={1.75} />
-              Журнал организации
+              {t("Журнал организации")}
             </CommandItem>
           </CommandGroup>
-          <CommandGroup heading="Настройки">
-            <CommandItem value="Шаблоны путей" onSelect={run(() => navigate("settings", "library"))}>
+          <CommandGroup heading={t("Настройки")}>
+            <CommandItem value={t("Шаблоны путей")} onSelect={run(() => navigate("settings", "library"))}>
               <Braces strokeWidth={1.75} />
-              Шаблоны путей
+              {t("Шаблоны путей")}
             </CommandItem>
-            <CommandItem value="Ключи API" onSelect={run(() => navigate("settings", "keys"))}>
+            <CommandItem value={t("Ключи API")} onSelect={run(() => navigate("settings", "keys"))}>
               <KeyRound strokeWidth={1.75} />
-              Ключи API
+              {t("Ключи API")}
             </CommandItem>
-            <CommandItem value="Инструменты и yt-dlp" onSelect={run(() => navigate("settings", "tools"))}>
+            <CommandItem value={t("Инструменты и yt-dlp")} onSelect={run(() => navigate("settings", "tools"))}>
               <Wrench strokeWidth={1.75} />
-              Инструменты и yt-dlp
+              {t("Инструменты и yt-dlp")}
             </CommandItem>
           </CommandGroup>
-          <CommandGroup heading="Оформление">
+          <CommandGroup heading={t("Оформление")}>
             <CommandItem value={sidebarLabel} onSelect={run(toggleSidebar)}>
               <PanelLeft strokeWidth={1.75} />
               {sidebarLabel}

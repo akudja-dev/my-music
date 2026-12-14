@@ -4,6 +4,8 @@ import { type BackendState, restartBackend } from "@/api/backend"
 import type { SocketStatus } from "@/api/events"
 import { Button } from "@/components/ui/button"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { t } from "@/i18n"
+import { useT } from "@/i18n/useT"
 import { openLogs } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { useConnection } from "@/stores/connection"
@@ -23,15 +25,15 @@ export function bannerView(
 ): BannerView | null {
   switch (backend.state) {
     case "failed":
-      return { tone: "error", message: `Сервис не запускается: ${backend.message}`, actions: true }
+      return { tone: "error", message: t("Сервис не запускается: {message}", { message: backend.message }), actions: true }
     case "restarting":
-      return { tone: "warning", message: "Соединение потеряно, перезапускаю сервис...", actions: false }
+      return { tone: "warning", message: t("Соединение потеряно, перезапускаю сервис..."), actions: false }
     case "starting":
-      if (everConnected) return { tone: "warning", message: "Перезапускаю сервис...", actions: false }
-      return slowStart ? { tone: "info", message: "Запускаю сервис...", actions: false } : null
+      if (everConnected) return { tone: "warning", message: t("Перезапускаю сервис..."), actions: false }
+      return slowStart ? { tone: "info", message: t("Запускаю сервис..."), actions: false } : null
     case "ready":
       return everConnected && socket !== "open"
-        ? { tone: "warning", message: "Соединение потеряно, переподключаюсь...", actions: false }
+        ? { tone: "warning", message: t("Соединение потеряно, переподключаюсь..."), actions: false }
         : null
   }
 }
@@ -43,6 +45,7 @@ const TONES: Record<BannerView["tone"], string> = {
 }
 
 export function ConnectionBanner() {
+  const t = useT()
   const backend = useConnection((state) => state.backend)
   const socket = useConnection((state) => state.socket)
   const everConnected = useConnection((state) => state.everConnected)
@@ -80,11 +83,11 @@ export function ConnectionBanner() {
         <div className="flex shrink-0 gap-2">
           <Button size="sm" variant="outline" onClick={() => void openLogs()}>
             <FileText />
-            Открыть логи
+            {t("Открыть логи")}
           </Button>
           <Button size="sm" disabled={restarting} onClick={() => void restart()}>
             <RotateCw />
-            Перезапустить
+            {t("Перезапустить")}
           </Button>
         </div>
       )}

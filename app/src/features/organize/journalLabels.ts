@@ -1,4 +1,5 @@
 import type { Journal, UndoCounts } from "@/api/runs"
+import { t } from "@/i18n"
 
 const SOURCES: Record<string, string> = {
   download: "Загрузка",
@@ -8,7 +9,7 @@ const SOURCES: Record<string, string> = {
 }
 
 export function journalSource(source: string): string {
-  return SOURCES[source] ?? "Прогон"
+  return SOURCES[source] ? t(SOURCES[source], undefined, "status") : t("Прогон", undefined, "status")
 }
 
 const OPERATIONS: Record<string, string> = {
@@ -21,7 +22,7 @@ const OPERATIONS: Record<string, string> = {
 }
 
 export function operationLabel(op: string): string {
-  return OPERATIONS[op] ?? op
+  return OPERATIONS[op] ? t(OPERATIONS[op], undefined, "status") : op
 }
 
 function count(value: unknown): number {
@@ -40,6 +41,10 @@ export function journalCounts(journal: Pick<Journal, "counts">): { moved: number
 
 /** Что вернёт откат: итог сухого прогона для подтверждения. */
 export function undoSummary(counts: UndoCounts): string {
-  const base = `Вернётся файлов: ${counts.moves}, теги: ${counts.tags}, обложки: ${counts.covers}, папки: ${counts.dirs}.`
-  return counts.errors ? `${base} Не получится: ${counts.errors}.` : base
+  const base = t(
+    "Вернётся файлов: {moves}, теги: {tags}, обложки: {covers}, папки: {dirs}.",
+    { moves: counts.moves, tags: counts.tags, covers: counts.covers, dirs: counts.dirs },
+    "status",
+  )
+  return counts.errors ? `${base} ${t("Не получится: {errors}.", { errors: counts.errors }, "status")}` : base
 }

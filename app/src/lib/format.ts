@@ -1,7 +1,17 @@
-/** Форматирование чисел, длительностей, размеров и дат по-русски. */
+/** Форматирование чисел, длительностей, размеров и дат на языке интерфейса. */
 
-const BYTE_UNITS = ["Б", "КБ", "МБ", "ГБ", "ТБ"] as const
+import { t } from "@/i18n"
+import { getLocale } from "@/i18n/locale"
+
+const BYTE_UNITS = {
+  ru: ["Б", "КБ", "МБ", "ГБ", "ТБ"],
+  en: ["B", "KB", "MB", "GB", "TB"],
+} as const
 const NBSP = "\u00a0"
+
+function tag(): string {
+  return getLocale() === "en" ? "en-US" : "ru-RU"
+}
 
 /** 245 -> "4:05", 3725 -> "1:02:05"; пустое значение -> "-:--". */
 export function formatDuration(seconds: number | null | undefined): string {
@@ -16,20 +26,21 @@ export function formatDuration(seconds: number | null | undefined): string {
 /** 1536 -> "1,5 КБ" с неразрывным пробелом; до 100 единиц одна цифра после запятой. */
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return "-"
+  const units = BYTE_UNITS[getLocale()]
   let value = bytes
   let unit = 0
-  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+  while (value >= 1024 && unit < units.length - 1) {
     value /= 1024
     unit += 1
   }
   const digits = unit === 0 || value >= 100 ? 0 : 1
-  const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits }).format(value)
-  return `${number}${NBSP}${BYTE_UNITS[unit]}`
+  const number = new Intl.NumberFormat(tag(), { maximumFractionDigits: digits }).format(value)
+  return `${number}${NBSP}${units[unit]}`
 }
 
 export function formatSpeed(bytesPerSecond: number | null | undefined): string {
   if (bytesPerSecond == null || !Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return ""
-  return `${formatBytes(bytesPerSecond)}/с`
+  return `${formatBytes(bytesPerSecond)}${getLocale() === "en" ? "/s" : "/с"}`
 }
 
 /** Доля 0..1 в проценты: 0.426 -> "43%". */
@@ -48,13 +59,17 @@ export const DISCS: PluralForms = ["диск", "диска", "дисков"]
 
 /** Форма слова для числа: 1 трек, 2 трека, 5 треков, 11 треков, 21 трек. */
 export function plural(count: number, forms: PluralForms): string {
+  if (getLocale() === "en") {
+    const word = new Intl.PluralRules("en").select(Math.abs(Math.trunc(count))) === "one" ? forms[0] : forms[2]
+    return t(word)
+  }
   const n = Math.abs(Math.trunc(count))
   const lastTwo = n % 100
   const last = n % 10
-  if (lastTwo >= 11 && lastTwo <= 14) return forms[2]
-  if (last === 1) return forms[0]
-  if (last >= 2 && last <= 4) return forms[1]
-  return forms[2]
+  if (lastTwo >= 11 && lastTwo <= 14) return t(forms[2])
+  if (last === 1) return t(forms[0])
+  if (last >= 2 && last <= 4) return t(forms[1])
+  return t(forms[2])
 }
 
 export function countLabel(count: number, forms: PluralForms): string {
@@ -63,10 +78,12 @@ export function countLabel(count: number, forms: PluralForms): string {
 
 /** Первая буква заглавная: заметки бэкенда приходят строчными. */
 export function capitalize(text: string): string {
-  return text ? text.charAt(0).toLocaleUpperCase("ru") + text.slice(1) : text
+  return text ? text.charAt(0).toLocaleUpperCase(getLocale() === "en" ? "en" : "ru") + text.slice(1) : text
 }
 
-const timeFormat = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" })
+function timeFormat(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(tag(), { hour: "2-digit", minute: "2-digit" })
+}
 
 function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
@@ -78,7 +95,7 @@ export function formatDate(date: Date, now: Date = new Date()): string {
     date.getFullYear() === now.getFullYear()
       ? { day: "numeric", month: "short" }
       : { day: "numeric", month: "short", year: "numeric" }
-  return new Intl.DateTimeFormat("ru-RU", options).format(date)
+  return new Intl.DateTimeFormat(tag(), options).format(date)
 }
 
 /** «только что», «15 мин назад», «3 ч назад», «сегодня, 08:30», «вчера, 20:15», дата. */
@@ -87,13 +104,15 @@ export function formatRelative(iso: string | null | undefined, now: Date = new D
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ""
   const seconds = Math.round((now.getTime() - date.getTime()) / 1000)
-  if (seconds < 45) return "только что"
-  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} мин назад`
+  if (seconds < 45) return t("только что")
+  if (seconds < 3600) return t("{minutes} мин назад", { minutes: Math.max(1, Math.round(seconds / 60)) })
   if (sameDay(date, now)) {
-    return seconds < 6 * 3600 ? `${Math.floor(seconds / 3600)} ч назад` : `сегодня, ${timeFormat.format(date)}`
+    return seconds < 6 * 3600
+      ? t("{hours} ч назад", { hours: Math.floor(seconds / 3600) })
+      : t("сегодня, {time}", { time: timeFormat().format(date) })
   }
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
-  if (sameDay(date, yesterday)) return `вчера, ${timeFormat.format(date)}`
+  if (sameDay(date, yesterday)) return t("вчера, {time}", { time: timeFormat().format(date) })
   return formatDate(date, now)
 }

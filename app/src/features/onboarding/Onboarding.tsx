@@ -3,6 +3,7 @@ import { AppMark } from "@/components/common/AppMark"
 import { TitleBar } from "@/components/shell/TitleBar"
 import { Button } from "@/components/ui/button"
 import { useSaveSettings } from "@/features/settings/useSaveSettings"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import { useNavigation } from "@/stores/navigation"
 import { KeysStep } from "./KeysStep"
@@ -17,6 +18,7 @@ const STEPS = [
 
 /** Мастер первого запуска: библиотека, ключи, инструменты. Любой шаг можно пропустить, всё есть в настройках. */
 export function Onboarding() {
+  const t = useT()
   const [step, setStep] = useState(0)
   const { save, pending } = useSaveSettings()
   const last = step === STEPS.length - 1
@@ -40,12 +42,12 @@ export function Onboarding() {
         <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-6 px-8 pt-10 pb-12">
           <header className="grid grid-cols-1 gap-2">
             <AppMark className="size-10" />
-            <h1 className="text-display font-semibold tracking-tight">Добро пожаловать в My Music</h1>
+            <h1 className="text-display font-semibold tracking-tight">{t("Добро пожаловать в My Music")}</h1>
             <p className="text-body text-muted-foreground">
-              Три коротких шага. Любой можно пропустить и вернуться к нему в настройках.
+              {t("Три коротких шага. Любой можно пропустить и вернуться к нему в настройках.")}
             </p>
           </header>
-          <ol aria-label="Шаги настройки" className="grid grid-cols-3 gap-2">
+          <ol aria-label={t("Шаги настройки")} className="grid grid-cols-3 gap-2">
             {STEPS.map((item, index) => (
               <li
                 key={item.title}
@@ -55,26 +57,26 @@ export function Onboarding() {
                   index === step ? "border-primary/50 bg-primary/5" : "border-border",
                 )}
               >
-                <span className="text-caption text-muted-foreground">Шаг {index + 1}</span>
-                <span className="font-medium">{item.title}</span>
-                <span className="text-caption text-muted-foreground">{item.hint}</span>
+                <span className="text-caption text-muted-foreground">{t("Шаг {step}", { step: index + 1 })}</span>
+                <span className="font-medium">{t(item.title)}</span>
+                <span className="text-caption text-muted-foreground">{t(item.hint)}</span>
               </li>
             ))}
           </ol>
-          <section aria-label={current.title} className="grid grid-cols-1 gap-4">
+          <section aria-label={t(current.title)} className="grid grid-cols-1 gap-4">
             <Step />
           </section>
           <footer className="flex flex-wrap items-center gap-2">
             {step > 0 && (
               <Button variant="ghost" onClick={() => setStep(step - 1)}>
-                Назад
+                {t("Назад")}
               </Button>
             )}
             <Button variant="ghost" className="ml-auto" disabled={pending} onClick={finish}>
-              Пропустить настройку
+              {t("Пропустить настройку")}
             </Button>
             <Button disabled={pending} onClick={next}>
-              {last ? "Начать работу" : "Далее"}
+              {last ? t("Начать работу") : t("Далее")}
             </Button>
           </footer>
         </div>

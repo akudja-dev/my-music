@@ -1,4 +1,5 @@
 import type { DownloadOptions, FormatInfo } from "@/api/downloads"
+import { t } from "@/i18n"
 
 type Codec = "opus" | "aac" | "mp3" | "flac" | "vorbis" | "other"
 
@@ -16,12 +17,12 @@ export function codecOf(format: Pick<FormatInfo, "acodec" | "ext"> | null): { co
   for (const [pattern, codec, label] of CODECS) {
     if (pattern.test(raw)) return { codec, label }
   }
-  return { codec: "other", label: format?.ext ? format.ext.toUpperCase() : "аудио" }
+  return { codec: "other", label: format?.ext ? format.ext.toUpperCase() : t("аудио") }
 }
 
 /** «Opus 160 kbps»; без сведений о потоке общая подпись. */
 export function streamLabel(format: FormatInfo | null): string {
-  if (!format) return "исходного потока"
+  if (!format) return t("исходного потока")
   const { label } = codecOf(format)
   return format.abr ? `${label} ${Math.round(format.abr)} kbps` : label
 }
@@ -36,7 +37,7 @@ const TARGETS: Record<Exclude<DownloadOptions["format"], "original">, { codec: C
     mp3: { codec: "mp3", label: (options) => (options.mp3_quality === "v0" ? "MP3 V0" : "MP3 320 kbps") },
     m4a: { codec: "aac", label: () => "AAC 256 kbps" },
     opus: { codec: "opus", label: () => "Opus 160 kbps" },
-    flac: { codec: "flac", label: () => "FLAC без потерь" },
+    flac: { codec: "flac", label: () => t("FLAC без потерь") },
   }
 
 export interface Outcome {
@@ -48,21 +49,26 @@ export interface Outcome {
 export function describeOutcome(options: DownloadOptions, source: FormatInfo | null): Outcome {
   if (options.format === "original") {
     return {
-      text: source ? `${streamLabel(source)}, без перекодирования` : "Лучший аудиопоток без перекодирования",
+      text: source
+        ? t("{stream}, без перекодирования", { stream: streamLabel(source) })
+        : t("Лучший аудиопоток без перекодирования"),
       reencode: false,
     }
   }
   const target = TARGETS[options.format]
   if (source && codecOf(source).codec === target.codec) {
-    return { text: `${streamLabel(source)}, без перекодирования`, reencode: false }
+    return { text: t("{stream}, без перекодирования", { stream: streamLabel(source) }), reencode: false }
   }
   return {
-    text: `${target.label(options)}, перекодирование из ${streamLabel(source)}, качество не вырастет`,
+    text: t("{target}, перекодирование из {source}, качество не вырастет", {
+      target: target.label(options),
+      source: streamLabel(source),
+    }),
     reencode: true,
   }
 }
 
 /** Шаги для панели «Скачать»: формат, обработка, входящие, автоорганизация. */
 export function downloadSteps(outcomeText: string, autoOrganize: boolean, extra: readonly string[] = []): string[] {
-  return [outcomeText, ...extra, "Входящие", ...(autoOrganize ? ["автоорганизация"] : [])]
+  return [outcomeText, ...extra, t("Входящие"), ...(autoOrganize ? [t("автоорганизация")] : [])]
 }

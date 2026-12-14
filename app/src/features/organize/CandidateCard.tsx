@@ -4,6 +4,7 @@ import type { Candidate } from "@/api/organize"
 import { CoverArt } from "@/components/common/CoverArt"
 import { IconAction } from "@/components/common/IconAction"
 import { Kbd } from "@/components/common/Kbd"
+import { useT } from "@/i18n/useT"
 import { openUrl } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { candidateFacts } from "./labels"
@@ -19,6 +20,7 @@ interface CandidateCardProps {
 
 /** Кандидат-релиз: обложка, альбом и исполнитель, факты, скор с разбивкой, ссылка на MusicBrainz. */
 export function CandidateCard({ candidate, index, selected, onSelect }: CandidateCardProps) {
+  const t = useT()
   const musicbrainz = candidate.musicbrainz_url
   const cover = candidate.release_id
     ? releaseCoverUrl(candidate.release_id, candidate.artist, candidate.title)
@@ -49,7 +51,7 @@ export function CandidateCard({ candidate, index, selected, onSelect }: Candidat
       </button>
       <ScoreBadge score={candidate.score} breakdown={candidate.breakdown} />
       {musicbrainz && (
-        <IconAction label="Открыть в MusicBrainz" icon={ExternalLink} onClick={() => void openUrl(musicbrainz)} />
+        <IconAction label={t("Открыть в MusicBrainz")} icon={ExternalLink} onClick={() => void openUrl(musicbrainz)} />
       )}
     </div>
   )

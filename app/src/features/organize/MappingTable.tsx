@@ -1,5 +1,6 @@
 import { TriangleAlert } from "lucide-react"
 import type { Candidate, GroupFile } from "@/api/organize"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import { DURATION_TOLERANCE, formatDiff, mapFiles, trackNumber } from "./labels"
 
@@ -8,21 +9,22 @@ const MISSING_SHOWN = 5
 
 /** Какой файл ляжет на какой трек выбранного релиза; далёкие длительности и пропуски подсвечены. */
 export function MappingTable({ files, candidate }: { files: GroupFile[]; candidate: Candidate }) {
+  const t = useT()
   const { rows, missing } = mapFiles(files, candidate)
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <table className="w-full table-fixed text-small">
-        <caption className="sr-only">Сопоставление файлов с треками релиза</caption>
+        <caption className="sr-only">{t("Сопоставление файлов с треками релиза")}</caption>
         <thead className="bg-muted/50 text-caption text-muted-foreground">
           <tr>
             <th scope="col" className="w-1/2 px-3 py-2 text-left font-medium">
-              Файл
+              {t("Файл")}
             </th>
             <th scope="col" className="px-3 py-2 text-left font-medium">
-              Трек релиза
+              {t("Трек релиза")}
             </th>
             <th scope="col" className="w-24 px-3 py-2 text-right font-medium">
-              Разница
+              {t("Разница")}
             </th>
           </tr>
         </thead>
@@ -36,7 +38,7 @@ export function MappingTable({ files, candidate }: { files: GroupFile[]; candida
                 {row.track ? (
                   `${trackNumber(row.track)}. ${row.track.title}`
                 ) : (
-                  <span className="font-medium text-warning">Не сопоставлен</span>
+                  <span className="font-medium text-warning">{t("Не сопоставлен")}</span>
                 )}
               </td>
               <td
@@ -50,7 +52,7 @@ export function MappingTable({ files, candidate }: { files: GroupFile[]; candida
                     {row.far && (
                       <TriangleAlert
                         role="img"
-                        aria-label={`Расхождение больше ${DURATION_TOLERANCE} с`}
+                        aria-label={t("Расхождение больше {seconds} с", { seconds: DURATION_TOLERANCE })}
                         className="size-3.5"
                         strokeWidth={1.75}
                       />
@@ -65,12 +67,14 @@ export function MappingTable({ files, candidate }: { files: GroupFile[]; candida
       </table>
       {missing.length > 0 && (
         <p className="border-t border-border px-3 py-2 text-caption text-muted-foreground">
-          {missing.length > MISSING_SHOWN ? `Без файла (${missing.length}): ` : "Без файла: "}
+          {missing.length > MISSING_SHOWN
+            ? t("Без файла ({count}): ", { count: missing.length })
+            : t("Без файла: ")}
           {missing
             .slice(0, MISSING_SHOWN)
             .map((track) => `${trackNumber(track)}. ${track.title}`)
             .join(", ")}
-          {missing.length > MISSING_SHOWN && ` и ещё ${missing.length - MISSING_SHOWN}`}
+          {missing.length > MISSING_SHOWN && t(" и ещё {count}", { count: missing.length - MISSING_SHOWN })}
         </p>
       )}
     </div>

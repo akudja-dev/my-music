@@ -6,6 +6,7 @@ import type { Job, JobItem } from "@/api/types"
 import { ProgressBar } from "@/components/common/ProgressBar"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/useT"
 import { formatSpeed } from "@/lib/format"
 import { revealPath } from "@/lib/platform"
 import { ItemError } from "./ItemError"
@@ -17,6 +18,7 @@ const ROW_HEIGHT = 44
 
 /** Треки плейлиста внутри карточки: состояние каждого, прогресс, ошибки. */
 export function JobItems({ job }: { job: Job }) {
+  const t = useT()
   const command = useJobCommand()
   const mutate = command.mutate
   const jobId = job.id
@@ -27,7 +29,7 @@ export function JobItems({ job }: { job: Job }) {
   return job.items.length > VIRTUAL_FROM ? (
     <VirtualItems job={job} numbers={numbers} onRetry={onRetry} />
   ) : (
-    <ol aria-label={`Треки: ${job.title}`} className="mt-1 grid grid-cols-1 gap-0.5">
+    <ol aria-label={t("Треки: {title}", { title: job.title })} className="mt-1 grid grid-cols-1 gap-0.5">
       {job.items.map((item, index) => (
         <ItemRow key={item.id} item={item} number={numbers[index]} onRetry={onRetry} />
       ))}
@@ -36,6 +38,7 @@ export function JobItems({ job }: { job: Job }) {
 }
 
 function VirtualItems({ job, numbers, onRetry }: { job: Job; numbers: number[]; onRetry: () => void }) {
+  const t = useT()
   const parent = useRef<HTMLDivElement>(null)
   const virtualizer = useVirtualizer({
     count: job.items.length,
@@ -47,7 +50,7 @@ function VirtualItems({ job, numbers, onRetry }: { job: Job; numbers: number[]; 
     <div
       ref={parent}
       role="list"
-      aria-label={`Треки: ${job.title}`}
+      aria-label={t("Треки: {title}", { title: job.title })}
       className="mt-1 max-h-[420px] overflow-y-auto"
     >
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
@@ -79,6 +82,7 @@ interface ItemRowProps {
 
 /** Номер: трек альбома, иначе место в задании (idx бэкенда с единицы и у глав бывает 1001). */
 const ItemRow = memo(function ItemRow({ item, number, onRetry, style, measure, virtual }: ItemRowProps) {
+  const t = useT()
   const status = itemStatus(item)
   const title = item.tags.title ?? item.title ?? item.url
   const path = item.final_path ?? (item.state === "done" ? item.file_path : null)
@@ -95,7 +99,7 @@ const ItemRow = memo(function ItemRow({ item, number, onRetry, style, measure, v
         <div className="min-w-0 flex-1">
           <p className="truncate text-small">{title}</p>
           {item.state === "downloading" && (
-            <ProgressBar value={item.progress} label={`Прогресс: ${title}`} className="mt-1" />
+            <ProgressBar value={item.progress} label={t("Прогресс: {title}", { title })} className="mt-1" />
           )}
         </div>
         {item.state === "downloading" && item.speed ? (
@@ -108,8 +112,8 @@ const ItemRow = memo(function ItemRow({ item, number, onRetry, style, measure, v
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label={`Показать в проводнике: ${title}`}
-            title="Показать в проводнике"
+            aria-label={t("Показать в проводнике: {title}", { title })}
+            title={t("Показать в проводнике")}
             onClick={() => void revealPath(path)}
           >
             <FolderOpen />

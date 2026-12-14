@@ -1,6 +1,7 @@
 import { Check, CircleAlert, CircleCheck, CircleHelp, CircleMinus, CircleSlash, type LucideIcon, UserCheck } from "lucide-react"
 import type { Group } from "@/api/organize"
 import type { StatusTone } from "@/components/common/StatusBadge"
+import { t } from "@/i18n"
 
 export interface GroupStatusView {
   label: string
@@ -22,7 +23,8 @@ const GROUP_STATUS: Record<string, GroupStatusView> = {
 export const GROUP_STATUS_ORDER = ["auto", "chosen", "accepted", "ask", "unsorted", "skipped", "error"] as const
 
 export function groupStatus(status: string): GroupStatusView {
-  return GROUP_STATUS[status] ?? { label: status, tone: "muted", icon: CircleMinus }
+  const view = GROUP_STATUS[status]
+  return view ? { ...view, label: t(view.label, undefined, "status") } : { label: status, tone: "muted", icon: CircleMinus }
 }
 
 /** Отмечены сразу: опознанное надёжно, выбранное пользователем и принятое как есть. */
@@ -74,7 +76,11 @@ const STAGES: Record<string, string> = {
 }
 
 export function stageLabel(stage: string | null): string {
-  return stage ? (STAGES[stage] ?? stage) : "Подготовка"
+  return stage
+    ? STAGES[stage]
+      ? t(STAGES[stage], undefined, "status")
+      : stage
+    : t("Подготовка", undefined, "status")
 }
 
 /** Стадии разбора для режима: отпечатки отдельной стадией только в режиме «только отпечаток». */
@@ -90,7 +96,7 @@ const RUN_STATES: Record<string, string> = {
 }
 
 export function runStateLabel(state: string): string {
-  return RUN_STATES[state] ?? state
+  return RUN_STATES[state] ? t(RUN_STATES[state], undefined, "status") : state
 }
 
 const MODES: Record<string, string> = {
@@ -100,7 +106,7 @@ const MODES: Record<string, string> = {
 }
 
 export function modeLabel(mode: string): string {
-  return MODES[mode] ?? mode
+  return MODES[mode] ? t(MODES[mode], undefined, "status") : mode
 }
 
 function trimSlashes(path: string): string {
@@ -112,7 +118,7 @@ export function relativeTo(path: string, root: string): string {
   const base = trimSlashes(root)
   const lower = path.toLowerCase()
   const baseLower = base.toLowerCase()
-  if (trimSlashes(lower) === baseLower) return "корень папки"
+  if (trimSlashes(lower) === baseLower) return t("корень папки", undefined, "status")
   if (lower.startsWith(`${baseLower}\\`) || lower.startsWith(`${baseLower}/`)) return path.slice(base.length + 1)
   return path
 }
@@ -161,11 +167,11 @@ const TAG_FIELDS: Record<string, string> = {
 }
 
 export function tagFieldLabel(field: string): string {
-  return TAG_FIELDS[field] ?? field
+  return TAG_FIELDS[field] ? t(TAG_FIELDS[field], undefined, "status") : field
 }
 
 /** Значение тега для «старое -> новое»: пустое так и называется. */
 export function formatTagValue(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "пусто"
+  if (value === null || value === undefined || value === "") return t("пусто", undefined, "status")
   return String(value)
 }

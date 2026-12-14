@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useT } from "@/i18n/useT"
 import { FILES, countLabel, formatPercent } from "@/lib/format"
 import { openUrl } from "@/lib/platform"
 import { type PredictionTone, candidateMeta, predictionStatus } from "./prediction"
@@ -24,20 +25,23 @@ interface PredictionCardProps {
 
 /** «Как будет сохранено»: прогноз релиза, обложки и путей, подписанный как прогноз. */
 export function PredictionCard({ query, idle = false, action }: PredictionCardProps) {
+  const t = useT()
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Как будет сохранено</CardTitle>
-        <CardDescription>Прогноз по MusicBrainz; окончательно решит организация после загрузки</CardDescription>
+        <CardTitle>{t("Как будет сохранено")}</CardTitle>
+        <CardDescription>
+          {t("Прогноз по MusicBrainz; окончательно решит организация после загрузки")}
+        </CardDescription>
         {action && <CardAction>{action}</CardAction>}
       </CardHeader>
       <CardContent>
         {idle ? (
           <p className="text-small text-muted-foreground">
-            Проверка найдёт релиз и покажет, куда лягут файлы и какая будет обложка.
+            {t("Проверка найдёт релиз и покажет, куда лягут файлы и какая будет обложка.")}
           </p>
         ) : query.isPending ? (
-          <div aria-busy="true" aria-label="Ищу релиз" className="grid grid-cols-1 gap-3">
+          <div aria-busy="true" aria-label={t("Ищу релиз")} className="grid grid-cols-1 gap-3">
             <Skeleton className="h-6 w-44 rounded-full" />
             <div className="flex items-center gap-3">
               <Skeleton className="size-14 rounded-md" />
@@ -49,7 +53,7 @@ export function PredictionCard({ query, idle = false, action }: PredictionCardPr
           </div>
         ) : query.isError ? (
           <p role="alert" className="text-small text-destructive">
-            {errorMessage(query.error, "Прогноз не получился")}
+            {errorMessage(query.error, t("Прогноз не получился"))}
           </p>
         ) : (
           <PredictionBody prediction={query.data} />
@@ -60,6 +64,7 @@ export function PredictionCard({ query, idle = false, action }: PredictionCardPr
 }
 
 function PredictionBody({ prediction }: { prediction: Prediction }) {
+  const t = useT()
   const status = predictionStatus(prediction.status)
   const match = prediction.match
   const paths = prediction.tracks.map((track) => track.target_relative)
@@ -84,14 +89,16 @@ function PredictionBody({ prediction }: { prediction: Prediction }) {
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{match.title}</p>
             <p className="truncate text-small text-muted-foreground">{candidateMeta(match)}</p>
-            <p className="text-caption text-muted-foreground tabular-nums">Совпадение {formatPercent(match.score)}</p>
+            <p className="text-caption text-muted-foreground tabular-nums">
+              {t("Совпадение {percent}", { percent: formatPercent(match.score) })}
+            </p>
           </div>
           {musicbrainz && (
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Открыть в MusicBrainz"
-              title="Открыть в MusicBrainz"
+              aria-label={t("Открыть в MusicBrainz")}
+              title={t("Открыть в MusicBrainz")}
               onClick={() => void openUrl(musicbrainz)}
             >
               <ExternalLink />
@@ -106,7 +113,9 @@ function PredictionBody({ prediction }: { prediction: Prediction }) {
               {path}
             </li>
           ))}
-          {paths.length > 4 && <li className="text-muted-foreground">и ещё {countLabel(paths.length - 4, FILES)}</li>}
+          {paths.length > 4 && (
+            <li className="text-muted-foreground">{t("и ещё {count}", { count: countLabel(paths.length - 4, FILES) })}</li>
+          )}
         </ul>
       )}
     </div>

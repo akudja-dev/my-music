@@ -1,4 +1,5 @@
 import createClient, { type Client, type ClientOptions } from "openapi-fetch"
+import { t } from "@/i18n"
 import type { Endpoint } from "./backend"
 import type { paths } from "./schema"
 import type { DeepRequired, ErrorInfo } from "./types"
@@ -38,7 +39,7 @@ export function errorMessage(status: number, detail: unknown): string {
       .filter(Boolean)
     if (parts.length) return parts.join("; ")
   }
-  return status === 0 ? "Нет соединения с сервисом" : `Ошибка сервиса (${status})`
+  return status === 0 ? t("Нет соединения с сервисом") : t("Ошибка сервиса ({status})", { status })
 }
 
 let endpoint: Endpoint | null = null
@@ -57,7 +58,7 @@ export function currentEndpoint(): Endpoint | null {
 }
 
 export function api(): Client<paths> {
-  if (!client) throw new ApiError(0, "Сервис ещё не запущен")
+  if (!client) throw new ApiError(0, t("Сервис ещё не запущен"))
   return client
 }
 
@@ -91,7 +92,7 @@ export async function call<T>(
   // 204 это законный пустой ответ: удаление пресета, задания, разбора.
   const emptyOk = result.response.status === 204 || result.response.status === 205
   if (!emptyOk && (result.data === undefined || result.data === null)) {
-    throw new ApiError(result.response.status, "Сервис вернул пустой ответ")
+    throw new ApiError(result.response.status, t("Сервис вернул пустой ответ"))
   }
   return result.data as DeepRequired<T>
 }

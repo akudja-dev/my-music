@@ -13,6 +13,7 @@ import { useSettings } from "@/api/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
+import { useT } from "@/i18n/useT"
 import { errorMessage } from "@/lib/errors"
 import { TRACKS, countLabel, formatDuration } from "@/lib/format"
 import { SOURCE_LABELS, sourceOf } from "@/lib/url"
@@ -31,6 +32,7 @@ import { type EditableTags, tagPatch, toEditable } from "./tags"
 
 /** Превью одиночного трека: шапка, метаданные, прогноз, главы, опции и «Скачать». */
 export function TrackPreview({ probe }: { probe: ProbeResult }) {
+  const t = useT()
   const entry = probe.entries[0]
   const [tags, setTags] = useState<EditableTags>(() => toEditable(entry.tags))
   const [splitChapters, setSplitChapters] = useState(false)
@@ -62,7 +64,9 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
 
   const source = bestFormat(probe.formats)
   const outcome = describeOutcome(download.options, source)
-  const extra = splitChapters ? [`разбивка на ${countLabel(probe.chapters.length, TRACKS)} по главам`] : []
+  const extra = splitChapters
+    ? [t("разбивка на {tracks} по главам", { tracks: countLabel(probe.chapters.length, TRACKS) })]
+    : []
   const cover = entry.cover_url ?? probe.cover_url ?? entry.thumbnail ?? probe.thumbnail
   const title = tags.title.trim() || entry.title
   const subtitle = tags.artist.trim() || entry.uploader
@@ -79,12 +83,12 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
       },
       {
         onSuccess: (job) => {
-          toast.success(`«${job.title}» в очереди`, {
-            action: { label: "Открыть очередь", onClick: () => navigate("queue") },
+          toast.success(t("«{title}» в очереди", { title: job.title }), {
+            action: { label: t("Открыть очередь"), onClick: () => navigate("queue") },
           })
           reset()
         },
-        onError: (error) => toast.error(errorMessage(error, "Не удалось поставить в очередь")),
+        onError: (error) => toast.error(errorMessage(error, t("Не удалось поставить в очередь"))),
       },
     )
 
@@ -117,7 +121,9 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
         <Alert className="mt-6">
           <Library />
           <AlertTitle>
-            {duplicate.same_album ? "Этот трек уже есть в медиатеке" : "Похоже, этот трек уже есть в медиатеке"}
+            {duplicate.same_album
+              ? t("Этот трек уже есть в медиатеке")
+              : t("Похоже, этот трек уже есть в медиатеке")}
           </AlertTitle>
           <AlertDescription>
             <span className="break-all font-mono text-caption">{duplicate.path}</span>
@@ -134,7 +140,7 @@ export function TrackPreview({ probe }: { probe: ProbeResult }) {
       </div>
       <DownloadBar
         steps={downloadSteps(outcome.text, autoOrganize, extra)}
-        label={duplicate ? "Скачать повторно" : "Скачать"}
+        label={duplicate ? t("Скачать повторно") : t("Скачать")}
         busy={createJob.isPending}
         onDownload={start}
       />

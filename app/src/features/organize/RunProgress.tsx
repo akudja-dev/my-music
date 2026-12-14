@@ -2,6 +2,7 @@ import { ChevronRight, Circle, CircleCheck, LoaderCircle } from "lucide-react"
 import type { Run } from "@/api/runs"
 import { ProgressBar } from "@/components/common/ProgressBar"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/useT"
 import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useRunClock } from "@/stores/runClock"
@@ -15,11 +16,12 @@ interface RunProgressProps {
 
 /** Ход разбора: стадии, «N из M», оставшееся время, сколько групп готово, «Прервать». */
 export function RunProgress({ run, canceling, onCancel }: RunProgressProps) {
+  const t = useT()
   const eta = useRunClock((state) => state.clocks[run.id]?.eta ?? null)
   const stages = runStages(run.mode)
   const current = run.stage ? stages.indexOf(run.stage) : -1
   return (
-    <section aria-label="Ход разбора" className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4">
+    <section aria-label={t("Ход разбора")} className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4">
       <ol className="flex flex-wrap items-center gap-2 text-small">
         {stages.map((stage, index) => {
           const state = index < current ? "done" : index === current ? "current" : "pending"
@@ -52,19 +54,17 @@ export function RunProgress({ run, canceling, onCancel }: RunProgressProps) {
           )
         })}
       </ol>
-      <ProgressBar value={run.total ? run.current / run.total : 0} label={`${stageLabel(run.stage)}: ход`} />
+      <ProgressBar value={run.total ? run.current / run.total : 0} label={t("{stage}: ход", { stage: stageLabel(run.stage) })} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
         {run.total ? (
-          <span className="tabular-nums">
-            {run.current} из {run.total}
-          </span>
+          <span className="tabular-nums">{t("{current} из {total}", { current: run.current, total: run.total })}</span>
         ) : (
-          <span>Считаю файлы...</span>
+          <span>{t("Считаю файлы...")}</span>
         )}
-        {eta !== null && <span className="tabular-nums">осталось ~{formatDuration(eta)}</span>}
-        <span>Групп разобрано: {run.groups.length}</span>
+        {eta !== null && <span className="tabular-nums">{t("осталось ~{duration}", { duration: formatDuration(eta) })}</span>}
+        <span>{t("Групп разобрано: {count}", { count: run.groups.length })}</span>
         <Button size="sm" variant="outline" className="ml-auto" disabled={canceling} onClick={onCancel}>
-          {canceling ? "Прерываю..." : "Прервать"}
+          {canceling ? t("Прерываю...") : t("Прервать")}
         </Button>
       </div>
     </section>

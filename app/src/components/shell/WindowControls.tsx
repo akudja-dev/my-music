@@ -1,4 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window"
+import { useT } from "@/i18n/useT"
 import { isTauri } from "@/lib/platform"
 import { useWindowMaximized } from "@/lib/windowState"
 import { cn } from "@/lib/utils"
@@ -8,19 +9,20 @@ const GLYPH = { minimize: "", maximize: "", restore: "", close: "" }
 
 /** Кнопки окна в стиле Windows 11: 46x40, закрытие краснеет. Вне Tauri не рисуются. */
 export function WindowControls() {
+  const t = useT()
   const maximized = useWindowMaximized()
 
   if (!isTauri()) return null
   const appWindow = getCurrentWindow()
   return (
     <div className="flex h-full self-stretch">
-      <ChromeButton label="Свернуть" glyph={GLYPH.minimize} onClick={() => void appWindow.minimize()} />
+      <ChromeButton label={t("Свернуть")} glyph={GLYPH.minimize} onClick={() => void appWindow.minimize()} />
       <ChromeButton
-        label={maximized ? "Восстановить" : "Развернуть"}
+        label={maximized ? t("Восстановить") : t("Развернуть")}
         glyph={maximized ? GLYPH.restore : GLYPH.maximize}
         onClick={() => void appWindow.toggleMaximize()}
       />
-      <ChromeButton label="Закрыть" glyph={GLYPH.close} danger onClick={() => void appWindow.close()} />
+      <ChromeButton label={t("Закрыть")} glyph={GLYPH.close} danger onClick={() => void appWindow.close()} />
     </div>
   )
 }

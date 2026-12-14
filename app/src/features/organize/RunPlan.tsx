@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { useT } from "@/i18n/useT"
 import { errorMessage } from "@/lib/errors"
 import { FILES, GROUPS, countLabel } from "@/lib/format"
 import { RunDecisionDialog } from "./RunDecisionDialog"
@@ -37,6 +38,7 @@ interface RunPlanProps {
 
 /** План разбора: сводка и фильтры, группы с отметками, панель «Применить выбранное». */
 export function RunPlan({ run, canApply }: RunPlanProps) {
+  const t = useT()
   const resolve = useResolveInRun(run.id)
   const apply = useApplyRun(run.id)
   const [status, setStatus] = useState<string>(ALL)
@@ -76,7 +78,7 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
     if (!deciding) return
     resolve.mutateAsync({ groupId: deciding, choice }).then(
       () => setDeciding(null),
-      (error: unknown) => toast.error(errorMessage(error, "Не удалось применить выбор")),
+      (error: unknown) => toast.error(errorMessage(error, t("Не удалось применить выбор"))),
     )
   }
   const confirm = () => {
@@ -86,15 +88,18 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
     apply.mutateAsync(ids).then(
       (result) => {
         toastWithUndo(
-          `Применено: ${countLabel(result.applied.length, GROUPS)}, перемещено ${countLabel(result.files_moved, FILES)}`,
+          t("Применено: {groups}, перемещено {files}", {
+            groups: countLabel(result.applied.length, GROUPS),
+            files: countLabel(result.files_moved, FILES),
+          }),
           result.journal,
         )
         if (result.missing.length) {
-          toast.warning(`Пропущено: ${countLabel(result.missing.length, GROUPS)}, файлов уже нет на месте`)
+          toast.warning(t("Пропущено: {groups}, файлов уже нет на месте", { groups: countLabel(result.missing.length, GROUPS) }))
         }
-        if (result.cancelled) toast.info("Применение прервано, остальное осталось как было")
+        if (result.cancelled) toast.info(t("Применение прервано, остальное осталось как было"))
       },
-      (error: unknown) => toast.error(errorMessage(error, "Не удалось применить план")),
+      (error: unknown) => toast.error(errorMessage(error, t("Не удалось применить план"))),
     )
   }
 
@@ -106,7 +111,7 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
           variant="outline"
           size="sm"
           spacing={0}
-          aria-label="Статус"
+          aria-label={t("Статус")}
           value={status}
           onValueChange={(value) => {
             if (!value) return
@@ -114,8 +119,8 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
             setLimit(PAGE)
           }}
         >
-          <ToggleGroupItem value={ALL} aria-label={`Все: ${run.groups.length}`} className={SELECTED}>
-            Все {run.groups.length}
+          <ToggleGroupItem value={ALL} aria-label={t("Все: {count}", { count: run.groups.length })} className={SELECTED}>
+            {t("Все {count}", { count: run.groups.length })}
           </ToggleGroupItem>
           {/* Выбранный фильтр не пропадает, даже когда его группы закончились: решённая спорная уходит в «Выбрано». */}
           {GROUP_STATUS_ORDER.filter((key) => counts.has(key) || key === status).map((key) => (
@@ -136,8 +141,8 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
           />
           <Input
             type="search"
-            aria-label="Поиск в плане"
-            placeholder="Группа или папка"
+            aria-label={t("Поиск в плане")}
+            placeholder={t("Группа или папка")}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)
@@ -164,26 +169,31 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
           </div>
           {visible.length > limit && (
             <Button variant="outline" className="justify-self-center" onClick={() => setLimit(limit + PAGE)}>
-              Показать ещё
+              {t("Показать ещё")}
             </Button>
           )}
         </div>
       ) : (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-small text-muted-foreground">
           {!run.groups.length
-            ? "Группы появятся по мере разбора"
+            ? t("Группы появятся по мере разбора")
             : status !== ALL && !counts.has(status)
-              ? "В этом фильтре групп не осталось"
-              : "Ничего не нашлось"}
+              ? t("В этом фильтре групп не осталось")
+              : t("Ничего не нашлось")}
         </p>
       )}
 
       <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-popover/95 p-2.5 shadow-lg backdrop-blur">
         <p className="text-small text-muted-foreground">
           {totals.groups
-            ? `Выбрано: ${countLabel(totals.groups, GROUPS)}. Переедет файлов: ${totals.moved}, теги: ${totals.tagged}, обложки: ${totals.covers}`
-            : "Ничего не выбрано"}
-          {!canApply && ". Применить можно, когда разбор закончится"}
+            ? t("Выбрано: {groups}. Переедет файлов: {moved}, теги: {tagged}, обложки: {covers}", {
+                groups: countLabel(totals.groups, GROUPS),
+                moved: totals.moved,
+                tagged: totals.tagged,
+                covers: totals.covers,
+              })
+            : t("Ничего не выбрано")}
+          {!canApply && t(". Применить можно, когда разбор закончится")}
         </p>
         <Button
           className="ml-auto"
@@ -191,7 +201,7 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
           onClick={() => setConfirming(true)}
         >
           {apply.isPending ? <LoaderCircle className="animate-spin" /> : <Check />}
-          Применить выбранное ({countLabel(totals.files, FILES)})
+          {t("Применить выбранное ({count})", { count: countLabel(totals.files, FILES) })}
         </Button>
       </div>
 
@@ -206,14 +216,17 @@ export function RunPlan({ run, canApply }: RunPlanProps) {
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Применить план?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Применить план?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {`Групп: ${totals.groups}. Переедет файлов: ${totals.moved}, теги изменятся у ${totals.tagged}, обложки получат ${totals.covers}. Отменить можно из тоста или в журнале.`}
+              {t(
+                "Групп: {groups}. Переедет файлов: {moved}, теги изменятся у {tagged}, обложки получат {covers}. Отменить можно из тоста или в журнале.",
+                { groups: totals.groups, moved: totals.moved, tagged: totals.tagged, covers: totals.covers },
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Не применять</AlertDialogCancel>
-            <AlertDialogAction onClick={confirm}>Применить</AlertDialogAction>
+            <AlertDialogCancel>{t("Не применять")}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirm}>{t("Применить")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

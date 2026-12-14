@@ -6,6 +6,7 @@ import { ErrorNotice } from "@/components/common/ErrorNotice"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { useT } from "@/i18n/useT"
 import { useNavigation } from "@/stores/navigation"
 import { DecisionList } from "./DecisionList"
 import { DecisionPanel } from "./DecisionPanel"
@@ -18,6 +19,7 @@ interface Selection {
 
 /** Вкладка «Требует решения»: список спорных групп и панель решения по выбранной. */
 export function DecisionsTab() {
+  const t = useT()
   const decisions = useDecisions()
   const setTab = useNavigation((state) => state.setTab)
   const [selection, setSelection] = useState<Selection>({ id: null, index: 0 })
@@ -30,11 +32,11 @@ export function DecisionsTab() {
     return (
       <EmptyState
         icon={CircleCheck}
-        title="Решать нечего"
-        description="Здесь появятся загрузки, для которых нашлось несколько похожих релизов"
+        title={t("Решать нечего")}
+        description={t("Здесь появятся загрузки, для которых нашлось несколько похожих релизов")}
         action={
           <Button variant="outline" onClick={() => setTab("organize", "inbox")}>
-            Открыть входящие
+            {t("Открыть входящие")}
           </Button>
         }
       />
@@ -62,8 +64,9 @@ export function DecisionsTab() {
 }
 
 function DecisionsSkeleton() {
+  const t = useT()
   return (
-    <div aria-busy="true" aria-label="Загружаю решения" className="grid grid-cols-[320px_minmax(0,1fr)] gap-6">
+    <div aria-busy="true" aria-label={t("Загружаю решения")} className="grid grid-cols-[320px_minmax(0,1fr)] gap-6">
       <div className="grid grid-cols-1 gap-1">
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} className="h-14 rounded-lg" />

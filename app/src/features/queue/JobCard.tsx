@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/common/StatusBadge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { useT } from "@/i18n/useT"
 import { TRACKS, countLabel, formatDuration, formatRelative, formatSpeed } from "@/lib/format"
 import { revealPath } from "@/lib/platform"
 import { cn } from "@/lib/utils"
@@ -30,6 +31,7 @@ const ACTIONS: Record<Exclude<JobAction, "decide">, { label: string; icon: Lucid
 
 /** Карточка задания: обложка, статус, прогресс, скорость, действия; плейлист раскрывается до треков. */
 export function JobCard({ job }: { job: Job }) {
+  const t = useT()
   const status = jobStatus(job)
   const stats = transferStats(job)
   const command = useJobCommand()
@@ -42,7 +44,7 @@ export function JobCard({ job }: { job: Job }) {
   const busy = command.isPending || remove.isPending
 
   const send = (name: JobCommand) =>
-    command.mutate({ id: job.id, command: name }, { onError: (error) => toast.error(errorMessage(error, "Действие не удалось")) })
+    command.mutate({ id: job.id, command: name }, { onError: (error) => toast.error(errorMessage(error, t("Действие не удалось"))) })
 
   const perform = (action: JobAction) => {
     switch (action) {
@@ -53,11 +55,11 @@ export function JobCard({ job }: { job: Job }) {
         send(action)
         return
       case "remove":
-        remove.mutate(job.id, { onError: (error) => toast.error(errorMessage(error, "Действие не удалось")) })
+        remove.mutate(job.id, { onError: (error) => toast.error(errorMessage(error, t("Действие не удалось"))) })
         return
       case "reveal": {
         const path = revealTarget(job)
-        if (path) void revealPath(path).catch((error: unknown) => toast.error(errorMessage(error, "Действие не удалось")))
+        if (path) void revealPath(path).catch((error: unknown) => toast.error(errorMessage(error, t("Действие не удалось"))))
         return
       }
       case "decide":
@@ -74,7 +76,7 @@ export function JobCard({ job }: { job: Job }) {
             <h3 className="truncate font-medium">{job.title}</h3>
             {playlist && (
               <Badge variant="outline" className="shrink-0 font-normal">
-                {job.mode === "album" ? "Альбом" : "Плейлист"}, {countLabel(job.counts.total, TRACKS)}
+                {t(job.mode === "album" ? "Альбом" : "Плейлист")}, {countLabel(job.counts.total, TRACKS)}
               </Badge>
             )}
           </div>
@@ -84,7 +86,7 @@ export function JobCard({ job }: { job: Job }) {
               {status.label}
             </StatusBadge>
             {stats.speed !== null && <span className="tabular-nums">{formatSpeed(stats.speed)}</span>}
-            {stats.eta !== null && <span className="tabular-nums">осталось {formatDuration(stats.eta)}</span>}
+            {stats.eta !== null && <span className="tabular-nums">{t("осталось {duration}", { duration: formatDuration(stats.eta) })}</span>}
             <span>{formatRelative(job.created_at)}</span>
           </div>
         </div>
@@ -93,12 +95,12 @@ export function JobCard({ job }: { job: Job }) {
             action === "decide" ? (
               <Button key={action} size="sm" onClick={() => perform(action)}>
                 <CircleHelp />
-                Перейти к решению
+                {t("Перейти к решению")}
               </Button>
             ) : (
               <IconAction
                 key={action}
-                label={ACTIONS[action].label}
+                label={t(ACTIONS[action].label)}
                 icon={ACTIONS[action].icon}
                 disabled={busy}
                 onClick={() => perform(action)}
@@ -110,7 +112,7 @@ export function JobCard({ job }: { job: Job }) {
       {inFlight && (
         <ProgressBar
           value={job.progress}
-          label={`Прогресс: ${job.title}`}
+          label={t("Прогресс: {title}", { title: job.title })}
           tone={job.state === "paused" ? "muted" : "primary"}
           className="mt-3"
         />
@@ -121,7 +123,7 @@ export function JobCard({ job }: { job: Job }) {
           <CollapsibleTrigger asChild>
             <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground">
               <ChevronDown className={cn("transition-transform duration-180", open && "rotate-180")} />
-              Треки ({job.counts.total})
+              {t("Треки ({count})", { count: job.counts.total })}
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent>

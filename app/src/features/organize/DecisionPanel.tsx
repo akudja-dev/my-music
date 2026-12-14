@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
 import { type HotkeyMap, useHotkeys } from "@/hooks/useHotkeys"
+import { useT } from "@/i18n/useT"
 import { FILES, countLabel } from "@/lib/format"
 import { revealPath } from "@/lib/platform"
 import { CandidateCard } from "./CandidateCard"
@@ -34,6 +35,7 @@ function onCandidate(target: EventTarget | null): boolean {
 
 /** Решение по спорной группе: файлы, кандидаты, сопоставление и действия с клавишами 1-5, Enter, S, стрелки. */
 export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
+  const t = useT()
   const detail = useDecision(summary.group_id)
   const resolve = useResolveDecision()
   const [picked, setPicked] = useState(0)
@@ -50,15 +52,22 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
         setManual(false)
         toastWithUndo(done, result.journal)
       },
-      (error: unknown) => toast.error(errorMessage(error, "Не удалось применить решение")),
+      (error: unknown) => toast.error(errorMessage(error, t("Не удалось применить решение"))),
     )
   }
   const apply = () => {
     if (chosen) {
-      decide({ kind: "release", value: chosen.release_id }, `«${summary.title}» в библиотеке как «${chosen.title}»`)
+      decide(
+        { kind: "release", value: chosen.release_id },
+        t("«{title}» в библиотеке как «{release}»", { title: summary.title, release: chosen.title }),
+      )
     }
   }
-  const skip = () => decide({ kind: "skip" }, `«${summary.title}» пропущено и запомнено: файлы остались во входящих`)
+  const skip = () =>
+    decide(
+      { kind: "skip" },
+      t("«{title}» пропущено и запомнено: файлы остались во входящих", { title: summary.title }),
+    )
 
   const hotkeys: HotkeyMap = {
     Enter: (event) => {
@@ -90,11 +99,12 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
             {summary.title}
           </h2>
           <p className="mt-1 text-small text-muted-foreground">
-            {countLabel(group.files.length, FILES)} во входящих{group.reason ? `: ${group.reason}` : ""}
+            {t("{count} во входящих", { count: countLabel(group.files.length, FILES) })}
+            {group.reason ? `: ${group.reason}` : ""}
           </p>
         </div>
         <IconAction
-          label="Показать в проводнике"
+          label={t("Показать в проводнике")}
           icon={FolderOpen}
           onClick={() => void revealPath(group.files[0]?.path ?? group.source_dir)}
         />
@@ -102,13 +112,13 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
       <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section aria-labelledby="decision-files" className="grid grid-cols-1 gap-2">
           <h3 id="decision-files" className="text-subtitle font-semibold">
-            Файлы
+            {t("Файлы")}
           </h3>
           <GroupFiles files={group.files} />
         </section>
         <section aria-labelledby="decision-candidates" className="grid grid-cols-1 gap-2">
           <h3 id="decision-candidates" className="text-subtitle font-semibold">
-            Кандидаты
+            {t("Кандидаты")}
           </h3>
           {candidates.length ? (
             <div className="grid grid-cols-1 gap-2">
@@ -124,7 +134,7 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-border p-4 text-small text-muted-foreground">
-              Кандидатов нет: укажите релиз вручную или пропустите группу.
+              {t("Кандидатов нет: укажите релиз вручную или пропустите группу.")}
             </p>
           )}
         </section>
@@ -132,7 +142,7 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
       {chosen && (
         <section aria-labelledby="decision-mapping" className="grid grid-cols-1 gap-2">
           <h3 id="decision-mapping" className="text-subtitle font-semibold">
-            Сопоставление с «{chosen.title}»
+            {t("Сопоставление с «{title}»", { title: chosen.title })}
           </h3>
           <MappingTable files={group.files} candidate={chosen} />
         </section>
@@ -140,29 +150,32 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
       <div className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-popover/95 p-2.5 shadow-lg backdrop-blur">
         <Button disabled={!chosen || resolve.isPending} onClick={apply}>
           {resolve.isPending ? <LoaderCircle className="animate-spin" /> : <Check />}
-          Применить
+          {t("Применить")}
           <Kbd className="border-primary-foreground/25 bg-primary-foreground/15 text-primary-foreground">Enter</Kbd>
         </Button>
         <Button variant="outline" disabled={resolve.isPending} onClick={skip}>
           <SkipForward />
-          Пропустить
+          {t("Пропустить")}
           <Kbd>S</Kbd>
         </Button>
         <Button variant="ghost" disabled={resolve.isPending} onClick={() => setManual(true)}>
-          Указать релиз...
+          {t("Указать релиз...")}
         </Button>
         <p className="ml-auto hidden items-center gap-1 text-caption text-muted-foreground xl:flex">
-          <Kbd>1</Kbd>-<Kbd>5</Kbd> кандидат, <Kbd>↑</Kbd>
-          <Kbd>↓</Kbd> группы
+          <Kbd>1</Kbd>-<Kbd>5</Kbd> {t("кандидат")}, <Kbd>↑</Kbd>
+          <Kbd>↓</Kbd> {t("группы")}
         </p>
       </div>
       <ReleaseDialog
         open={manual}
         onOpenChange={setManual}
-        description={`Релиз для «${summary.title}»: файлы лягут по его трекам и тегам.`}
+        description={t("Релиз для «{title}»: файлы лягут по его трекам и тегам.", { title: summary.title })}
         pending={resolve.isPending}
         onSubmit={(releaseId) =>
-          decide({ kind: "musicbrainz", value: releaseId }, `«${summary.title}» в библиотеке по указанному релизу`)
+          decide(
+            { kind: "musicbrainz", value: releaseId },
+            t("«{title}» в библиотеке по указанному релизу", { title: summary.title }),
+          )
         }
       />
     </section>
@@ -170,8 +183,9 @@ export function DecisionPanel({ summary, onMove }: DecisionPanelProps) {
 }
 
 function PanelSkeleton() {
+  const t = useT()
   return (
-    <div aria-busy="true" aria-label="Разбираю группу" className="grid grid-cols-1 gap-4">
+    <div aria-busy="true" aria-label={t("Разбираю группу")} className="grid grid-cols-1 gap-4">
       <Skeleton className="h-7 w-2/3" />
       <div className="grid grid-cols-1 gap-2">
         {Array.from({ length: 3 }, (_, index) => (

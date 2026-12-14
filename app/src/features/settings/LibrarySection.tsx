@@ -4,6 +4,7 @@ import { useSettings } from "@/api/queries"
 import { SettingRow } from "@/components/common/SettingRow"
 import { Button } from "@/components/ui/button"
 import { joinPath } from "@/features/organize/runLabels"
+import { useT } from "@/i18n/useT"
 import { pickFolder } from "@/lib/platform"
 import { CollectionSetting } from "./CollectionSetting"
 import { CommitInput } from "./CommitInput"
@@ -14,6 +15,7 @@ import { useSaveSettings } from "./useSaveSettings"
 
 /** Библиотека: папка, входящие, медиатека и шаблоны путей. */
 export function LibrarySection() {
+  const t = useT()
   const settings = useSettings().data
   const { save } = useSaveSettings()
   if (!settings) return <SectionSkeleton />
@@ -21,38 +23,38 @@ export function LibrarySection() {
   const templates = templatesOf(library)
 
   const choose = async () => {
-    const picked = await pickFolder("Папка библиотеки", library.root ?? undefined)
-    if (picked && (await save({ library: { root: picked } }))) toast.success("Папка библиотеки сохранена")
+    const picked = await pickFolder(t("Папка библиотеки"), library.root ?? undefined)
+    if (picked && (await save({ library: { root: picked } }))) toast.success(t("Папка библиотеки сохранена"))
   }
 
   return (
     <>
-      <SettingsGroup title="Папки">
+      <SettingsGroup title={t("Папки")}>
         <SettingRow
-          title="Папка библиотеки"
+          title={t("Папка библиотеки")}
           description={
             library.root ? (
               <span className="break-all font-mono text-caption">{library.root}</span>
             ) : (
-              "Не выбрана: загрузки ждут во входящих, а организация недоступна"
+              t("Не выбрана: загрузки ждут во входящих, а организация недоступна")
             )
           }
         >
           <Button variant="outline" onClick={() => void choose()}>
             <FolderOpen />
-            {library.root ? "Изменить..." : "Выбрать..."}
+            {library.root ? t("Изменить...") : t("Выбрать...")}
           </Button>
         </SettingRow>
         <SettingRow
-          title="Папка входящих"
+          title={t("Папка входящих")}
           description={
             library.root
-              ? `Новые загрузки ждут здесь: ${joinPath(library.root, library.inbox_name)}`
-              : "Новые загрузки ждут здесь, пока их не разберут"
+              ? t("Новые загрузки ждут здесь: {path}", { path: joinPath(library.root, library.inbox_name) })
+              : t("Новые загрузки ждут здесь, пока их не разберут")
           }
         >
           <CommitInput
-            label="Папка входящих"
+            label={t("Папка входящих")}
             value={library.inbox_name}
             validate={inboxNameError}
             className="w-48"

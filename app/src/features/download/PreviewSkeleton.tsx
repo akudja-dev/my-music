@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { useT } from "@/i18n/useT"
 
 /** Скелетон превью: появляется, только если проба идёт дольше 300 мс. */
 export function PreviewSkeleton() {
+  const t = useT()
   return (
-    <div aria-busy="true" aria-label="Загружаю превью" className="animate-rise-in">
+    <div aria-busy="true" aria-label={t("Загружаю превью")} className="animate-rise-in">
       <div className="flex flex-col gap-6 rounded-2xl border border-border p-6 sm:flex-row sm:items-end">
         <Skeleton className="size-60 rounded-xl" />
         <div className="flex flex-1 flex-col gap-3 pb-1">

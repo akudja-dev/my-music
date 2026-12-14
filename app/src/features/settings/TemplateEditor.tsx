@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { prettyPath } from "@/features/organize/runLabels"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
+import { useT } from "@/i18n/useT"
 import { capitalize } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { DEFAULT_TEMPLATES, EXAMPLE_LABELS, TEMPLATE_FIELDS, TEMPLATE_ROWS, insertAt, sameTemplates } from "./labels"
@@ -18,6 +19,7 @@ import { useSaveSettings } from "./useSaveSettings"
  * по правилам music-tidy, поэтому он совпадает с будущими путями. Сохраняется всё разом.
  */
 export function TemplateEditor({ saved }: { saved: TemplateSet }) {
+  const t = useT()
   const baseId = useId()
   const [draft, setDraft] = useState<TemplateSet>(saved)
   const [active, setActive] = useState<TemplateName>("album_dir")
@@ -48,24 +50,24 @@ export function TemplateEditor({ saved }: { saved: TemplateSet }) {
 
   const submit = () => {
     void save({ library: draft }).then((ok) => {
-      if (ok) toast.success("Шаблоны путей сохранены")
+      if (ok) toast.success(t("Шаблоны путей сохранены"))
     })
   }
 
   return (
     <SettingsGroup
-      title="Шаблоны путей"
-      description="Как music-tidy называет папки и файлы. Поля в фигурных скобках заменяются тегами трека."
+      title={t("Шаблоны путей")}
+      description={t("Как music-tidy называет папки и файлы. Поля в фигурных скобках заменяются тегами трека.")}
     >
       <div className="grid grid-cols-1 gap-3 pb-3">
-        <div role="group" aria-label="Поля для шаблона" className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-caption text-muted-foreground">Вставить поле:</span>
+        <div role="group" aria-label={t("Поля для шаблона")} className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-caption text-muted-foreground">{t("Вставить поле:")}</span>
           {TEMPLATE_FIELDS.map((field) => (
             <button
               key={field.token}
               type="button"
               title={field.label}
-              aria-label={`Вставить поле: ${field.label}`}
+              aria-label={t("Вставить поле: {label}", { label: field.label })}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => insert(field.token)}
               className="rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-caption transition-colors duration-120 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -119,13 +121,13 @@ export function TemplateEditor({ saved }: { saved: TemplateSet }) {
         })}
       </div>
       <div className="grid grid-cols-1 gap-1.5 py-3">
-        <p className="text-small font-medium">Пример</p>
-        <dl aria-label="Пример путей" className="grid grid-cols-[180px_minmax(0,1fr)] gap-x-3 gap-y-1 text-small">
+        <p className="text-small font-medium">{t("Пример")}</p>
+        <dl aria-label={t("Пример путей")} className="grid grid-cols-[180px_minmax(0,1fr)] gap-x-3 gap-y-1 text-small">
           {examples.map((example) => (
             <Fragment key={example.kind}>
               <dt className="text-muted-foreground">{EXAMPLE_LABELS[example.kind]}</dt>
               <dd className={cn("break-all font-mono text-caption", !example.path && "text-muted-foreground")}>
-                {example.path ? prettyPath(example.path) : "исправьте ошибку в шаблоне"}
+                {example.path ? prettyPath(example.path) : t("исправьте ошибку в шаблоне")}
               </dd>
             </Fragment>
           ))}
@@ -133,13 +135,13 @@ export function TemplateEditor({ saved }: { saved: TemplateSet }) {
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
         <Button variant="ghost" disabled={sameTemplates(draft, DEFAULT_TEMPLATES)} onClick={() => setDraft(DEFAULT_TEMPLATES)}>
-          Стандартные
+          {t("Стандартные")}
         </Button>
         <Button variant="outline" disabled={!dirty} onClick={() => setDraft(saved)}>
-          Отменить изменения
+          {t("Отменить изменения")}
         </Button>
         <Button disabled={!dirty || pending || !checked || broken} onClick={submit}>
-          Сохранить шаблоны
+          {t("Сохранить шаблоны")}
         </Button>
       </div>
     </SettingsGroup>

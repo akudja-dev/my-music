@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { useT } from "@/i18n/useT"
 import { formatRelative } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useNavigation } from "@/stores/navigation"
@@ -15,6 +16,7 @@ import { journalCounts, journalSource } from "./journalLabels"
 
 /** Вкладка «Журнал»: прогоны организации слева, операции выбранного и откат справа. */
 export function JournalTab() {
+  const t = useT()
   const journals = useJournals()
   const setTab = useNavigation((state) => state.setTab)
   const [selected, setSelected] = useState<string | null>(null)
@@ -27,11 +29,11 @@ export function JournalTab() {
     return (
       <EmptyState
         icon={History}
-        title="Журнал пуст"
-        description="Здесь появятся прогоны организации: после загрузок, решений, входящих и разбора папок"
+        title={t("Журнал пуст")}
+        description={t("Здесь появятся прогоны организации: после загрузок, решений, входящих и разбора папок")}
         action={
           <Button variant="outline" onClick={() => setTab("organize", "runs")}>
-            Разобрать папку
+            {t("Разобрать папку")}
           </Button>
         }
       />
@@ -41,7 +43,7 @@ export function JournalTab() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
-      <ul aria-label="Прогоны" className="grid grid-cols-1 gap-1">
+      <ul aria-label={t("Прогоны")} className="grid grid-cols-1 gap-1">
         {list.map((journal) => (
           <li key={journal.name}>
             <JournalRow
@@ -58,6 +60,7 @@ export function JournalTab() {
 }
 
 function JournalRow({ journal, selected, onSelect }: { journal: Journal; selected: boolean; onSelect: () => void }) {
+  const t = useT()
   const counts = journalCounts(journal)
   return (
     <button
@@ -75,16 +78,21 @@ function JournalRow({ journal, selected, onSelect }: { journal: Journal; selecte
           <span className="truncate font-medium">{journal.title ?? journal.name}</span>
         </p>
         <p className="truncate text-caption text-muted-foreground tabular-nums">
-          {formatRelative(journal.created_at)}, перемещено {counts.moved}, теги {counts.tagged}, обложки {counts.covers}
+          {t("{when}, перемещено {moved}, теги {tagged}, обложки {covers}", {
+            when: formatRelative(journal.created_at),
+            moved: counts.moved,
+            tagged: counts.tagged,
+            covers: counts.covers,
+          })}
         </p>
       </div>
       {journal.undone_at ? (
         <StatusBadge tone="muted" icon={Undo2}>
-          Отменён
+          {t("Отменён")}
         </StatusBadge>
       ) : (
         <StatusBadge tone="success" icon={CircleCheck}>
-          Применён
+          {t("Применён")}
         </StatusBadge>
       )}
     </button>
@@ -92,8 +100,13 @@ function JournalRow({ journal, selected, onSelect }: { journal: Journal; selecte
 }
 
 function JournalSkeleton() {
+  const t = useT()
   return (
-    <div aria-busy="true" aria-label="Загружаю журнал" className="grid grid-cols-[minmax(0,1fr)_320px] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div
+      aria-busy="true"
+      aria-label={t("Загружаю журнал")}
+      className="grid grid-cols-[minmax(0,1fr)_320px] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]"
+    >
       <div className="grid grid-cols-1 gap-1">
         {Array.from({ length: 5 }, (_, index) => (
           <Skeleton key={index} className="h-14 rounded-lg" />

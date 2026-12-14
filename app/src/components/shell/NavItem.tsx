@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import { CountBadge } from "@/components/common/CountBadge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 
 interface NavItemProps {
@@ -15,7 +16,8 @@ interface NavItemProps {
 
 /** Пункт бокового меню: выбранный залит основным цветом. */
 export function NavItem({ label, icon: Icon, collapsed, onClick, active = false, badge = 0, shortcut }: NavItemProps) {
-  const name = badge > 0 ? `${label}: ${badge}` : collapsed ? label : undefined
+  const t = useT()
+  const name = badge > 0 ? t("{label}: {badge}", { label, badge }) : collapsed ? label : undefined
   const button = (
     <button
       type="button"

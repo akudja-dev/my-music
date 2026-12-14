@@ -6,6 +6,7 @@ import { type ToolName, type ToolStatus, useInstallTool } from "@/api/settings"
 import { ProgressBar } from "@/components/common/ProgressBar"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/useT"
 import { errorMessage } from "@/lib/errors"
 import { capitalize } from "@/lib/format"
 import { pickFile } from "@/lib/platform"
@@ -21,6 +22,7 @@ interface ToolRowProps {
 
 /** Программа: найдена ли, откуда и какая версия; установка с ходом, свой путь. */
 export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
+  const t = useT()
   // Имя приходит из схемы: новый инструмент на бэкенде не должен дать undefined в подписи.
   const name = status.name as ToolName
   const event = useToolsActivity((state) => state.installs[status.name])
@@ -28,14 +30,14 @@ export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
   const { save } = useSaveSettings()
   const client = useQueryClient()
   const label = toolLabel(status.name)
-  const purpose = status.name in TOOL_PURPOSES ? TOOL_PURPOSES[name] : "Внешняя программа для загрузок"
+  const purpose = status.name in TOOL_PURPOSES ? TOOL_PURPOSES[name] : t("Внешняя программа для загрузок")
   const finished = event?.state === "done" || event?.state === "error"
   const busy = installing(event) || install.isPending || (busyOnServer && !finished)
   const progress = installProgress(event)
   const canInstall = status.installable && (!status.found || status.source === "tools")
   const meta = [
     name === "js_runtime" ? status.detail : null,
-    status.version ? `версия ${status.version}` : null,
+    status.version ? t("версия {version}", { version: status.version }) : null,
     toolSource(status.source),
     status.path,
   ]
@@ -45,9 +47,9 @@ export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
   const runInstall = () => {
     install.mutateAsync(name).then(
       (result) => {
-        if (!result.started) toast.info(`${label} уже ставится`)
+        if (!result.started) toast.info(t("{label} уже ставится", { label }))
       },
-      (error: unknown) => toast.error(errorMessage(error, `Не удалось начать установку ${label}`)),
+      (error: unknown) => toast.error(errorMessage(error, t("Не удалось начать установку {label}", { label }))),
     )
   }
 
@@ -56,7 +58,7 @@ export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
   }
 
   const choose = async () => {
-    const picked = await pickFile(`Где лежит ${label}`, [{ name: "Программа", extensions: ["exe"] }])
+    const picked = await pickFile(t("Где лежит {label}", { label }), [{ name: t("Программа"), extensions: ["exe"] }])
     if (picked) await setPath(picked)
   }
 
@@ -70,25 +72,25 @@ export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
         <div className="flex flex-wrap items-center justify-end gap-2">
           {status.found ? (
             <StatusBadge tone="success" icon={CircleCheck}>
-              Найден
+              {t("Найден")}
             </StatusBadge>
           ) : (
             <StatusBadge tone="warning" icon={TriangleAlert}>
-              Не найден
+              {t("Не найден")}
             </StatusBadge>
           )}
           {canInstall && (
             <Button size="sm" variant={status.found ? "outline" : "default"} disabled={busy} onClick={runInstall}>
               {busy ? <LoaderCircle className="animate-spin" /> : <Download />}
-              {status.found ? "Переустановить" : "Установить"}
+              {status.found ? t("Переустановить") : t("Установить")}
             </Button>
           )}
           <Button size="sm" variant="ghost" onClick={() => void choose()}>
-            Указать путь...
+            {t("Указать путь...")}
           </Button>
           {status.source === "settings" && (
             <Button size="sm" variant="ghost" onClick={() => void setPath(null)}>
-              Сбросить путь
+              {t("Сбросить путь")}
             </Button>
           )}
         </div>
@@ -108,10 +110,10 @@ export function ToolRow({ status, busy: busyOnServer }: ToolRowProps) {
         (progress === null ? (
           <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
             <LoaderCircle className="size-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-            Скачиваю {label}...
+            {t("Скачиваю {label}...", { label })}
           </p>
         ) : (
-          <ProgressBar value={progress} label={`Установка ${label}`} />
+          <ProgressBar value={progress} label={t("Установка {label}", { label })} />
         ))}
     </div>
   )

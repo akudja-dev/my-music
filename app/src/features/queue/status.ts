@@ -15,6 +15,7 @@ import {
 import { ACTIVE_JOB_STATES } from "@/api/cache"
 import type { Job, JobItem } from "@/api/types"
 import type { StatusTone } from "@/components/common/StatusBadge"
+import { t } from "@/i18n"
 import { capitalize } from "@/lib/format"
 
 export interface StatusView {
@@ -27,22 +28,32 @@ export interface StatusView {
 
 /** Что показать у задания: загрузка, затем организация и её итог. */
 export function jobStatus(job: Job): StatusView {
-  const progress = job.kind === "playlist" ? `: ${job.counts.done} из ${job.counts.total}` : ""
+  const progress = job.kind === "playlist" ? { done: job.counts.done, total: job.counts.total } : null
   switch (job.state) {
     case "queued":
-      return { label: "В очереди", tone: "muted", icon: Clock }
+      return { label: t("В очереди", undefined, "status"), tone: "muted", icon: Clock }
     case "paused":
-      return { label: "Пауза", tone: "muted", icon: Pause }
+      return { label: t("Пауза", undefined, "status"), tone: "muted", icon: Pause }
     case "canceled":
-      return { label: "Отменено", tone: "muted", icon: Ban }
+      return { label: t("Отменено", undefined, "status"), tone: "muted", icon: Ban }
     case "failed":
-      return { label: "Ошибка", tone: "destructive", icon: OctagonAlert }
+      return { label: t("Ошибка", undefined, "status"), tone: "destructive", icon: OctagonAlert }
     case "running": {
       const downloading = job.items.some((item) => item.state === "downloading")
       const processing = job.items.some((item) => item.state === "processing")
-      return processing && !downloading
-        ? { label: `Обработка${progress}`, tone: "primary", icon: LoaderCircle, spin: true }
-        : { label: `Загрузка${progress}`, tone: "primary", icon: ArrowDownToLine }
+      if (processing && !downloading) {
+        return {
+          label: progress ? t("Обработка: {done} из {total}", progress, "status") : t("Обработка", undefined, "status"),
+          tone: "primary",
+          icon: LoaderCircle,
+          spin: true,
+        }
+      }
+      return {
+        label: progress ? t("Загрузка: {done} из {total}", progress, "status") : t("Загрузка", undefined, "status"),
+        tone: "primary",
+        icon: ArrowDownToLine,
+      }
     }
     case "done":
     case "partial":
@@ -55,39 +66,48 @@ function finishedStatus(job: Job): StatusView {
   switch (job.organize_state) {
     case "pending":
     case "running":
-      return { label: "Организация", tone: "info", icon: Sparkles }
+      return { label: t("Организация", undefined, "status"), tone: "info", icon: Sparkles }
     case "needs_decision":
-      return { label: "Требует решения", tone: "warning", icon: CircleHelp }
+      return { label: t("Требует решения", undefined, "status"), tone: "warning", icon: CircleHelp }
     case "failed":
-      return { label: "Ошибка организации", tone: "destructive", icon: CircleAlert }
+      return { label: t("Ошибка организации", undefined, "status"), tone: "destructive", icon: CircleAlert }
   }
   if (job.state === "partial") {
-    return { label: `Готово частично: ${job.counts.done} из ${job.counts.total}`, tone: "warning", icon: CircleAlert }
+    return {
+      label: t("Готово частично: {done} из {total}", { done: job.counts.done, total: job.counts.total }, "status"),
+      tone: "warning",
+      icon: CircleAlert,
+    }
   }
   return job.organize_state === "done"
-    ? { label: "Готово", tone: "success", icon: CircleCheck }
-    : { label: "Во входящих", tone: "info", icon: Inbox }
+    ? { label: t("Готово", undefined, "status"), tone: "success", icon: CircleCheck }
+    : { label: t("Во входящих", undefined, "status"), tone: "info", icon: Inbox }
 }
 
 /** Состояние трека внутри задания. */
 export function itemStatus(item: JobItem): StatusView {
   switch (item.state) {
     case "queued":
-      return { label: "В очереди", tone: "muted", icon: Clock }
+      return { label: t("В очереди", undefined, "status"), tone: "muted", icon: Clock }
     case "paused":
-      return { label: "Пауза", tone: "muted", icon: Pause }
+      return { label: t("Пауза", undefined, "status"), tone: "muted", icon: Pause }
     case "canceled":
-      return { label: "Отменено", tone: "muted", icon: Ban }
+      return { label: t("Отменено", undefined, "status"), tone: "muted", icon: Ban }
     case "failed":
-      return { label: "Ошибка", tone: "destructive", icon: OctagonAlert }
+      return { label: t("Ошибка", undefined, "status"), tone: "destructive", icon: OctagonAlert }
     case "downloading":
-      return { label: "Загрузка", tone: "primary", icon: ArrowDownToLine }
+      return { label: t("Загрузка", undefined, "status"), tone: "primary", icon: ArrowDownToLine }
     case "processing":
-      return { label: item.stage ?? "Обработка", tone: "primary", icon: LoaderCircle, spin: true }
+      return {
+        label: item.stage ?? t("Обработка", undefined, "status"),
+        tone: "primary",
+        icon: LoaderCircle,
+        spin: true,
+      }
     case "done":
-      if (item.final_path) return { label: "В библиотеке", tone: "success", icon: CircleCheck }
+      if (item.final_path) return { label: t("В библиотеке", undefined, "status"), tone: "success", icon: CircleCheck }
       if (item.organize_note) return { label: capitalize(item.organize_note), tone: "info", icon: Inbox }
-      return { label: "Скачано", tone: "success", icon: CircleCheck }
+      return { label: t("Скачано", undefined, "status"), tone: "success", icon: CircleCheck }
   }
 }
 

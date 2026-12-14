@@ -2,6 +2,7 @@ import { ArrowDownToLine, FolderTree, Info, KeyRound, Library, type LucideIcon, 
 import type { ComponentType } from "react"
 import { Page } from "@/components/common/Page"
 import { PageHeader } from "@/components/common/PageHeader"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import { useNavigation } from "@/stores/navigation"
 import { AboutSection } from "./AboutSection"
@@ -32,6 +33,7 @@ const SECTIONS: readonly SectionEntry[] = [
 
 /** Настройки как в Параметрах Windows 11: разделы слева, строки с контролами справа. */
 export function SettingsPage() {
+  const t = useT()
   const tab = useNavigation((state) => state.tabs.settings)
   const setTab = useNavigation((state) => state.setTab)
   const current = SECTIONS.find((section) => section.id === tab) ?? SECTIONS[0]
@@ -39,9 +41,12 @@ export function SettingsPage() {
 
   return (
     <Page width="wide">
-      <PageHeader title="Настройки" description="Библиотека, загрузка, организация, ключи, инструменты и оформление." />
+      <PageHeader
+        title={t("Настройки")}
+        description={t("Библиотека, загрузка, организация, ключи, инструменты и оформление.")}
+      />
       <div className="grid grid-cols-[200px_minmax(0,1fr)] items-start gap-8">
-        <nav aria-label="Разделы настроек" className="sticky top-0 grid grid-cols-1 gap-0.5">
+        <nav aria-label={t("Разделы настроек")} className="sticky top-0 grid grid-cols-1 gap-0.5">
           {SECTIONS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -56,12 +61,12 @@ export function SettingsPage() {
               )}
             >
               <Icon className="size-4.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              {label}
+              {t(label)}
             </button>
           ))}
         </nav>
         <div key={current.id} className="grid min-w-0 animate-page-in grid-cols-1 gap-6">
-          <h2 className="text-title font-semibold">{current.label}</h2>
+          <h2 className="text-title font-semibold">{t(current.label)}</h2>
           <Section />
         </div>
       </div>

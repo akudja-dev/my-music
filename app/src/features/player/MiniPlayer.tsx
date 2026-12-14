@@ -4,11 +4,13 @@ import { ProgressBar } from "@/components/common/ProgressBar"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useT } from "@/i18n/useT"
 import { useNavigation } from "@/stores/navigation"
 import { usePlayer } from "./store"
 
 /** Мини-плеер в подвале бокового меню, пока что-то играет или стоит на паузе. */
 export function MiniPlayer() {
+  const t = useT()
   const track = usePlayer((state) => state.track)
   const playing = usePlayer((state) => state.playing)
   const position = usePlayer((state) => state.position)
@@ -16,7 +18,7 @@ export function MiniPlayer() {
   const collapsed = useNavigation((state) => state.sidebarCollapsed)
   if (!track) return null
   const { toggle, stop } = usePlayer.getState()
-  const label = playing ? "Пауза" : "Играть"
+  const label = playing ? t("Пауза") : t("Играть")
 
   if (collapsed) {
     return (
@@ -40,7 +42,7 @@ export function MiniPlayer() {
   }
 
   return (
-    <section aria-label="Прослушивание" className="mb-1 rounded-lg border border-border bg-card p-2 animate-rise-in">
+    <section aria-label={t("Прослушивание")} className="mb-1 rounded-lg border border-border bg-card p-2 animate-rise-in">
       <div className="flex items-center gap-2.5">
         <CoverArt src={track.cover} className="size-9" />
         <div className="min-w-0 flex-1">
@@ -50,11 +52,11 @@ export function MiniPlayer() {
         <Button size="icon-sm" variant="ghost" aria-label={label} title={label} onClick={toggle}>
           {playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
         </Button>
-        <Button size="icon-sm" variant="ghost" aria-label="Закрыть плеер" title="Закрыть плеер" onClick={stop}>
+        <Button size="icon-sm" variant="ghost" aria-label={t("Закрыть плеер")} title={t("Закрыть плеер")} onClick={stop}>
           <X />
         </Button>
       </div>
-      <ProgressBar value={duration ? position / duration : 0} label="Позиция" className="mt-2" />
+      <ProgressBar value={duration ? position / duration : 0} label={t("Позиция")} className="mt-2" />
       <VolumeControl />
     </section>
   )
@@ -62,19 +64,20 @@ export function MiniPlayer() {
 
 /** Громкость: кнопка «без звука» и ползунок; уровень общий для всех прослушиваний. */
 function VolumeControl() {
+  const t = useT()
   const volume = usePlayer((state) => state.volume)
   const muted = usePlayer((state) => state.muted)
   const { setVolume, toggleMute } = usePlayer.getState()
   const level = muted ? 0 : volume
   const Icon = level === 0 ? VolumeX : level < 0.5 ? Volume1 : Volume2
-  const label = level === 0 ? "Включить звук" : "Выключить звук"
+  const label = level === 0 ? t("Включить звук") : t("Выключить звук")
   return (
     <div className="mt-1.5 flex items-center gap-1.5">
       <Button size="icon-xs" variant="ghost" aria-label={label} title={label} onClick={toggleMute}>
         <Icon />
       </Button>
       <Slider
-        aria-label="Громкость"
+        aria-label={t("Громкость")}
         className="flex-1"
         min={0}
         max={100}

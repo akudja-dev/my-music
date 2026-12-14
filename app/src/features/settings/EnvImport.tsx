@@ -3,11 +3,13 @@ import { toast } from "sonner"
 import { useEnvCandidate, useImportEnv } from "@/api/settings"
 import { SettingRow } from "@/components/common/SettingRow"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/useT"
 import { pickFile } from "@/lib/platform"
 import { errorMessage } from "@/lib/errors"
 
 /** Ключи из файла .env: бэкенд сам находит файл music-tidy, или его можно выбрать. */
 export function EnvImport({ onImported }: { onImported?: () => void }) {
+  const t = useT()
   const candidate = useEnvCandidate().data?.path ?? null
   const importEnv = useImportEnv()
 
@@ -16,42 +18,44 @@ export function EnvImport({ onImported }: { onImported?: () => void }) {
       (result) => {
         onImported?.()
         toast.success(
-          result.imported.length ? `Импортировано ключей: ${result.imported.length}` : "В файле нет ключей Last.fm и AcoustID",
+          result.imported.length
+            ? t("Импортировано ключей: {count}", { count: result.imported.length })
+            : t("В файле нет ключей Last.fm и AcoustID"),
         )
       },
-      (error: unknown) => toast.error(errorMessage(error, "Не удалось импортировать ключи")),
+      (error: unknown) => toast.error(errorMessage(error, t("Не удалось импортировать ключи"))),
     )
   }
 
   const choose = async () => {
-    const picked = await pickFile("Файл .env", [
-      { name: "Файл .env", extensions: ["env"] },
-      { name: "Все файлы", extensions: ["*"] },
+    const picked = await pickFile(t("Файл .env"), [
+      { name: t("Файл .env"), extensions: ["env"] },
+      { name: t("Все файлы"), extensions: ["*"] },
     ])
     if (picked) run(picked)
   }
 
   return (
     <SettingRow
-      title="Импорт из .env"
+      title={t("Импорт из .env")}
       description={
         candidate ? (
           <>
-            Найден файл <span className="break-all font-mono text-caption">{candidate}</span>
+            {t("Найден файл")} <span className="break-all font-mono text-caption">{candidate}</span>
           </>
         ) : (
-          "Файл .env с LASTFM_API_KEY и ACOUSTID_API_KEY, например от music-tidy"
+          t("Файл .env с LASTFM_API_KEY и ACOUSTID_API_KEY, например от music-tidy")
         )
       }
     >
       {candidate && (
         <Button variant="outline" disabled={importEnv.isPending} onClick={() => run(candidate)}>
           <FileUp />
-          Импортировать
+          {t("Импортировать")}
         </Button>
       )}
       <Button variant="ghost" disabled={importEnv.isPending} onClick={() => void choose()}>
-        Выбрать файл...
+        {t("Выбрать файл...")}
       </Button>
     </SettingRow>
   )

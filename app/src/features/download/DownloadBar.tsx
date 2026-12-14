@@ -1,5 +1,6 @@
 import { ArrowRight, Download, LoaderCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/useT"
 
 interface DownloadBarProps {
   steps: readonly string[]
@@ -11,11 +12,12 @@ interface DownloadBarProps {
 
 /** Закреплённая панель внизу превью: что произойдёт с файлом и кнопка «Скачать». */
 export function DownloadBar({ steps, label, busy = false, disabled = false, onDownload }: DownloadBarProps) {
+  const t = useT()
   return (
     <div className="sticky bottom-0 z-10 -mx-8 mt-6 -mb-12 border-t border-border bg-background/85 px-8 py-3 backdrop-blur-md">
       <div className="flex items-center gap-4">
         <ol
-          aria-label="Что произойдёт"
+          aria-label={t("Что произойдёт")}
           className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground"
         >
           {steps.map((step, index) => (

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { useT } from "@/i18n/useT"
 import { pickFolder } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { useNavigation } from "@/stores/navigation"
@@ -29,6 +30,7 @@ interface RunSetupProps {
 
 /** Настройка разбора: что разбирать, режим, источники. Сначала только анализ: файлы не трогаются. */
 export function RunSetup({ pending, onStart }: RunSetupProps) {
+  const t = useT()
   const settings = useSettings().data
   const navigate = useNavigation((state) => state.navigate)
   const root = settings?.library.root ?? null
@@ -48,7 +50,7 @@ export function RunSetup({ pending, onStart }: RunSetupProps) {
   const description = MODES.find((item) => item.value === mode)?.description
 
   const choose = async () => {
-    const picked = await pickFolder("Папка для разбора", folder ?? library ?? undefined)
+    const picked = await pickFolder(t("Папка для разбора"), folder ?? library ?? undefined)
     if (picked) {
       setFolder(picked)
       setTarget("folder")
@@ -66,7 +68,7 @@ export function RunSetup({ pending, onStart }: RunSetupProps) {
       className="grid grid-cols-1 gap-6"
     >
       <fieldset className="grid grid-cols-1 gap-2">
-        <legend className="mb-2 text-subtitle font-semibold">Что разобрать</legend>
+        <legend className="mb-2 text-subtitle font-semibold">{t("Что разобрать")}</legend>
         <RadioGroup
           value={target}
           onValueChange={(value) => setTarget(value as Target)}
@@ -75,33 +77,33 @@ export function RunSetup({ pending, onStart }: RunSetupProps) {
           <TargetOption
             value="library"
             icon={Library}
-            title={collection ? "Вся медиатека" : "Вся библиотека"}
+            title={collection ? t("Вся медиатека") : t("Вся библиотека")}
             path={library}
             disabled={!library}
           />
-          <TargetOption value="inbox" icon={Inbox} title="Входящие" path={inbox} disabled={!root} />
+          <TargetOption value="inbox" icon={Inbox} title={t("Входящие")} path={inbox} disabled={!root} />
           <TargetOption
             value="folder"
             icon={Folder}
-            title="Другая папка"
+            title={t("Другая папка")}
             path={folder}
             action={
               <Button type="button" variant="outline" size="sm" onClick={() => void choose()}>
                 <FolderOpen />
-                Выбрать...
+                {t("Выбрать...")}
               </Button>
             }
           />
         </RadioGroup>
         {!root && (
           <p className="text-small text-muted-foreground">
-            Библиотека не выбрана.{" "}
+            {t("Библиотека не выбрана.")}{" "}
             <button
               type="button"
               className="font-medium text-primary underline-offset-2 hover:underline"
               onClick={() => navigate("settings", "library")}
             >
-              Открыть настройки
+              {t("Открыть настройки")}
             </button>
           </p>
         )}
@@ -109,40 +111,44 @@ export function RunSetup({ pending, onStart }: RunSetupProps) {
 
       <section aria-labelledby="run-mode" className="grid grid-cols-1 gap-2">
         <h3 id="run-mode" className="text-subtitle font-semibold">
-          Режим
+          {t("Режим")}
         </h3>
         <ToggleGroup
           type="single"
           variant="outline"
           size="sm"
           spacing={0}
-          aria-label="Режим"
+          aria-label={t("Режим")}
           value={mode}
           onValueChange={(value) => value && setMode(value as RunMode)}
           className="justify-self-start"
         >
           {MODES.map((item) => (
             <ToggleGroupItem key={item.value} value={item.value} className={SELECTED}>
-              {item.label}
+              {t(item.label)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <p className="text-small text-muted-foreground">{description}</p>
+        <p className="text-small text-muted-foreground">{description ? t(description) : null}</p>
       </section>
 
       <section aria-labelledby="run-sources" className="grid grid-cols-1 gap-1">
         <h3 id="run-sources" className="mb-1 text-subtitle font-semibold">
-          Источники
+          {t("Источники")}
         </h3>
-        <SettingRow title="Обложки" description="Найти и встроить официальные обложки" htmlFor={ids.covers}>
+        <SettingRow title={t("Обложки")} description={t("Найти и встроить официальные обложки")} htmlFor={ids.covers}>
           <Switch id={ids.covers} checked={covers} disabled={offline} onCheckedChange={setCovers} />
         </SettingRow>
-        <SettingRow title="Жанры из Last.fm" description="Нужен ключ Last.fm в настройках" htmlFor={ids.lastfm}>
+        <SettingRow
+          title={t("Жанры из Last.fm")}
+          description={t("Нужен ключ Last.fm в настройках")}
+          htmlFor={ids.lastfm}
+        >
           <Switch id={ids.lastfm} checked={lastfm} disabled={offline} onCheckedChange={setLastfm} />
         </SettingRow>
         <SettingRow
-          title="Отпечатки AcoustID"
-          description="Опознание по звуку, нужен fpcalc и ключ AcoustID"
+          title={t("Отпечатки AcoustID")}
+          description={t("Опознание по звуку, нужен fpcalc и ключ AcoustID")}
           htmlFor={ids.fingerprint}
         >
           <Switch
@@ -157,10 +163,10 @@ export function RunSetup({ pending, onStart }: RunSetupProps) {
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={!path || pending}>
           <Play />
-          Начать разбор
+          {t("Начать разбор")}
         </Button>
         <p className="text-small text-muted-foreground">
-          Сначала только анализ: файлы не тронутся, пока вы не примените план.
+          {t("Сначала только анализ: файлы не тронутся, пока вы не примените план.")}
         </p>
       </div>
     </form>
@@ -177,6 +183,7 @@ interface TargetOptionProps {
 }
 
 function TargetOption({ value, icon: Icon, title, path, disabled = false, action }: TargetOptionProps) {
+  const t = useT()
   const id = useId()
   return (
     <div
@@ -192,7 +199,7 @@ function TargetOption({ value, icon: Icon, title, path, disabled = false, action
           {title}
         </label>
         <p className="mt-0.5 truncate font-mono text-caption text-muted-foreground" title={path ?? undefined}>
-          {path ?? "Папка не выбрана"}
+          {path ?? t("Папка не выбрана")}
         </p>
         {action && <div className="mt-2">{action}</div>}
       </div>

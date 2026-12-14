@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import { parseReleaseId } from "./labels"
 
@@ -24,11 +25,12 @@ interface ReleaseDialogProps {
 
 /** «Указать релиз»: ссылка или ID релиза MusicBrainz, проверка до отправки. */
 export function ReleaseDialog({ open, onOpenChange, description, pending, onSubmit }: ReleaseDialogProps) {
+  const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Указать релиз</DialogTitle>
+          <DialogTitle>{t("Указать релиз")}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <ReleaseForm pending={pending} onCancel={() => onOpenChange(false)} onSubmit={onSubmit} />
@@ -45,6 +47,7 @@ interface ReleaseFormProps {
 
 /** Форма живёт, пока диалог открыт: при следующем открытии поле снова пустое. */
 function ReleaseForm({ pending, onCancel, onSubmit }: ReleaseFormProps) {
+  const t = useT()
   const [text, setText] = useState("")
   const releaseId = parseReleaseId(text)
   const invalid = text.trim() !== "" && releaseId === null
@@ -57,7 +60,7 @@ function ReleaseForm({ pending, onCancel, onSubmit }: ReleaseFormProps) {
       className="grid grid-cols-1 gap-4"
     >
       <div className="grid grid-cols-1 gap-1.5">
-        <Label htmlFor="release-id">Ссылка или ID релиза</Label>
+        <Label htmlFor="release-id">{t("Ссылка или ID релиза")}</Label>
         <Input
           id="release-id"
           autoFocus
@@ -71,17 +74,17 @@ function ReleaseForm({ pending, onCancel, onSubmit }: ReleaseFormProps) {
         />
         <p id="release-hint" className={cn("text-caption", invalid ? "text-destructive" : "text-muted-foreground")}>
           {invalid
-            ? "Нужна ссылка на релиз: musicbrainz.org/release/..., а не на исполнителя или запись"
-            : "Откройте релиз на musicbrainz.org и скопируйте адрес страницы"}
+            ? t("Нужна ссылка на релиз: musicbrainz.org/release/..., а не на исполнителя или запись")
+            : t("Откройте релиз на musicbrainz.org и скопируйте адрес страницы")}
         </p>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
-          Отмена
+          {t("Отмена")}
         </Button>
         <Button type="submit" disabled={!releaseId || pending}>
           {pending && <LoaderCircle className="animate-spin" />}
-          Применить
+          {t("Применить")}
         </Button>
       </DialogFooter>
     </form>

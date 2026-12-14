@@ -1,5 +1,7 @@
 import type { Candidate, GroupFile, InboxFile, TrackRef } from "@/api/organize"
 import type { StatusTone } from "@/components/common/StatusBadge"
+import { t } from "@/i18n"
+import { getLocale } from "@/i18n/locale"
 import { DISCS, TRACKS, countLabel, formatDuration } from "@/lib/format"
 import { releaseYear } from "@/lib/release"
 
@@ -35,6 +37,11 @@ const BREAKDOWN: Record<string, string> = {
   bonus: "Поправка",
 }
 
+/** Подпись части скора на языке интерфейса; незнакомая часть показывается как есть. */
+function breakdownLabel(key: string): string {
+  return key in BREAKDOWN ? t(BREAKDOWN[key]) : key
+}
+
 /** Поправки прибавляются к скору, а не оценивают совпадение. */
 const SIGNED = new Set(["bonus", "various"])
 
@@ -52,7 +59,7 @@ export function breakdownRows(breakdown: Record<string, number>): BreakdownRow[]
     .filter((key) => !(key in BREAKDOWN))
     .sort()
   return [...known, ...unknown]
-    .map((key) => ({ key, label: BREAKDOWN[key] ?? key, value: breakdown[key], signed: SIGNED.has(key) }))
+    .map((key) => ({ key, label: breakdownLabel(key), value: breakdown[key], signed: SIGNED.has(key) }))
     .filter((row) => !(row.signed && row.value === 0))
 }
 
@@ -83,7 +90,8 @@ const RELEASE_STATUS: Record<string, string> = {
 
 function translate(names: Record<string, string>, value: string | null): string | null {
   if (!value) return null
-  return names[value.toLowerCase()] ?? value
+  const key = value.toLowerCase()
+  return key in names ? t(names[key]) : value
 }
 
 /** Факты о релизе для карточки кандидата: год, страна, тип, статус, треки, диски. */
@@ -103,12 +111,17 @@ export function trackNumber(track: TrackRef): string {
   return track.disc > 1 ? `${track.disc}-${track.position}` : String(track.position)
 }
 
-const DIFF_FORMAT = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 })
+const DIFF_FORMAT = {
+  ru: new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }),
+  en: new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }),
+}
 
 /** Разница длительностей файла и трека: «+1,5 с», «-12 с». */
 export function formatDiff(seconds: number): string {
   const sign = seconds > 0 ? "+" : seconds < 0 ? "-" : ""
-  return `${sign}${DIFF_FORMAT.format(Math.abs(seconds))}\u00a0с`
+  const format = getLocale() === "en" ? DIFF_FORMAT.en : DIFF_FORMAT.ru
+  const unit = getLocale() === "en" ? "\u00a0s" : "\u00a0с"
+  return `${sign}${format.format(Math.abs(seconds))}${unit}`
 }
 
 export interface MappingRow {
@@ -141,7 +154,7 @@ export function fileDuration(seconds: number): string {
 
 /** Текущие теги файла одной строкой или «Без тегов». */
 export function fileTags(file: Pick<GroupFile, "artist" | "title" | "album">): string {
-  return [file.artist, file.title, file.album].filter(Boolean).join(" · ") || "Без тегов"
+  return [file.artist, file.title, file.album].filter(Boolean).join(" · ") || t("Без тегов")
 }
 
 /** Название файла входящих: тег, а без него имя файла. */

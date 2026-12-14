@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest"
 import { cleanup, configure } from "@testing-library/react"
-import { afterEach, vi } from "vitest"
+import { afterEach, beforeEach, vi } from "vitest"
+import { setLocale } from "@/i18n/locale"
 
 // findBy и waitFor по умолчанию ждут одну секунду: на загруженном раннере CI
 // debounce и перерисовка не укладываются, хотя тест исправен.
@@ -36,9 +37,16 @@ Object.defineProperty(HTMLMediaElement.prototype, "currentTime", {
   },
 })
 
+beforeEach(() => {
+  // Экран выбора языка при запуске в тестах не нужен: они ждут обычную оболочку.
+  setLocale("ru")
+})
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  // Свои проверки выбора языка зовут resetLocale и управляют им сами.
+  setLocale("ru")
   document.documentElement.className = ""
   document.documentElement.removeAttribute("style")
   document.documentElement.removeAttribute("data-accent")

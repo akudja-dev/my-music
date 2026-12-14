@@ -3,16 +3,20 @@ import { ErrorNotice } from "@/components/common/ErrorNotice"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToolRow } from "@/features/settings/ToolRow"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { useT } from "@/i18n/useT"
 
 /** Шаг «Инструменты»: какие программы найдены, недостающие ставятся одной кнопкой. */
 export function ToolsStep() {
+  const t = useT()
   const tools = useTools()
   const slow = useDelayedFlag(tools.isPending, 300)
 
   return (
     <>
       <p className="text-body">
-        Для загрузки нужны ffmpeg и JS-рантайм, для опознания по звуку fpcalc. Приложение поставит их само в свою папку.
+        {t(
+          "Для загрузки нужны ffmpeg и JS-рантайм, для опознания по звуку fpcalc. Приложение поставит их само в свою папку.",
+        )}
       </p>
       {tools.isPending ? (
         slow && <Skeleton className="h-40 rounded-xl" />

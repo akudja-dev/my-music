@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react"
 import { toast } from "sonner"
+import { useT } from "@/i18n/useT"
 import { usePlayer } from "./store"
 
 /** Единственный <audio> приложения: выполняет команды стора и сообщает ему позицию. */
 export function PlayerHost() {
+  const t = useT()
   const audio = useRef<HTMLAudioElement>(null)
   const track = usePlayer((state) => state.track)
   const playing = usePlayer((state) => state.playing)
@@ -64,7 +66,7 @@ export function PlayerHost() {
       onEnded={() => usePlayer.getState().report({ playing: false, position: 0 })}
       onError={() => {
         if (!usePlayer.getState().track) return
-        toast.error("Не удалось воспроизвести: превью устарело или сервис недоступен")
+        toast.error(t("Не удалось воспроизвести: превью устарело или сервис недоступен"))
         usePlayer.getState().report({ playing: false })
       }}
     />

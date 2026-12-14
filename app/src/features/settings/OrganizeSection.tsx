@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { useT } from "@/i18n/useT"
 import { errorMessage } from "@/lib/errors"
 import { countLabel, formatPercent } from "@/lib/format"
 import { useNavigation } from "@/stores/navigation"
@@ -28,6 +29,7 @@ import { useSaveSettings } from "./useSaveSettings"
 
 /** Организация: автоорганизация, пороги, обложки, источники, запомненные решения. */
 export function OrganizeSection() {
+  const t = useT()
   const settings = useSettings().data
   const secrets = useSecretsStatus().data
   const tools = useTools().data
@@ -50,24 +52,26 @@ export function OrganizeSection() {
   const fpcalc = tools?.tools.find((tool) => tool.name === "fpcalc")
   const noAcoustid = secrets !== undefined && !secrets.acoustid_api_key
   const noFpcalc = fpcalc !== undefined && !fpcalc.found
-  const gaps = [noAcoustid && "нет ключа AcoustID", noFpcalc && "нет fpcalc"].filter(Boolean)
+  const gaps = [noAcoustid && t("нет ключа AcoustID"), noFpcalc && t("нет fpcalc")].filter(Boolean)
 
   const forget = () => {
     clear.mutateAsync().then(
       (result) => {
         setConfirming(false)
-        toast.success(result.removed ? `Забыто: ${countLabel(result.removed, CHOICES)}` : "Запомненных решений не было")
+        toast.success(
+          result.removed ? t("Забыто: {count}", { count: countLabel(result.removed, CHOICES) }) : t("Запомненных решений не было"),
+        )
       },
-      (error: unknown) => toast.error(errorMessage(error, "Не удалось забыть решения")),
+      (error: unknown) => toast.error(errorMessage(error, t("Не удалось забыть решения"))),
     )
   }
 
   return (
     <>
-      <SettingsGroup title="После загрузки">
+      <SettingsGroup title={t("После загрузки")}>
         <SettingRow
-          title="Организовать автоматически"
-          description="Опознанное сразу уезжает в библиотеку, спорное ждёт решения"
+          title={t("Организовать автоматически")}
+          description={t("Опознанное сразу уезжает в библиотеку, спорное ждёт решения")}
           htmlFor={ids.auto}
         >
           <Switch
@@ -82,22 +86,26 @@ export function OrganizeSection() {
           onCommit={(patch) => void save({ organize: patch })}
         />
       </SettingsGroup>
-      <SettingsGroup title="Обложки">
-        <SettingRow title="Встраивать обложки" description="Обложка релиза внутри каждого файла" htmlFor={ids.embed}>
+      <SettingsGroup title={t("Обложки")}>
+        <SettingRow title={t("Встраивать обложки")} description={t("Обложка релиза внутри каждого файла")} htmlFor={ids.embed}>
           <Switch
             id={ids.embed}
             checked={organize.embed_covers}
             onCheckedChange={(checked) => void save({ organize: { embed_covers: checked } })}
           />
         </SettingRow>
-        <SettingRow title="cover.jpg в папке альбома" description="Для плееров, которые берут обложку из папки" htmlFor={ids.coverFile}>
+        <SettingRow
+          title={t("cover.jpg в папке альбома")}
+          description={t("Для плееров, которые берут обложку из папки")}
+          htmlFor={ids.coverFile}
+        >
           <Switch
             id={ids.coverFile}
             checked={organize.save_cover_file}
             onCheckedChange={(checked) => void save({ organize: { save_cover_file: checked } })}
           />
         </SettingRow>
-        <SettingRow title="Фото исполнителя" description="artist.jpg в папке исполнителя" htmlFor={ids.artist}>
+        <SettingRow title={t("Фото исполнителя")} description={t("artist.jpg в папке исполнителя")} htmlFor={ids.artist}>
           <Switch
             id={ids.artist}
             checked={organize.artist_image}
@@ -105,9 +113,11 @@ export function OrganizeSection() {
           />
         </SettingRow>
         <SettingRow
-          title="Фото исполнителя в файлах"
+          title={t("Фото исполнителя в файлах")}
           htmlFor={ids.artistArt}
-          description="Внутрь каждого трека рядом с обложкой, картинкой с типом «исполнитель». Его показывают foobar2000, MusicBee и Mp3tag; телефоны и большинство плееров показывают только обложку. Файл станет больше примерно на 100 КБ, в M4A фото не встраивается."
+          description={t(
+            "Внутрь каждого трека рядом с обложкой, картинкой с типом «исполнитель». Его показывают foobar2000, MusicBee и Mp3tag; телефоны и большинство плееров показывают только обложку. Файл станет больше примерно на 100 КБ, в M4A фото не встраивается.",
+          )}
         >
           <Switch
             id={ids.artistArt}
@@ -115,13 +125,13 @@ export function OrganizeSection() {
             onCheckedChange={(checked) => void save({ organize: { embed_artist_image: checked } })}
           />
         </SettingRow>
-        <SettingRow title="Минимальный размер" description="Обложки меньше этой стороны в пикселях не берутся">
+        <SettingRow title={t("Минимальный размер")} description={t("Обложки меньше этой стороны в пикселях не берутся")}>
           <ToggleGroup
             type="single"
             variant="outline"
             size="sm"
             spacing={0}
-            aria-label="Минимальный размер обложки"
+            aria-label={t("Минимальный размер обложки")}
             value={String(organize.cover_min_size)}
             onValueChange={(value) => {
               if (value) void save({ organize: { cover_min_size: Number(value) } })
@@ -134,13 +144,13 @@ export function OrganizeSection() {
             ))}
           </ToggleGroup>
         </SettingRow>
-        <SettingRow title="Максимальный размер" description="Большие обложки уменьшаются до этой стороны">
+        <SettingRow title={t("Максимальный размер")} description={t("Большие обложки уменьшаются до этой стороны")}>
           <ToggleGroup
             type="single"
             variant="outline"
             size="sm"
             spacing={0}
-            aria-label="Максимальный размер обложки"
+            aria-label={t("Максимальный размер обложки")}
             value={String(organize.cover_max_size)}
             onValueChange={(value) => {
               if (value) void save({ organize: { cover_max_size: Number(value) } })
@@ -154,11 +164,13 @@ export function OrganizeSection() {
           </ToggleGroup>
         </SettingRow>
       </SettingsGroup>
-      <SettingsGroup title="Источники">
+      <SettingsGroup title={t("Источники")}>
         <SettingRow
           title="Cover Art Archive"
           htmlFor={ids.archive}
-          description="Официальные обложки точного издания. Хранятся на archive.org: если он не открывается в вашей сети (так бывает через VPN), выключите, и обложки сразу возьмутся из Deezer и iTunes."
+          description={t(
+            "Официальные обложки точного издания. Хранятся на archive.org: если он не открывается в вашей сети (так бывает через VPN), выключите, и обложки сразу возьмутся из Deezer и iTunes.",
+          )}
         >
           <Switch
             id={ids.archive}
@@ -167,18 +179,18 @@ export function OrganizeSection() {
           />
         </SettingRow>
         <SettingRow
-          title="Жанры из Last.fm"
+          title={t("Жанры из Last.fm")}
           htmlFor={ids.lastfm}
           description={
             secrets && !secrets.lastfm_api_key ? (
               <>
-                Нужен ключ Last.fm.{" "}
+                {t("Нужен ключ Last.fm.")}{" "}
                 <Button variant="link" size="sm" className="h-auto p-0" onClick={() => navigate("settings", "keys")}>
-                  Задать ключ
+                  {t("Задать ключ")}
                 </Button>
               </>
             ) : (
-              "Жанры исполнителей и альбомов"
+              t("Жанры исполнителей и альбомов")
             )
           }
         >
@@ -189,25 +201,25 @@ export function OrganizeSection() {
           />
         </SettingRow>
         <SettingRow
-          title="Отпечатки AcoustID"
+          title={t("Отпечатки AcoustID")}
           htmlFor={ids.fingerprint}
           description={
             gaps.length ? (
               <>
-                Сейчас недоступно: {gaps.join(" и ")}.{" "}
+                {t("Сейчас недоступно: {gaps}", { gaps: gaps.join(t(" и ")) })}.{" "}
                 {noAcoustid && (
                   <Button variant="link" size="sm" className="h-auto p-0" onClick={() => navigate("settings", "keys")}>
-                    Задать ключ
+                    {t("Задать ключ")}
                   </Button>
                 )}{" "}
                 {noFpcalc && (
                   <Button variant="link" size="sm" className="h-auto p-0" onClick={() => navigate("settings", "tools")}>
-                    Установить fpcalc
+                    {t("Установить fpcalc")}
                   </Button>
                 )}
               </>
             ) : (
-              "Опознание по звуку, когда тегов нет или они неверные"
+              t("Опознание по звуку, когда тегов нет или они неверные")
             )
           }
         >
@@ -217,38 +229,38 @@ export function OrganizeSection() {
             onCheckedChange={(checked) => void save({ organize: { use_fingerprint: checked } })}
           />
         </SettingRow>
-        <SettingRow title="Почта для MusicBrainz" description="MusicBrainz просит контакт в запросах; без неё используется общий адрес">
+        <SettingRow title={t("Почта для MusicBrainz")} description={t("MusicBrainz просит контакт в запросах; без неё используется общий адрес")}>
           <CommitInput
-            label="Почта для MusicBrainz"
+            label={t("Почта для MusicBrainz")}
             type="email"
             value={organize.contact_email}
             placeholder="name@example.com"
-            validate={(text) => (text && !isEmail(text) ? "Почта вида name@example.com" : null)}
+            validate={(text) => (text && !isEmail(text) ? t("Почта вида name@example.com") : null)}
             onCommit={(text) => save({ organize: { contact_email: text } })}
           />
         </SettingRow>
       </SettingsGroup>
-      <SettingsGroup title="Запомненные решения">
+      <SettingsGroup title={t("Запомненные решения")}>
         <SettingRow
-          title="Забыть выбор и пропуски"
-          description="music-tidy снова спросит о группах, по которым вы уже выбрали релиз или нажали «Пропустить»"
+          title={t("Забыть выбор и пропуски")}
+          description={t("music-tidy снова спросит о группах, по которым вы уже выбрали релиз или нажали «Пропустить»")}
         >
           <Button variant="outline" onClick={() => setConfirming(true)}>
             <Eraser />
-            Забыть...
+            {t("Забыть...")}
           </Button>
         </SettingRow>
       </SettingsGroup>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Забыть запомненные решения?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Забыть запомненные решения?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Файлы останутся на местах. При следующей организации music-tidy снова спросит о спорных группах.
+              {t("Файлы останутся на местах. При следующей организации music-tidy снова спросит о спорных группах.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Не забывать</AlertDialogCancel>
+            <AlertDialogCancel>{t("Не забывать")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={clear.isPending}
               onClick={(event) => {
@@ -256,7 +268,7 @@ export function OrganizeSection() {
                 forget()
               }}
             >
-              Забыть
+              {t("Забыть")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -273,6 +285,7 @@ interface ThresholdsProps {
 
 /** Пороги совпадения: выше первого применяется сразу, между ними ждёт решения. Порядок держится при движении. */
 function Thresholds({ autoAccept, askBelow, onCommit }: ThresholdsProps) {
+  const t = useT()
   const [values, setValues] = useState({ auto: autoAccept, ask: askBelow })
   const [seen, setSeen] = useState({ autoAccept, askBelow })
   // Сохранённые пороги сменились снаружи: ползунки встают на них.
@@ -284,9 +297,14 @@ function Thresholds({ autoAccept, askBelow, onCommit }: ThresholdsProps) {
 
   return (
     <>
-      <SettingRow title="Применять сразу" description={`Совпадение от ${formatPercent(values.auto)}: файлы сразу уезжают в библиотеку`}>
+      <SettingRow
+        title={t("Применять сразу")}
+        description={t("Совпадение от {percent}: файлы сразу уезжают в библиотеку", {
+          percent: formatPercent(values.auto),
+        })}
+      >
         <Slider
-          aria-label="Применять сразу"
+          aria-label={t("Применять сразу")}
           className="w-56"
           min={50}
           max={100}
@@ -297,11 +315,14 @@ function Thresholds({ autoAccept, askBelow, onCommit }: ThresholdsProps) {
         />
       </SettingRow>
       <SettingRow
-        title="Спрашивать"
-        description={`От ${formatPercent(values.ask)} до ${formatPercent(values.auto)} группа ждёт решения; ниже файлы остаются во входящих`}
+        title={t("Спрашивать")}
+        description={t("От {ask} до {auto} группа ждёт решения; ниже файлы остаются во входящих", {
+          ask: formatPercent(values.ask),
+          auto: formatPercent(values.auto),
+        })}
       >
         <Slider
-          aria-label="Спрашивать"
+          aria-label={t("Спрашивать")}
           className="w-56"
           min={0}
           max={100}

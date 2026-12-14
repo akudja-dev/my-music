@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import type { ErrorInfo } from "@/api/types"
 import { errorActions } from "@/components/common/ErrorNotice"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import { useNavigation } from "@/stores/navigation"
 import { errorMessage } from "@/lib/errors"
@@ -15,6 +16,7 @@ interface ItemErrorProps {
 
 /** Ошибка загрузки трека: понятный текст и действие (cookies, прокси, инструменты, повтор). */
 export function ItemError({ error, onRetry, compact = false }: ItemErrorProps) {
+  const t = useT()
   const navigate = useNavigation((state) => state.navigate)
   const actions = errorActions(error.action, navigate, onRetry)
   return (
@@ -38,7 +40,7 @@ export function ItemError({ error, onRetry, compact = false }: ItemErrorProps) {
             )
           }
         >
-          {action.label}
+          {t(action.label)}
         </Button>
       ))}
     </div>

@@ -1,5 +1,6 @@
 import { Pause, Play } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import type { PlayerTrack } from "./store"
 import { usePlayback } from "./usePlayback"
@@ -15,8 +16,9 @@ interface PlayButtonProps {
 
 /** Круглая кнопка прослушивания; подпись и иконка показывают текущее состояние. */
 export function PlayButton({ track, size = "md", className }: PlayButtonProps) {
+  const t = useT()
   const { isPlaying, toggle } = usePlayback(track)
-  const label = isPlaying ? "Пауза" : "Слушать"
+  const label = isPlaying ? t("Пауза") : t("Слушать")
   return (
     <Button
       type="button"

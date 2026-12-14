@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { type UnlistenFn, listen } from "@tauri-apps/api/event"
+import { t } from "@/i18n"
 import { isTauri } from "@/lib/platform"
 import { api, call } from "./client"
 
@@ -34,7 +35,7 @@ export async function fetchBackendState(env: Env = import.meta.env): Promise<Bac
   if (isTauri()) return invoke<BackendState>("backend_status")
   return devEndpoint(env)
     ? { state: "ready", port: 0, pid: 0 }
-    : { state: "failed", message: "не задан адрес бэкенда (VITE_BACKEND_URL и VITE_BACKEND_TOKEN)" }
+    : { state: "failed", message: t("не задан адрес бэкенда (VITE_BACKEND_URL и VITE_BACKEND_TOKEN)") }
 }
 
 export function onBackendState(handler: (state: BackendState) => void): Promise<UnlistenFn> {

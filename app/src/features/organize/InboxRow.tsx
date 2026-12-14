@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { PlayButton } from "@/features/player/PlayButton"
+import { useT } from "@/i18n/useT"
 import { capitalize, formatRelative } from "@/lib/format"
 import { openUrl, revealPath } from "@/lib/platform"
 import { cn } from "@/lib/utils"
@@ -42,6 +43,7 @@ interface InboxRowProps {
 
 /** Строка входящих: флажок, обложка, теги или имя файла, причина, длительность, прослушивание, меню действий. */
 export function InboxRow({ file, selected, onSelect, onAction, onDecide }: InboxRowProps) {
+  const t = useT()
   const title = inboxTitle(file)
   const meta = [file.artist, file.album].filter(Boolean).join(" · ")
   const source = file.source_url
@@ -55,7 +57,7 @@ export function InboxRow({ file, selected, onSelect, onAction, onDecide }: Inbox
       )}
     >
       <Checkbox
-        aria-label={`Выбрать: ${title}`}
+        aria-label={t("Выбрать: {title}", { title })}
         checked={selected}
         onCheckedChange={(value) => onSelect(value === true)}
       />
@@ -73,7 +75,7 @@ export function InboxRow({ file, selected, onSelect, onAction, onDecide }: Inbox
           className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <StatusBadge tone="warning" icon={CircleHelp}>
-            Требует решения
+            {t("Требует решения")}
           </StatusBadge>
         </button>
       ) : file.note ? (
@@ -90,41 +92,42 @@ export function InboxRow({ file, selected, onSelect, onAction, onDecide }: Inbox
       <PlayButton size="sm" track={fileTrack(file.path, title, file.artist, file.has_art)} />
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button size="icon-sm" variant="ghost" aria-label={`Действия: ${title}`}>
+          <Button size="icon-sm" variant="ghost" aria-label={t("Действия: {title}", { title })}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuItem onSelect={() => onAction("identify")}>
             <ScanSearch />
-            Опознать заново
+            {t("Опознать заново")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onAction("fingerprint")}>
             <Fingerprint />
-            Опознать по отпечатку
+            {t("Опознать по отпечатку")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onAction("release")}>
             <Disc3 />
-            Указать релиз...
+            {t("Указать релиз...")}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!acceptable} onSelect={() => onAction("accept")}>
             <Check />
-            {acceptable ? "Принять как есть" : "Принять как есть: нет исполнителя или названия"}
+            {acceptable ? t("Принять как есть") : t("Принять как есть: нет исполнителя или названия")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void revealPath(file.path)}>
             <FolderOpen />
-            Показать в проводнике
+            {t("Показать в проводнике")}
           </DropdownMenuItem>
           {source && (
             <DropdownMenuItem onSelect={() => void openUrl(source)}>
               <ExternalLink />
-              Открыть источник
+              {t("Открыть источник")}
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => onAction("trash")}>
-            <Trash2 />В корзину
+            <Trash2 />
+            {t("В корзину")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

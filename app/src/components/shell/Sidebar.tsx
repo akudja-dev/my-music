@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react"
 import { useActiveJobCount, useDecisionsCount } from "@/api/queries"
 import { useSidebarToggle } from "@/app/appearance"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import { type Section, useNavigation } from "@/stores/navigation"
 import { NavItem } from "./NavItem"
@@ -31,6 +32,7 @@ export const SETTINGS_ITEM: NavEntry = { section: "settings", label: "Настр
 
 /** Боковое меню 232 px, свёрнутое 64 px. Внизу мини-плеер (план 3b), настройки, сворачивание. */
 export function Sidebar({ footer }: { footer?: ReactNode }) {
+  const t = useT()
   const section = useNavigation((state) => state.section)
   const navigate = useNavigation((state) => state.navigate)
   const collapsed = useNavigation((state) => state.sidebarCollapsed)
@@ -42,7 +44,7 @@ export function Sidebar({ footer }: { footer?: ReactNode }) {
   const item = (entry: NavEntry) => (
     <NavItem
       key={entry.section}
-      label={entry.label}
+      label={t(entry.label)}
       icon={entry.icon}
       shortcut={entry.shortcut}
       collapsed={collapsed}
@@ -54,7 +56,7 @@ export function Sidebar({ footer }: { footer?: ReactNode }) {
 
   return (
     <nav
-      aria-label="Разделы"
+      aria-label={t("Разделы")}
       className={cn(
         "flex shrink-0 flex-col gap-0.5 overflow-hidden px-2 pb-2 pt-1 transition-[width] duration-180 ease-emphasized motion-reduce:transition-none",
         collapsed ? "w-(--sidebar-width-collapsed)" : "w-(--sidebar-width)",
@@ -65,7 +67,7 @@ export function Sidebar({ footer }: { footer?: ReactNode }) {
       {footer}
       {item(SETTINGS_ITEM)}
       <NavItem
-        label={collapsed ? "Развернуть меню" : "Свернуть меню"}
+        label={collapsed ? t("Развернуть меню") : t("Свернуть меню")}
         icon={collapsed ? PanelLeftOpen : PanelLeftClose}
         collapsed={collapsed}
         onClick={toggle}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { useT } from "@/i18n/useT"
 
 interface SettingsGroupProps {
   /** Без заголовка, когда группа в разделе одна: заголовок раздела уже над ней. */
@@ -32,10 +33,11 @@ export function SettingsGroup({ title, description, actions, children }: Setting
 
 /** Скелетон раздела: появляется, только если загрузка дольше 300 мс. */
 export function SectionSkeleton() {
+  const t = useT()
   const slow = useDelayedFlag(true, 300)
   if (!slow) return null
   return (
-    <div aria-busy="true" aria-label="Загружаю настройки" className="grid grid-cols-1 gap-3">
+    <div aria-busy="true" aria-label={t("Загружаю настройки")} className="grid grid-cols-1 gap-3">
       <Skeleton className="h-5 w-40" />
       <Skeleton className="h-32 rounded-xl" />
     </div>

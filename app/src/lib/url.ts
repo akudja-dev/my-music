@@ -1,15 +1,22 @@
 /** Ссылки во вводе: поиск в тексте, известные сайты без схемы, определение источника. */
 
+import { t } from "@/i18n"
+
 export type Source = "youtube" | "ytmusic" | "soundcloud" | "bandcamp" | "vk" | "yandex" | "other"
 
+/** Метки источников; русские переводятся при обращении, чтобы подхватывать смену языка. */
 export const SOURCE_LABELS: Record<Source, string> = {
   youtube: "YouTube",
   ytmusic: "YouTube Music",
   soundcloud: "SoundCloud",
   bandcamp: "Bandcamp",
   vk: "VK",
-  yandex: "Яндекс Музыка",
-  other: "Другой сайт",
+  get yandex() {
+    return t("Яндекс Музыка")
+  },
+  get other() {
+    return t("Другой сайт")
+  },
 }
 
 const URL_PATTERN = /\bhttps?:\/\/[^\s<>"']+/gi

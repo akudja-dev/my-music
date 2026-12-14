@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react"
 import { Page } from "@/components/common/Page"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/useT"
 import { BatchPreview } from "./BatchPreview"
 import { ClipboardHint } from "./ClipboardHint"
 import { LinkInput } from "./LinkInput"
@@ -22,11 +23,12 @@ export function DownloadPage() {
 }
 
 function HomeView() {
+  const t = useT()
   return (
     <div className="animate-rise-in">
       <PageHeader
-        title="Загрузка"
-        description="Вставьте ссылку или найдите трек: превью, формат и аккуратный файл в библиотеке."
+        title={t("Загрузка")}
+        description={t("Вставьте ссылку или найдите трек: превью, формат и аккуратный файл в библиотеке.")}
       />
       <LinkInput autoFocus />
       <ClipboardHint />
@@ -38,10 +40,11 @@ function HomeView() {
 
 function FlowView({ view }: { view: Exclude<DownloadView, { kind: "home" }> }) {
   const back = useDownload((state) => state.back)
+  const t = useT()
   return (
     <div>
       <div className="mb-6 flex items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label="Назад" title="Назад" onClick={back}>
+        <Button variant="ghost" size="icon" aria-label={t("Назад")} title={t("Назад")} onClick={back}>
           <ArrowLeft />
         </Button>
         <div className="min-w-0 flex-1">

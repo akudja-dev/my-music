@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { restartBackend } from "@/api/backend"
 import { keys } from "@/api/queries"
 import { toolLabel } from "@/features/settings/labels"
+import { t } from "@/i18n"
 import { isTauri } from "@/lib/platform"
 import { type ToolInstall, type YtdlpUpdate, useToolsActivity } from "@/stores/toolsActivity"
 
@@ -11,10 +12,15 @@ export function onToolInstall(client: QueryClient, event: ToolInstall): void {
   useToolsActivity.getState().onInstall(event)
   if (event.state === "done") {
     void client.invalidateQueries({ queryKey: keys.tools })
-    toast.success(`${toolLabel(event.name)} установлен`)
+    toast.success(t("{tool} установлен", { tool: toolLabel(event.name) }))
   } else if (event.state === "error") {
     void client.invalidateQueries({ queryKey: keys.tools })
-    toast.error(`Не удалось установить ${toolLabel(event.name)}: ${event.message ?? "причина неизвестна"}`)
+    toast.error(
+      t("Не удалось установить {tool}: {reason}", {
+        tool: toolLabel(event.name),
+        reason: event.message ?? t("причина неизвестна"),
+      }),
+    )
   }
 }
 
@@ -24,10 +30,10 @@ export function onYtdlpUpdate(client: QueryClient, event: YtdlpUpdate): void {
   if (event.state === "done") {
     void client.invalidateQueries({ queryKey: keys.tools })
     void client.invalidateQueries({ queryKey: keys.health })
-    toast.success("yt-dlp обновлён: новая версия заработает после перезапуска сервиса", {
-      action: isTauri() ? { label: "Перезапустить", onClick: () => void restartBackend() } : undefined,
+    toast.success(t("yt-dlp обновлён: новая версия заработает после перезапуска сервиса"), {
+      action: isTauri() ? { label: t("Перезапустить"), onClick: () => void restartBackend() } : undefined,
     })
   } else if (event.state === "error") {
-    toast.error(`Не удалось обновить yt-dlp: ${event.message ?? "причина неизвестна"}`)
+    toast.error(t("Не удалось обновить yt-dlp: {reason}", { reason: event.message ?? t("причина неизвестна") }))
   }
 }

@@ -1,6 +1,7 @@
 import { FileText, OctagonAlert, RotateCw } from "lucide-react"
 import { Component, type ErrorInfo, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
+import { t } from "@/i18n"
 import { logUiError } from "@/lib/logging"
 import { openLogs } from "@/lib/platform"
 
@@ -40,20 +41,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <OctagonAlert className="size-5" strokeWidth={1.75} aria-hidden="true" />
         </div>
         <div>
-          <p className="text-subtitle font-semibold">Экран сломался</p>
+          <p className="text-subtitle font-semibold">{t("Экран сломался")}</p>
           <p className="mt-1.5 max-w-md text-small text-muted-foreground">{error.message}</p>
         </div>
         <div className="flex flex-wrap justify-center gap-2">
           <Button onClick={() => window.location.reload()}>
             <RotateCw />
-            Перезагрузить окно
+            {t("Перезагрузить окно")}
           </Button>
           <Button variant="outline" onClick={this.reset}>
-            Попробовать снова
+            {t("Попробовать снова")}
           </Button>
           <Button variant="outline" onClick={() => void openLogs()}>
             <FileText />
-            Открыть логи
+            {t("Открыть логи")}
           </Button>
         </div>
       </div>

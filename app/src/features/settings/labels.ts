@@ -4,18 +4,25 @@ import type { SettingsPatch } from "@/api/queries"
 import type { ExampleKind, KeyState, SecretName, TemplateName, TemplateSet, ToolName } from "@/api/settings"
 import type { Settings } from "@/api/types"
 import type { StatusTone } from "@/components/common/StatusBadge"
+import { t } from "@/i18n"
 import { type PluralForms, TRACKS, countLabel, formatRelative } from "@/lib/format"
 
 export const TOOL_LABELS: Record<ToolName, string> = { ffmpeg: "ffmpeg", js_runtime: "JS-рантайм", fpcalc: "fpcalc" }
 
 export function toolLabel(name: string): string {
-  return name in TOOL_LABELS ? TOOL_LABELS[name as ToolName] : name
+  return name in TOOL_LABELS ? t(TOOL_LABELS[name as ToolName]) : name
 }
 
 export const TOOL_PURPOSES: Record<ToolName, string> = {
-  ffmpeg: "Перекодирование в MP3 и M4A, встраивание обложек, нарезка по главам",
-  js_runtime: "Нужен yt-dlp, чтобы получать потоки YouTube",
-  fpcalc: "Отпечатки звука для опознания через AcoustID",
+  get ffmpeg() {
+    return t("Перекодирование в MP3 и M4A, встраивание обложек, нарезка по главам")
+  },
+  get js_runtime() {
+    return t("Нужен yt-dlp, чтобы получать потоки YouTube")
+  },
+  get fpcalc() {
+    return t("Отпечатки звука для опознания через AcoustID")
+  },
 }
 
 const SOURCES: Record<string, string> = {
@@ -27,7 +34,7 @@ const SOURCES: Record<string, string> = {
 
 /** Откуда взята программа, словами. */
 export function toolSource(source: string | null): string | null {
-  return source ? (SOURCES[source] ?? source) : null
+  return source ? (source in SOURCES ? t(SOURCES[source]) : source) : null
 }
 
 /** Свой путь к программе в настройках; null возвращает обычный поиск. */
@@ -56,7 +63,7 @@ const KEY_STATES: Record<KeyState, KeyStateView> = {
 }
 
 export function keyStateView(state: KeyState): KeyStateView {
-  return KEY_STATES[state]
+  return { ...KEY_STATES[state], label: t(KEY_STATES[state].label) }
 }
 
 export const SECRET_LABELS: Record<SecretName, string> = {
@@ -65,8 +72,12 @@ export const SECRET_LABELS: Record<SecretName, string> = {
 }
 
 export const SECRET_PURPOSES: Record<SecretName, string> = {
-  lastfm_api_key: "Жанры исполнителей и альбомов",
-  acoustid_api_key: "Опознание по звуку, когда тегов нет или они неверные",
+  get lastfm_api_key() {
+    return t("Жанры исполнителей и альбомов")
+  },
+  get acoustid_api_key() {
+    return t("Опознание по звуку, когда тегов нет или они неверные")
+  },
 }
 
 export const SECRET_LINKS: Record<SecretName, string> = {
@@ -111,9 +122,9 @@ const FORBIDDEN = /[\\/:*?"<>|]/
 /** Ошибка в имени папки входящих или null. */
 export function inboxNameError(text: string): string | null {
   const value = text.trim()
-  if (!value) return "Имя папки не может быть пустым"
-  if (FORBIDDEN.test(value)) return 'Без символов \\ / : * ? " < > |'
-  if (value.endsWith(".")) return "Имя не может кончаться точкой"
+  if (!value) return t("Имя папки не может быть пустым")
+  if (FORBIDDEN.test(value)) return t('Без символов \\ / : * ? " < > |')
+  if (value.endsWith(".")) return t("Имя не может кончаться точкой")
   return null
 }
 
@@ -124,44 +135,97 @@ const ABSOLUTE = /^(?:[a-z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]+)/i
 export function collectionPathError(text: string): string | null {
   const value = text.trim()
   if (!value || ABSOLUTE.test(value)) return null
-  return "Нужен полный путь: D:\\Music или \\\\сервер\\папка"
+  return t("Нужен полный путь: D:\\Music или \\\\сервер\\папка")
 }
 
 /** Строка о состоянии индекса медиатеки под её путём. */
 export function collectionStatusText(status: CollectionStatus): { text: string; tone: "muted" | "warning" } {
-  if (status.state === "unavailable") return { text: status.message || "Медиатека не отвечает", tone: "warning" }
+  if (status.state === "unavailable") return { text: status.message || t("Медиатека не отвечает"), tone: "warning" }
   if (status.state === "scanning") {
-    const read = status.total ? `: ${status.progress ?? 0} из ${status.total}` : ""
-    return { text: `Читаю медиатеку${read}`, tone: "muted" }
+    const read = status.total
+      ? t("Читаю медиатеку: {done} из {total}", { done: status.progress ?? 0, total: status.total })
+      : t("Читаю медиатеку")
+    return { text: read, tone: "muted" }
   }
   if (status.state === "ready") {
-    const when = status.scanned_at ? `, проверено ${formatRelative(status.scanned_at)}` : ""
-    return { text: `В медиатеке ${countLabel(status.tracks, TRACKS)}${when}`, tone: "muted" }
+    const tracks = countLabel(status.tracks, TRACKS)
+    const text = status.scanned_at
+      ? t("В медиатеке {tracks}, проверено {when}", { tracks, when: formatRelative(status.scanned_at) })
+      : t("В медиатеке {tracks}", { tracks })
+    return { text, tone: "muted" }
   }
   return { text: "", tone: "muted" }
 }
 
 export const TEMPLATE_ROWS: readonly { name: TemplateName; label: string; hint: string }[] = [
-  { name: "album_dir", label: "Папка альбома", hint: "Куда попадает альбом" },
-  { name: "track_file", label: "Файл трека", hint: "Имя файла в альбоме" },
-  { name: "multidisc_file", label: "Файл в многодисковом", hint: "Когда у альбома несколько дисков" },
-  { name: "compilation_dir", label: "Папка сборника", hint: "Альбом разных исполнителей" },
-  { name: "loose_dir", label: "Папка синглов", hint: "Треки без альбома" },
-  { name: "loose_file", label: "Файл сингла", hint: "Имя трека без альбома" },
+  {
+    name: "album_dir",
+    get label() {
+      return t("Папка альбома")
+    },
+    get hint() {
+      return t("Куда попадает альбом")
+    },
+  },
+  {
+    name: "track_file",
+    get label() {
+      return t("Файл трека")
+    },
+    get hint() {
+      return t("Имя файла в альбоме")
+    },
+  },
+  {
+    name: "multidisc_file",
+    get label() {
+      return t("Файл в многодисковом")
+    },
+    get hint() {
+      return t("Когда у альбома несколько дисков")
+    },
+  },
+  {
+    name: "compilation_dir",
+    get label() {
+      return t("Папка сборника")
+    },
+    get hint() {
+      return t("Альбом разных исполнителей")
+    },
+  },
+  {
+    name: "loose_dir",
+    get label() {
+      return t("Папка синглов")
+    },
+    get hint() {
+      return t("Треки без альбома")
+    },
+  },
+  {
+    name: "loose_file",
+    get label() {
+      return t("Файл сингла")
+    },
+    get hint() {
+      return t("Имя трека без альбома")
+    },
+  },
 ]
 
 /** Чипы полей: щелчок вставляет поле в шаблон под курсором. */
 export const TEMPLATE_FIELDS: readonly { token: string; label: string }[] = [
-  { token: "{albumartist}", label: "Исполнитель альбома" },
-  { token: "{artist}", label: "Исполнитель трека" },
-  { token: "{album}", label: "Альбом" },
-  { token: "{title}", label: "Название трека" },
-  { token: "{year}", label: "Год" },
-  { token: "{track:02d}", label: "Номер трека, две цифры" },
-  { token: "{disc}", label: "Номер диска" },
-  { token: "{genre}", label: "Жанр" },
-  { token: "{label}", label: "Лейбл" },
-  { token: "{country}", label: "Страна релиза" },
+  { token: "{albumartist}", get label() { return t("Исполнитель альбома") } },
+  { token: "{artist}", get label() { return t("Исполнитель трека") } },
+  { token: "{album}", get label() { return t("Альбом") } },
+  { token: "{title}", get label() { return t("Название трека") } },
+  { token: "{year}", get label() { return t("Год") } },
+  { token: "{track:02d}", get label() { return t("Номер трека, две цифры") } },
+  { token: "{disc}", get label() { return t("Номер диска") } },
+  { token: "{genre}", get label() { return t("Жанр") } },
+  { token: "{label}", get label() { return t("Лейбл") } },
+  { token: "{country}", get label() { return t("Страна релиза") } },
 ]
 
 /** Шаблоны по умолчанию, как в LibrarySettings бэкенда. */
@@ -175,10 +239,18 @@ export const DEFAULT_TEMPLATES: TemplateSet = {
 }
 
 export const EXAMPLE_LABELS: Record<ExampleKind, string> = {
-  album: "Альбом",
-  multidisc: "Многодисковый альбом",
-  compilation: "Сборник",
-  loose: "Трек без альбома",
+  get album() {
+    return t("Альбом")
+  },
+  get multidisc() {
+    return t("Многодисковый альбом")
+  },
+  get compilation() {
+    return t("Сборник")
+  },
+  get loose() {
+    return t("Трек без альбома")
+  },
 }
 
 /** Шесть шаблонов из настроек библиотеки. */

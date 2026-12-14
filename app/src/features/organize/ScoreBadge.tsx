@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, CircleHelp } from "lucide-react"
 import { ProgressBar } from "@/components/common/ProgressBar"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useT } from "@/i18n/useT"
 import { formatPercent } from "@/lib/format"
 import { breakdownRows, formatSigned, scoreTone } from "./labels"
 import { useThresholds } from "./useThresholds"
@@ -16,6 +17,7 @@ interface ScoreBadgeProps {
 
 /** Скор совпадения иконкой, цветом и процентом; по нажатию разбивка по частям. */
 export function ScoreBadge({ score, breakdown }: ScoreBadgeProps) {
+  const t = useT()
   const tone = scoreTone(score, useThresholds())
   const percent = formatPercent(score)
   const rows = breakdownRows(breakdown)
@@ -24,7 +26,7 @@ export function ScoreBadge({ score, breakdown }: ScoreBadgeProps) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Совпадение ${percent}, ${VERDICT[tone]}: разбивка`}
+          aria-label={t("Совпадение {percent}, {verdict}: разбивка", { percent, verdict: t(VERDICT[tone]) })}
           className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <StatusBadge tone={tone} icon={ICONS[tone]} className="tabular-nums">
@@ -33,7 +35,7 @@ export function ScoreBadge({ score, breakdown }: ScoreBadgeProps) {
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
-        <p className="text-small font-medium">Из чего сложился скор</p>
+        <p className="text-small font-medium">{t("Из чего сложился скор")}</p>
         {rows.length ? (
           <ul className="mt-3 grid grid-cols-1 gap-2.5">
             {rows.map((row) => (
@@ -49,7 +51,7 @@ export function ScoreBadge({ score, breakdown }: ScoreBadgeProps) {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-caption text-muted-foreground">Разбивки нет: релиз указан вручную</p>
+          <p className="mt-2 text-caption text-muted-foreground">{t("Разбивки нет: релиз указан вручную")}</p>
         )}
       </PopoverContent>
     </Popover>

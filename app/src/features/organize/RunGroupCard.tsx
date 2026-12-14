@@ -7,6 +7,7 @@ import { CoverArt } from "@/components/common/CoverArt"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { useT } from "@/i18n/useT"
 import { FILES, capitalize, countLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { fileName, formatTagValue, groupStatus, prettyPath, relativeTo, selectable, tagFieldLabel } from "./runLabels"
@@ -24,6 +25,7 @@ interface RunGroupCardProps {
 
 /** Группа плана: обложка, было и станет, статус и скор, отметка; раскрывается до файлов и тегов. */
 export const RunGroupCard = memo(function RunGroupCard({ group, root, selected, onToggle, onDecide }: RunGroupCardProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const status = groupStatus(group.status)
   const match = group.match
@@ -37,7 +39,7 @@ export const RunGroupCard = memo(function RunGroupCard({ group, root, selected, 
       <div className="flex items-center gap-3">
         {selectable(group) ? (
           <Checkbox
-            aria-label={`Применить: ${group.title}`}
+            aria-label={t("Применить: {title}", { title: group.title })}
             checked={selected}
             onCheckedChange={(value) => onToggle(group.group_id, value === true)}
           />
@@ -54,7 +56,7 @@ export const RunGroupCard = memo(function RunGroupCard({ group, root, selected, 
             {plan?.target_dir && (
               <>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="sr-only">станет</span>
+                <span className="sr-only">{t("станет")}</span>
                 <span className="truncate text-foreground">{prettyPath(plan.target_dir)}</span>
               </>
             )}
@@ -63,7 +65,7 @@ export const RunGroupCard = memo(function RunGroupCard({ group, root, selected, 
         </div>
         {group.applied ? (
           <StatusBadge tone="success" icon={CircleCheck}>
-            Применено
+            {t("Применено")}
           </StatusBadge>
         ) : (
           <StatusBadge tone={status.tone} icon={status.icon}>
@@ -73,19 +75,19 @@ export const RunGroupCard = memo(function RunGroupCard({ group, root, selected, 
         {match && <ScoreBadge score={match.score} breakdown={match.breakdown} />}
         {group.status === "ask" && !group.applied && (
           <Button size="sm" onClick={() => onDecide(group.group_id)}>
-            Выбрать релиз
+            {t("Выбрать релиз")}
           </Button>
         )}
         {group.status === "unsorted" && !group.applied && (
           <Button size="sm" variant="outline" onClick={() => onDecide(group.group_id)}>
-            Указать релиз
+            {t("Указать релиз")}
           </Button>
         )}
         {plan && plan.tracks.length > 0 && (
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={open ? "Свернуть файлы" : "Показать файлы"}
+            aria-label={open ? t("Свернуть файлы") : t("Показать файлы")}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
@@ -100,8 +102,9 @@ export const RunGroupCard = memo(function RunGroupCard({ group, root, selected, 
 
 /** Файлы группы: старое имя, новый путь относительно библиотеки, изменённые теги, новая обложка. */
 function PlanFiles({ plan }: { plan: Plan }) {
+  const t = useT()
   return (
-    <ul aria-label="Файлы группы" className="mt-3 grid grid-cols-1 gap-2 border-t border-border pt-3">
+    <ul aria-label={t("Файлы группы")} className="mt-3 grid grid-cols-1 gap-2 border-t border-border pt-3">
       {plan.tracks.map((track) => (
         <li key={track.source} className="grid grid-cols-1 gap-1 text-small">
           <p className="flex min-w-0 items-center gap-2">
@@ -110,11 +113,11 @@ function PlanFiles({ plan }: { plan: Plan }) {
             </span>
             <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="truncate font-mono text-caption" title={track.target}>
-              {track.moves ? track.target_relative : "остаётся на месте"}
+              {track.moves ? track.target_relative : t("остаётся на месте")}
             </span>
             {track.new_art && (
               <StatusBadge tone="info" icon={ImageIcon}>
-                Новая обложка
+                {t("Новая обложка")}
               </StatusBadge>
             )}
           </p>

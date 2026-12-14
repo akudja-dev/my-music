@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { useT } from "@/i18n/useT"
 import { FILES, countLabel, formatRelative } from "@/lib/format"
 import { useCurrentRun } from "@/stores/currentRun"
 import { RunPlan } from "./RunPlan"
@@ -18,6 +19,7 @@ const CALM_CODES = new Set(["caa_unavailable"])
 
 /** Вкладка «Разбор папки»: настройка, ход анализа и план выбранного разбора. */
 export function FolderTab() {
+  const t = useT()
   const runId = useCurrentRun((state) => state.runId)
   const setup = useCurrentRun((state) => state.setup)
   const open = useCurrentRun((state) => state.open)
@@ -45,7 +47,7 @@ export function FolderTab() {
         onStart={(settings) =>
           void start.mutateAsync(settings).then(
             (created) => open(created.id),
-            (error: unknown) => toast.error(errorMessage(error, "Не удалось начать разбор")),
+            (error: unknown) => toast.error(errorMessage(error, t("Не удалось начать разбор"))),
           )
         }
       />
@@ -58,7 +60,7 @@ export function FolderTab() {
         <p className="flex-1 text-small">{run.error.message}</p>
         <Button variant="outline" onClick={() => restart(null)}>
           <Plus />
-          Новый разбор
+          {t("Новый разбор")}
         </Button>
       </div>
     )
@@ -75,11 +77,11 @@ export function FolderTab() {
       {data.state === "failed" && (
         <p role="alert" className="flex items-center gap-2 rounded-xl bg-destructive/8 px-3 py-2 text-small">
           <CircleAlert className="size-4 shrink-0 text-destructive" strokeWidth={1.75} aria-hidden="true" />
-          {data.error ?? "Разбор не удался"}
+          {data.error ?? t("Разбор не удался")}
         </p>
       )}
       {warnings.length > 0 && (
-        <ul aria-label="Предупреждения" className="grid grid-cols-1 gap-1">
+        <ul aria-label={t("Предупреждения")} className="grid grid-cols-1 gap-1">
           {warnings.map((problem) => (
             <li key={`${problem.code}:${problem.message}`} className="flex items-start gap-2 text-small text-muted-foreground">
               {CALM_CODES.has(problem.code) ? (
@@ -95,7 +97,7 @@ export function FolderTab() {
       {data.unreadable.length > 0 && (
         <details className="rounded-xl border border-border bg-card px-3 py-2 text-small">
           <summary className="cursor-pointer text-muted-foreground">
-            Не прочитано: {countLabel(data.unreadable.length, FILES)}
+            {t("Не прочитано: {count}", { count: countLabel(data.unreadable.length, FILES) })}
           </summary>
           <ul className="mt-2 grid grid-cols-1 gap-0.5 font-mono text-caption text-muted-foreground">
             {data.unreadable.map((path) => (
@@ -112,6 +114,7 @@ export function FolderTab() {
 }
 
 function RunHeader({ run, onRestart }: { run: Run; onRestart: () => void }) {
+  const t = useT()
   const tone = run.state === "ready" ? "success" : run.state === "failed" ? "destructive" : run.state === "canceled" ? "muted" : "primary"
   const icon = run.state === "ready" ? CircleCheck : run.state === "analyzing" ? LoaderCircle : CircleAlert
   return (
@@ -121,7 +124,7 @@ function RunHeader({ run, onRestart }: { run: Run; onRestart: () => void }) {
           {run.root}
         </p>
         <p className="text-caption text-muted-foreground">
-          {modeLabel(run.mode)}, начат {formatRelative(run.created_at)}
+          {t("{mode}, начат {when}", { mode: modeLabel(run.mode), when: formatRelative(run.created_at) })}
         </p>
       </div>
       <StatusBadge tone={tone} icon={icon} spin={run.state === "analyzing"}>
@@ -129,15 +132,16 @@ function RunHeader({ run, onRestart }: { run: Run; onRestart: () => void }) {
       </StatusBadge>
       <Button variant="outline" onClick={onRestart}>
         <Plus />
-        Новый разбор
+        {t("Новый разбор")}
       </Button>
     </header>
   )
 }
 
 function FolderSkeleton() {
+  const t = useT()
   return (
-    <div aria-busy="true" aria-label="Загружаю разбор" className="grid grid-cols-1 gap-3">
+    <div aria-busy="true" aria-label={t("Загружаю разбор")} className="grid grid-cols-1 gap-3">
       <Skeleton className="h-10 w-1/2" />
       <Skeleton className="h-28 rounded-xl" />
       <Skeleton className="h-20 rounded-xl" />

@@ -1,6 +1,7 @@
 import { Link2, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { useT } from "@/i18n/useT"
 import { parseInput } from "@/lib/url"
 import { cn } from "@/lib/utils"
 import { useDownload } from "./store"
@@ -12,12 +13,13 @@ interface LinkInputProps {
 
 /** Поле ссылки или запроса: Enter открывает, Shift+Enter переносит строку для нескольких ссылок. */
 export function LinkInput({ compact = false, autoFocus = false }: LinkInputProps) {
+  const t = useT()
   const input = useDownload((state) => state.input)
   const setInput = useDownload((state) => state.setInput)
   const submit = useDownload((state) => state.submit)
   const parsed = parseInput(input)
   const count = parsed.kind === "urls" ? parsed.urls.length : 0
-  const action = count > 1 ? `Открыть ${count}` : count === 1 ? "Открыть" : "Найти"
+  const action = count > 1 ? t("Открыть {count}", { count }) : count === 1 ? t("Открыть") : t("Найти")
   const Icon = parsed.kind === "urls" ? Link2 : Search
 
   return (
@@ -38,8 +40,8 @@ export function LinkInput({ compact = false, autoFocus = false }: LinkInputProps
         aria-hidden="true"
       />
       <Textarea
-        aria-label="Ссылка или поисковый запрос"
-        placeholder="Вставьте ссылку или введите запрос"
+        aria-label={t("Ссылка или поисковый запрос")}
+        placeholder={t("Вставьте ссылку или введите запрос")}
         value={input}
         autoFocus={autoFocus}
         rows={1}

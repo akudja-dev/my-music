@@ -1,6 +1,7 @@
 import { Check } from "lucide-react"
 import type { Settings } from "@/api/types"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { useT } from "@/i18n/useT"
 
 export type AccentChoice = Settings["appearance"]["accent"]
 
@@ -36,14 +37,15 @@ interface AccentPickerProps {
 
 /** Акцентный цвет кружками: название выбранного стоит рядом, остальные в подсказках. */
 export function AccentPicker({ value, onChange }: AccentPickerProps) {
+  const t = useT()
   const selected = OPTIONS.find((option) => option.value === value)
   return (
     <>
-      {selected && <span className="text-small text-muted-foreground">{selected.label}</span>}
+      {selected && <span className="text-small text-muted-foreground">{t(selected.label)}</span>}
       <ToggleGroup
         type="single"
         spacing={2}
-        aria-label="Акцентный цвет"
+        aria-label={t("Акцентный цвет")}
         value={value}
         onValueChange={(next) => {
           if (next) onChange(next as AccentChoice)
@@ -53,8 +55,8 @@ export function AccentPicker({ value, onChange }: AccentPickerProps) {
           <ToggleGroupItem
             key={option.value}
             value={option.value}
-            aria-label={option.label}
-            title={option.label}
+            aria-label={t(option.label)}
+            title={t(option.label)}
             style={{ background: option.swatch }}
             className="size-7 min-w-7 rounded-full border-2 border-foreground/20 p-0 hover:border-foreground/60 data-[state=on]:border-foreground"
           >

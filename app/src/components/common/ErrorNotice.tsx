@@ -2,6 +2,8 @@ import { OctagonAlert } from "lucide-react"
 import { toast } from "sonner"
 import { ApiError, api, call } from "@/api/client"
 import { Button } from "@/components/ui/button"
+import { t } from "@/i18n"
+import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import { type Section, useNavigation } from "@/stores/navigation"
 import { errorMessage } from "@/lib/errors"
@@ -18,28 +20,28 @@ export function errorActions(action: string | null, navigate: Navigate, onRetry?
   const actions: NoticeAction[] = []
   switch (action) {
     case "enable_cookies":
-      actions.push({ label: "Настроить cookies", run: () => navigate("settings", "download") })
+      actions.push({ label: t("Настроить cookies"), run: () => navigate("settings", "download") })
       break
     case "set_proxy":
-      actions.push({ label: "Настроить прокси", run: () => navigate("settings", "download") })
+      actions.push({ label: t("Настроить прокси"), run: () => navigate("settings", "download") })
       break
     case "open_tools":
-      actions.push({ label: "Открыть инструменты", run: () => navigate("settings", "tools") })
+      actions.push({ label: t("Открыть инструменты"), run: () => navigate("settings", "tools") })
       break
     case "update_ytdlp":
       actions.push({
-        label: "Обновить yt-dlp",
+        label: t("Обновить yt-dlp"),
         run: async () => {
           await call(() => api().POST("/api/tools/ytdlp/update"))
-          toast.info("Обновление yt-dlp запущено, ход виден в настройках, раздел «Инструменты»")
+          toast.info(t("Обновление yt-dlp запущено, ход виден в настройках, раздел «Инструменты»"))
         },
       })
       break
     case "open_settings":
-      actions.push({ label: "Открыть настройки", run: () => navigate("settings") })
+      actions.push({ label: t("Открыть настройки"), run: () => navigate("settings") })
       break
   }
-  if (onRetry) actions.push({ label: "Повторить", run: onRetry })
+  if (onRetry) actions.push({ label: t("Повторить"), run: onRetry })
   return actions
 }
 
@@ -51,9 +53,10 @@ interface ErrorNoticeProps {
 
 /** Ошибка с понятным текстом и действием: что делать дальше, а не только что сломалось. */
 export function ErrorNotice({ error, onRetry, className }: ErrorNoticeProps) {
+  const t = useT()
   const navigate = useNavigation((state) => state.navigate)
   const info = error instanceof ApiError ? error.info : null
-  const message = errorMessage(error, "Неизвестная ошибка")
+  const message = errorMessage(error, t("Неизвестная ошибка"))
   const actions = errorActions(info?.action ?? null, navigate, onRetry)
   return (
     <div

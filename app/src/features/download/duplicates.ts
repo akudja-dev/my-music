@@ -2,16 +2,17 @@ import { useMemo, useState } from "react"
 import { type CollectionCheckBody, type Duplicate, useCollectionCheck } from "@/api/collection"
 import { useSettings } from "@/api/queries"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
+import { t } from "@/i18n"
 
 const NONE: ReadonlyMap<string, Duplicate> = new Map()
 
 /** Подпись дубля: тот же альбом или тот же трек в другом альбоме, сингле. */
 export function duplicateLabel(duplicate: Duplicate): string {
-  return duplicate.same_album ? "Уже есть" : "Похоже, есть"
+  return duplicate.same_album ? t("Уже есть") : t("Похоже, есть")
 }
 
 export function duplicateHint(duplicate: Duplicate): string {
-  return `В медиатеке: ${duplicate.path}`
+  return t("В медиатеке: {path}", { path: duplicate.path })
 }
 
 export function withoutIds(selection: ReadonlySet<string>, ids: readonly string[]): Set<string> {

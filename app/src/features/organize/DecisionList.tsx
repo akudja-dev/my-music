@@ -1,5 +1,6 @@
 import type { DecisionSummary } from "@/api/types"
 import { CoverArt } from "@/components/common/CoverArt"
+import { useT } from "@/i18n/useT"
 import { FILES, countLabel, formatRelative } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -11,8 +12,9 @@ interface DecisionListProps {
 
 /** Спорные группы слева: обложка загрузки, название, сколько файлов и когда появилась. */
 export function DecisionList({ items, selectedId, onSelect }: DecisionListProps) {
+  const t = useT()
   return (
-    <nav aria-label="Спорные группы" className="sticky top-0 grid grid-cols-1 gap-1">
+    <nav aria-label={t("Спорные группы")} className="sticky top-0 grid grid-cols-1 gap-1">
       {items.map((item) => {
         const selected = item.group_id === selectedId
         return (

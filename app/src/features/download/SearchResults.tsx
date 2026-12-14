@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { useT } from "@/i18n/useT"
 import { formatDuration } from "@/lib/format"
 import { useDownload } from "./store"
 
@@ -23,6 +24,7 @@ const SELECTED = "px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-f
 
 /** Результаты поиска с выбором источника; клик открывает превью поверх. */
 export function SearchResults({ query }: { query: string }) {
+  const t = useT()
   const source = useDownload((state) => state.source)
   const setSource = useDownload((state) => state.setSource)
   const openResult = useDownload((state) => state.openResult)
@@ -30,24 +32,26 @@ export function SearchResults({ query }: { query: string }) {
   const slow = useDelayedFlag(search.isPending, 300)
 
   return (
-    <section aria-label={`Результаты поиска: ${query}`}>
+    <section aria-label={t("Результаты поиска: {query}", { query })}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <ToggleGroup
           type="single"
           variant="outline"
           size="sm"
           spacing={0}
-          aria-label="Где искать"
+          aria-label={t("Где искать")}
           value={source}
           onValueChange={(value) => value && setSource(value as SearchSource)}
         >
           {SOURCES.map(({ value, label }) => (
             <ToggleGroupItem key={value} value={value} className={SELECTED}>
-              {label}
+              {t(label)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        {source.startsWith("ytmusic") && <span className="text-small text-muted-foreground">в YouTube Music</span>}
+        {source.startsWith("ytmusic") && (
+          <span className="text-small text-muted-foreground">{t("в YouTube Music")}</span>
+        )}
       </div>
       {search.isPending ? (
         slow ? (
@@ -56,7 +60,11 @@ export function SearchResults({ query }: { query: string }) {
       ) : search.isError ? (
         <ErrorNotice error={search.error} onRetry={() => void search.refetch()} />
       ) : search.data.items.length === 0 ? (
-        <EmptyState icon={SearchX} title="Ничего не нашлось" description="Попробуйте другой источник или уточните запрос" />
+        <EmptyState
+          icon={SearchX}
+          title={t("Ничего не нашлось")}
+          description={t("Попробуйте другой источник или уточните запрос")}
+        />
       ) : (
         <ul className="overflow-hidden rounded-xl border border-border bg-card">
           {search.data.items.map((item, index) => (
@@ -69,6 +77,7 @@ export function SearchResults({ query }: { query: string }) {
 }
 
 function SearchRow({ item, index, onOpen }: { item: SearchItem; index: number; onOpen: () => void }) {
+  const t = useT()
   const meta = [item.artist, item.album, item.year].filter(Boolean).join(" · ")
   const kind = KIND_LABELS[item.kind]
   return (
@@ -86,7 +95,7 @@ function SearchRow({ item, index, onOpen }: { item: SearchItem; index: number; o
           <span className="block truncate font-medium">{item.title}</span>
           {meta && <span className="block truncate text-small text-muted-foreground">{meta}</span>}
         </span>
-        {kind && <Badge variant="secondary">{kind}</Badge>}
+        {kind && <Badge variant="secondary">{t(kind)}</Badge>}
         {item.duration ? (
           <span className="shrink-0 text-small tabular-nums text-muted-foreground">{formatDuration(item.duration)}</span>
         ) : null}
@@ -97,8 +106,9 @@ function SearchRow({ item, index, onOpen }: { item: SearchItem; index: number; o
 }
 
 function ResultsSkeleton() {
+  const t = useT()
   return (
-    <div aria-busy="true" aria-label="Ищу" className="overflow-hidden rounded-xl border border-border bg-card">
+    <div aria-busy="true" aria-label={t("Ищу")} className="overflow-hidden rounded-xl border border-border bg-card">
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0">
           <Skeleton className="size-11 rounded-md" />

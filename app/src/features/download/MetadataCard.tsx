@@ -1,6 +1,7 @@
 import type { ChangeEvent } from "react"
 import { FormField } from "@/components/common/FormField"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useT } from "@/i18n/useT"
 import type { EditableTags } from "./tags"
 
 interface MetadataCardProps {
@@ -10,6 +11,7 @@ interface MetadataCardProps {
 
 /** Теги до загрузки: название, исполнитель, альбом, год, номер трека. */
 export function MetadataCard({ tags, onChange }: MetadataCardProps) {
+  const t = useT()
   const bind = (key: keyof EditableTags) => ({
     value: tags[key],
     onChange: (event: ChangeEvent<HTMLInputElement>) => onChange({ ...tags, [key]: event.target.value }),
@@ -17,15 +19,17 @@ export function MetadataCard({ tags, onChange }: MetadataCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Метаданные</CardTitle>
-        <CardDescription>Попадут в теги файла; организация может уточнить их по MusicBrainz</CardDescription>
+        <CardTitle>{t("Метаданные")}</CardTitle>
+        <CardDescription>
+          {t("Попадут в теги файла; организация может уточнить их по MusicBrainz")}
+        </CardDescription>
       </CardHeader>
       <CardContent className="grid grid-cols-2 gap-3">
-        <FormField label="Название" className="col-span-2" {...bind("title")} />
-        <FormField label="Исполнитель" className="col-span-2" {...bind("artist")} />
-        <FormField label="Альбом" className="col-span-2" {...bind("album")} />
-        <FormField label="Год" inputMode="numeric" placeholder="2001" {...bind("year")} />
-        <FormField label="Номер трека" inputMode="numeric" {...bind("tracknumber")} />
+        <FormField label={t("Название")} className="col-span-2" {...bind("title")} />
+        <FormField label={t("Исполнитель")} className="col-span-2" {...bind("artist")} />
+        <FormField label={t("Альбом")} className="col-span-2" {...bind("album")} />
+        <FormField label={t("Год")} inputMode="numeric" placeholder="2001" {...bind("year")} />
+        <FormField label={t("Номер трека")} inputMode="numeric" {...bind("tracknumber")} />
       </CardContent>
     </Card>
   )

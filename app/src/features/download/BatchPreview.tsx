@@ -9,6 +9,7 @@ import { CoverArt } from "@/components/common/CoverArt"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useT } from "@/i18n/useT"
 import { JOBS, TRACKS, countLabel, formatDuration } from "@/lib/format"
 import { displayUrl } from "@/lib/url"
 import { useNavigation } from "@/stores/navigation"
@@ -27,6 +28,7 @@ interface BatchPreviewProps {
 
 /** Несколько ссылок сразу: каждая пробуется отдельно, битые не мешают остальным. */
 export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
+  const t = useT()
   const ready = useBackendReady()
   const probes = useQueries({ queries: urls.map((url) => probeQuery(url, ready)) })
   const download = useDownloadOptions()
@@ -71,13 +73,18 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
         })
         created += 1
       } catch (error) {
-        toast.error(`«${probe.title}»: ${errorMessage(error, "не поставлено в очередь")}`)
+        toast.error(
+          t("«{title}»: {error}", {
+            title: probe.title,
+            error: errorMessage(error, t("не поставлено в очередь")),
+          }),
+        )
       }
     }
     setBusy(false)
     if (created) {
-      toast.success(`В очереди ${countLabel(created, JOBS)}`, {
-        action: { label: "Открыть очередь", onClick: () => navigate("queue") },
+      toast.success(t("В очереди {count}", { count: countLabel(created, JOBS) }), {
+        action: { label: t("Открыть очередь"), onClick: () => navigate("queue") },
       })
       reset()
     }
@@ -85,10 +92,16 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
 
   return (
     <div className="animate-rise-in">
-      <PageHeader title="Несколько ссылок" description="Каждая ссылка станет отдельным заданием с общими опциями." />
+      <PageHeader
+        title={t("Несколько ссылок")}
+        description={t("Каждая ссылка станет отдельным заданием с общими опциями.")}
+      />
       {dropped > 0 && (
         <p className="mb-3 text-small text-warning">
-          Открыты первые {MAX_BATCH} ссылок, ещё {dropped} пропущено: добавьте их следующим заходом.
+          {t("Открыты первые {max} ссылок, ещё {dropped} пропущено: добавьте их следующим заходом.", {
+            max: MAX_BATCH,
+            dropped,
+          })}
         </p>
       )}
       <ul className="overflow-hidden rounded-xl border border-border bg-card">
@@ -106,7 +119,7 @@ export function BatchPreview({ urls, dropped }: BatchPreviewProps) {
       </div>
       <DownloadBar
         steps={downloadSteps(outcome.text, autoOrganize)}
-        label={`Скачать всё (${plans.length})`}
+        label={t("Скачать всё ({count})", { count: plans.length })}
         disabled={!plans.length}
         busy={busy}
         onDownload={() => void start()}
@@ -127,6 +140,7 @@ interface BatchRowProps {
 }
 
 function BatchRow({ url, query, duplicates }: BatchRowProps) {
+  const t = useT()
   return (
     <li className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0">
       {query.isPending ? (
@@ -143,11 +157,11 @@ function BatchRow({ url, query, duplicates }: BatchRowProps) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-small text-muted-foreground">{displayUrl(url)}</p>
             <p role="alert" className="truncate text-small text-destructive">
-              {errorMessage(query.error, "Не открылось")}
+              {errorMessage(query.error, t("Не открылось"))}
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
-            Повторить
+            {t("Повторить")}
           </Button>
         </>
       ) : (
@@ -158,11 +172,15 @@ function BatchRow({ url, query, duplicates }: BatchRowProps) {
 }
 
 function BatchReady({ probe, duplicates }: { probe: ProbeResult; duplicates: number }) {
+  const t = useT()
   const fresh = defaultSelection(probe.entries).size
+  const tracks = countLabel(probe.entries.length, TRACKS)
   const info =
     probe.kind === "single"
-      ? `Трек, ${formatDuration(probe.entries[0]?.duration)}`
-      : `${probe.is_album ? "Альбом" : "Плейлист"}, ${countLabel(probe.entries.length, TRACKS)}`
+      ? t("Трек, {duration}", { duration: formatDuration(probe.entries[0]?.duration) })
+      : probe.is_album
+        ? t("Альбом, {tracks}", { tracks })
+        : t("Плейлист, {tracks}", { tracks })
   return (
     <>
       <CoverArt src={probe.cover_url ?? probe.thumbnail} className="size-11" />
@@ -170,11 +188,11 @@ function BatchReady({ probe, duplicates }: { probe: ProbeResult; duplicates: num
         <p className="truncate font-medium">{probe.title}</p>
         <p className="truncate text-small text-muted-foreground">
           {info}
-          {fresh === 0 ? ", всё уже скачано" : ""}
-          {duplicates > 0 ? `, в медиатеке уже ${countLabel(duplicates, TRACKS)}` : ""}
+          {fresh === 0 ? t(", всё уже скачано") : ""}
+          {duplicates > 0 ? t(", в медиатеке уже {tracks}", { tracks: countLabel(duplicates, TRACKS) }) : ""}
         </p>
       </div>
-      <CircleCheck className="size-4 shrink-0 text-success" aria-label="Готово к загрузке" />
+      <CircleCheck className="size-4 shrink-0 text-success" aria-label={t("Готово к загрузке")} />
     </>
   )
 }

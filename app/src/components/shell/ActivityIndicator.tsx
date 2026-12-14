@@ -6,6 +6,7 @@ import { ProgressRing } from "@/components/common/ProgressRing"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useT } from "@/i18n/useT"
 import { JOBS, countLabel, formatPercent } from "@/lib/format"
 import { useNavigation } from "@/stores/navigation"
 
@@ -18,6 +19,7 @@ export function activitySummary(jobs: readonly Job[]): { count: number; progress
 export function ActivityIndicator() {
   // Кольцо смотрит только на число и средний прогресс: тик прогресса отдельного
   // трека не должен перерисовывать шапку. Список живёт в раскрытом поповере.
+  const t = useT()
   const summary = useActiveJobSummary().data ?? { count: 0, progress: 0 }
   const navigate = useNavigation((state) => state.navigate)
   const [open, setOpen] = useState(false)
@@ -32,7 +34,7 @@ export function ActivityIndicator() {
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label={`Загрузки: ${countLabel(count, JOBS)}, ${percent}`}
+              aria-label={t("Загрузки: {count}, {percent}", { count: countLabel(count, JOBS), percent })}
               className="relative flex size-8 items-center justify-center rounded-md text-foreground/85 transition-colors duration-120 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <ProgressRing value={progress} size={22} />
@@ -40,11 +42,11 @@ export function ActivityIndicator() {
             </button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent>Загрузки: {percent}</TooltipContent>
+        <TooltipContent>{t("Загрузки: {percent}", { percent })}</TooltipContent>
       </Tooltip>
       <PopoverContent align="end" sideOffset={6} className="w-80 p-0">
         <div className="flex items-center justify-between border-b px-3.5 py-2.5">
-          <span className="text-body font-medium">Загрузки</span>
+          <span className="text-body font-medium">{t("Загрузки")}</span>
           <span className="text-caption text-muted-foreground">{countLabel(count, JOBS)}</span>
         </div>
         <ActivityJobs />
@@ -58,7 +60,7 @@ export function ActivityIndicator() {
               navigate("queue")
             }}
           >
-            Открыть очередь
+            {t("Открыть очередь")}
           </Button>
         </div>
       </PopoverContent>

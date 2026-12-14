@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useT } from "@/i18n/useT"
 import { CandidateCard } from "./CandidateCard"
 import { GroupFiles } from "./GroupFiles"
 import { parseReleaseId } from "./labels"
@@ -26,15 +27,16 @@ interface RunDecisionDialogProps {
 
 /** Решение по группе разбора: выбор попадает в план, файлы меняются только при применении. */
 export function RunDecisionDialog({ group, pending, onOpenChange, onChoose }: RunDecisionDialogProps) {
+  const t = useT()
   const found = (group?.alternatives.length ?? 0) > 0
   return (
     <Dialog open={group !== null} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{group?.title ?? "Спорная группа"}</DialogTitle>
+          <DialogTitle>{group?.title ?? t("Спорная группа")}</DialogTitle>
           <DialogDescription>
-            {!found && "Релиз не найден: укажите его ссылкой MusicBrainz или примите файлы как есть. "}
-            Выбор попадёт в план; файлы изменятся, только когда вы примените план.
+            {!found && t("Релиз не найден: укажите его ссылкой MusicBrainz или примите файлы как есть. ")}
+            {t("Выбор попадёт в план; файлы изменятся, только когда вы примените план.")}
           </DialogDescription>
         </DialogHeader>
         {group && <DecisionBody group={group} pending={pending} onChoose={onChoose} />}
@@ -49,6 +51,7 @@ function canAccept(group: Group): boolean {
 }
 
 function DecisionBody({ group, pending, onChoose }: { group: Group; pending: boolean; onChoose: (choice: Choice) => void }) {
+  const t = useT()
   const [picked, setPicked] = useState(0)
   const [text, setText] = useState("")
   const candidates = group.alternatives.slice(0, 5)
@@ -79,7 +82,7 @@ function DecisionBody({ group, pending, onChoose }: { group: Group; pending: boo
       >
         <div className="grid flex-1 grid-cols-1 gap-1.5">
           <Label htmlFor="run-release">
-            {candidates.length > 0 ? "Или ссылка на релиз MusicBrainz" : "Ссылка на релиз MusicBrainz"}
+            {candidates.length > 0 ? t("Или ссылка на релиз MusicBrainz") : t("Ссылка на релиз MusicBrainz")}
           </Label>
           <Input
             id="run-release"
@@ -92,31 +95,31 @@ function DecisionBody({ group, pending, onChoose }: { group: Group; pending: boo
           />
         </div>
         <Button type="submit" variant="outline" disabled={!releaseId || pending}>
-          Указать
+          {t("Указать")}
         </Button>
       </form>
       <DialogFooter>
         <Button variant="outline" disabled={pending} onClick={() => onChoose({ kind: "skip" })}>
-          Пропустить
+          {t("Пропустить")}
         </Button>
         <Button
           variant="outline"
           disabled={!acceptable || pending}
-          title={acceptable ? undefined : "Нужны исполнитель и название у каждого файла"}
+          title={acceptable ? undefined : t("Нужны исполнитель и название у каждого файла")}
           onClick={() => onChoose({ kind: "accept" })}
         >
-          Принять как есть
+          {t("Принять как есть")}
         </Button>
         {chosen && (
           // Название бывает длиннее окна: кнопка сжимается, полный текст остаётся в подсказке.
           <Button
             className="min-w-0 shrink"
-            title={`Выбрать «${chosen.title}»`}
+            title={t("Выбрать «{title}»", { title: chosen.title })}
             disabled={pending}
             onClick={() => onChoose({ kind: "release", value: chosen.release_id })}
           >
             {pending && <LoaderCircle className="animate-spin" />}
-            <span className="truncate">Выбрать «{chosen.title}»</span>
+            <span className="truncate">{t("Выбрать «{title}»", { title: chosen.title })}</span>
           </Button>
         )}
       </DialogFooter>

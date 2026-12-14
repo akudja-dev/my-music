@@ -30,6 +30,8 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { useDelayedFlag } from "@/hooks/useDelayedFlag"
+import { t as translate } from "@/i18n"
+import { useT } from "@/i18n/useT"
 import { errorMessage } from "@/lib/errors"
 import { FILES, countLabel } from "@/lib/format"
 import { useNavigation } from "@/stores/navigation"
@@ -50,15 +52,20 @@ function failed(fallback: string) {
 
 /** Итог перемещения: тост с откатом, если что-то легло в библиотеку, и первая ошибка, если были. */
 function report(result: MoveResult, what: string): boolean {
-  if (result.moved > 0) toastWithUndo(`${what}: ${countLabel(result.moved, FILES)} в библиотеке`, result.journal)
+  if (result.moved > 0)
+    toastWithUndo(
+      translate("{what}: {count} в библиотеке", { what, count: countLabel(result.moved, FILES) }),
+      result.journal,
+    )
   const [first, ...rest] = result.errors
-  if (first) toast.error(rest.length ? `${first} (и ещё ${rest.length})` : first)
-  else if (result.moved === 0) toast.info(`${what}: ничего не перемещено`)
+  if (first) toast.error(rest.length ? translate("{first} (и ещё {count})", { first, count: rest.length }) : first)
+  else if (result.moved === 0) toast.info(translate("{what}: ничего не перемещено", { what }))
   return result.moved > 0
 }
 
 /** Вкладка «Входящие»: неопознанные файлы с причиной, поиск, выбор и действия над выбранными. */
 export function InboxTab() {
+  const t = useT()
   const inbox = useInbox()
   const reidentify = useReidentify()
   const accept = useAcceptAsIs()
@@ -78,21 +85,21 @@ export function InboxTab() {
   const run = {
     identify: (paths: string[], mode: IdentifyMode) =>
       reidentify.mutateAsync({ paths, mode }).then(() => {
-        const what = mode === "fingerprint_only" ? "Опознаю по отпечатку" : "Опознаю заново"
-        toast.info(`${what}: ${countLabel(paths.length, FILES)}`)
+        const what = mode === "fingerprint_only" ? t("Опознаю по отпечатку") : t("Опознаю заново")
+        toast.info(t("{what}: {count}", { what, count: countLabel(paths.length, FILES) }, "inbox"))
         return true
-      }, failed("Не удалось поставить опознание")),
+      }, failed(t("Не удалось поставить опознание"))),
     accept: (paths: string[]) =>
-      accept.mutateAsync(paths).then((result) => report(result, "Принято как есть"), failed("Не удалось принять файлы")),
+      accept.mutateAsync(paths).then((result) => report(result, t("Принято как есть")), failed(t("Не удалось принять файлы"))),
     assign: (paths: string[], release: string) =>
       assign
         .mutateAsync({ paths, release })
-        .then((result) => report(result, "По указанному релизу"), failed("Не удалось применить релиз")),
+        .then((result) => report(result, t("По указанному релизу")), failed(t("Не удалось применить релиз"))),
     trash: (paths: string[]) =>
       trash.mutateAsync(paths).then((result) => {
-        toast.success(`В корзине: ${countLabel(result.trashed, FILES)}`)
+        toast.success(t("В корзине: {count}", { count: countLabel(result.trashed, FILES) }))
         return true
-      }, failed("Не удалось убрать в корзину")),
+      }, failed(t("Не удалось убрать в корзину"))),
   }
 
   if (inbox.isPending) return slow ? <InboxSkeleton /> : null
@@ -101,11 +108,13 @@ export function InboxTab() {
     return (
       <EmptyState
         icon={Inbox}
-        title="Во входящих пусто"
-        description="Сюда попадают загрузки, которые не удалось опознать: их можно опознать заново, указать релиз или принять как есть"
+        title={t("Во входящих пусто")}
+        description={t(
+          "Сюда попадают загрузки, которые не удалось опознать: их можно опознать заново, указать релиз или принять как есть",
+        )}
         action={
           <Button variant="outline" onClick={() => navigate("download")}>
-            Перейти к загрузке
+            {t("Перейти к загрузке")}
           </Button>
         }
       />
@@ -153,10 +162,10 @@ export function InboxTab() {
     <div className="grid grid-cols-1 gap-3">
       {chosen.length ? (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-primary/6 px-3 py-2">
-          <span className="mr-1 text-small font-medium">Выбрано: {chosen.length}</span>
+          <span className="mr-1 text-small font-medium">{t("Выбрано: {count}", { count: chosen.length })}</span>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => bulk(run.identify(paths, "normal"))}>
             <ScanSearch />
-            Опознать заново
+            {t("Опознать заново")}
           </Button>
           <Button
             size="sm"
@@ -165,7 +174,7 @@ export function InboxTab() {
             onClick={() => bulk(run.identify(paths, "fingerprint_only"))}
           >
             <Fingerprint />
-            По отпечатку
+            {t("По отпечатку")}
           </Button>
           <Button
             size="sm"
@@ -174,7 +183,7 @@ export function InboxTab() {
             onClick={() => setPending({ kind: "release", paths, bulk: true })}
           >
             <Disc3 />
-            Указать релиз...
+            {t("Указать релиз...")}
           </Button>
           <Button
             size="sm"
@@ -184,7 +193,7 @@ export function InboxTab() {
             onClick={() => bulk(run.accept(paths))}
           >
             <Check />
-            Принять как есть
+            {t("Принять как есть")}
           </Button>
           <Button
             size="sm"
@@ -193,15 +202,16 @@ export function InboxTab() {
             disabled={busy}
             onClick={() => setPending({ kind: "trash", paths, bulk: true })}
           >
-            <Trash2 />В корзину
+            <Trash2 />
+            {t("В корзину")}
           </Button>
           <Button size="sm" variant="ghost" className="ml-auto" onClick={clear}>
             <X />
-            Снять выбор
+            {t("Снять выбор")}
           </Button>
           {!acceptable && (
             <p id="inbox-accept-reason" className="w-full text-caption text-muted-foreground">
-              Принять как есть можно, когда у каждого выбранного файла есть исполнитель и название
+              {t("Принять как есть можно, когда у каждого выбранного файла есть исполнитель и название")}
             </p>
           )}
         </div>
@@ -214,8 +224,8 @@ export function InboxTab() {
             />
             <Input
               type="search"
-              aria-label="Поиск во входящих"
-              placeholder="Название, исполнитель или файл"
+              aria-label={t("Поиск во входящих")}
+              placeholder={t("Название, исполнитель или файл")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="pl-8"
@@ -223,22 +233,26 @@ export function InboxTab() {
           </div>
           <span className="text-small text-muted-foreground">{countLabel(files.length, FILES)}</span>
           <div className="ml-auto">
-            <IconAction label="Перечитать входящие" icon={RefreshCw} onClick={() => void inbox.refetch()} />
+            <IconAction label={t("Перечитать входящие")} icon={RefreshCw} onClick={() => void inbox.refetch()} />
           </div>
         </div>
       )}
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center gap-3 border-b border-border bg-muted/40 px-3 py-2 text-caption text-muted-foreground">
           <Checkbox
-            aria-label="Выбрать все"
+            aria-label={t("Выбрать все")}
             checked={shown === 0 ? false : shown === visible.length ? true : "indeterminate"}
             disabled={!visible.length}
             onCheckedChange={(value) => toggleVisible(value === true)}
           />
-          <span>{search.trim() ? `Найдено: ${visible.length} из ${files.length}` : "Все файлы во входящих"}</span>
+          <span>
+            {search.trim()
+              ? t("Найдено: {shown} из {total}", { shown: visible.length, total: files.length })
+              : t("Все файлы во входящих")}
+          </span>
         </div>
         {visible.length ? (
-          <ul aria-label="Файлы во входящих">
+          <ul aria-label={t("Файлы во входящих")}>
             {visible.map((file) => (
               <InboxRow
                 key={file.path}
@@ -251,7 +265,7 @@ export function InboxTab() {
             ))}
           </ul>
         ) : (
-          <p className="px-3 py-10 text-center text-small text-muted-foreground">Ничего не нашлось</p>
+          <p className="px-3 py-10 text-center text-small text-muted-foreground">{t("Ничего не нашлось")}</p>
         )}
       </div>
       <ReleaseDialog
@@ -259,7 +273,9 @@ export function InboxTab() {
         onOpenChange={(open) => {
           if (!open) setPending(null)
         }}
-        description={`Выбрано: ${countLabel(pending?.paths.length ?? 0, FILES)}. Файлы лягут по трекам и тегам этого релиза MusicBrainz.`}
+        description={t("Выбрано: {count}. Файлы лягут по трекам и тегам этого релиза MusicBrainz.", {
+          count: countLabel(pending?.paths.length ?? 0, FILES),
+        })}
         pending={assign.isPending}
         onSubmit={(release) => {
           if (pending) finish(run.assign(pending.paths, release), pending.bulk)
@@ -273,13 +289,15 @@ export function InboxTab() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Отправить в корзину?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Отправить в корзину?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              В корзину Windows: {countLabel(pending?.paths.length ?? 0, FILES)}. Оттуда файлы можно восстановить.
+              {t("В корзину Windows: {count}. Оттуда файлы можно восстановить.", {
+                count: countLabel(pending?.paths.length ?? 0, FILES),
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogCancel>{t("Отмена")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={trash.isPending}
@@ -288,7 +306,7 @@ export function InboxTab() {
                 if (pending) finish(run.trash(pending.paths), pending.bulk)
               }}
             >
-              В корзину
+              {t("В корзину")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -298,8 +316,9 @@ export function InboxTab() {
 }
 
 function InboxSkeleton() {
+  const t = useT()
   return (
-    <div aria-busy="true" aria-label="Загружаю входящие" className="overflow-hidden rounded-xl border border-border">
+    <div aria-busy="true" aria-label={t("Загружаю входящие")} className="overflow-hidden rounded-xl border border-border">
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0">
           <Skeleton className="size-4 rounded" />

@@ -4,3 +4,6 @@ interface ImportMetaEnv {
   /** Токен того же бэкенда (запуск с --dev --token) */
   readonly VITE_BACKEND_TOKEN?: string
 }
+
+/** Версия из app/package.json, подставляется при сборке (vite.config.ts). */
+declare const __APP_VERSION__: string

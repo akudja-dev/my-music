@@ -6,6 +6,7 @@ import { IconAction } from "@/components/common/IconAction"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useT } from "@/i18n/useT"
 import { openUrl } from "@/lib/platform"
 import { SECRET_LABELS, SECRET_LINKS, SECRET_PURPOSES, keyStateView } from "./labels"
 import { errorMessage } from "@/lib/errors"
@@ -20,6 +21,7 @@ interface KeyFieldProps {
 
 /** Ключ API: задан или нет, поле для нового значения, удаление. Значение ключа не показывается нигде. */
 export function KeyField({ name, isSet, state, onSaved }: KeyFieldProps) {
+  const t = useT()
   const [value, setValue] = useState("")
   const saveSecrets = useSaveSecrets()
   const id = useId()
@@ -31,9 +33,9 @@ export function KeyField({ name, isSet, state, onSaved }: KeyFieldProps) {
       () => {
         setValue("")
         onSaved?.()
-        toast.success(next ? `${label} сохранён` : `${label} удалён`)
+        toast.success(next ? t("{label} сохранён", { label }) : t("{label} удалён", { label }))
       },
-      (error: unknown) => toast.error(errorMessage(error, "Не удалось сохранить ключ")),
+      (error: unknown) => toast.error(errorMessage(error, t("Не удалось сохранить ключ"))),
     )
   }
 
@@ -53,17 +55,17 @@ export function KeyField({ name, isSet, state, onSaved }: KeyFieldProps) {
             </StatusBadge>
           ) : (
             <StatusBadge tone={isSet ? "success" : "muted"} icon={isSet ? CircleCheck : CircleMinus}>
-              {isSet ? "Задан" : "Не задан"}
+              {isSet ? t("Задан") : t("Не задан")}
             </StatusBadge>
           )}
           <Button variant="link" size="sm" onClick={() => void openUrl(SECRET_LINKS[name])}>
-            Получить ключ
+            {t("Получить ключ")}
           </Button>
         </div>
       </div>
       <div className="flex items-center gap-2">
         <form
-          aria-label={`Новое значение ${label}`}
+          aria-label={t("Новое значение {label}", { label })}
           className="flex flex-1 items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault()
@@ -76,17 +78,17 @@ export function KeyField({ name, isSet, state, onSaved }: KeyFieldProps) {
             type="password"
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            placeholder={isSet ? "Новый ключ заменит сохранённый" : "Вставьте ключ"}
+            placeholder={isSet ? t("Новый ключ заменит сохранённый") : t("Вставьте ключ")}
             autoComplete="off"
             spellCheck={false}
             className="flex-1 font-mono"
           />
           <Button type="submit" variant="outline" disabled={!value.trim() || saveSecrets.isPending}>
-            Сохранить
+            {t("Сохранить")}
           </Button>
         </form>
         {isSet && (
-          <IconAction label={`Удалить ${label}`} icon={Trash2} disabled={saveSecrets.isPending} onClick={() => submit(null)} />
+          <IconAction label={t("Удалить {label}", { label })} icon={Trash2} disabled={saveSecrets.isPending} onClick={() => submit(null)} />
         )}
       </div>
     </div>

@@ -4,18 +4,20 @@ import { fileAudioUrl, fileCoverUrl } from "@/api/client"
 import { CoverArt } from "@/components/common/CoverArt"
 import { Button } from "@/components/ui/button"
 import { PlayButton } from "@/features/player/PlayButton"
+import { useT } from "@/i18n/useT"
 import { formatRelative } from "@/lib/format"
 import { revealPath } from "@/lib/platform"
 
 /** Лента последних загрузок на главном экране: послушать, показать в проводнике. */
 export function RecentDownloads() {
+  const t = useT()
   const history = useRecentHistory(6)
   const items = history.data ?? []
   if (!items.length) return null
   return (
     <section aria-labelledby="recent-downloads" className="mt-10">
       <h2 id="recent-downloads" className="mb-3 text-subtitle font-semibold">
-        Недавние загрузки
+        {t("Недавние загрузки")}
       </h2>
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {items.map((item, index) => (
@@ -27,8 +29,9 @@ export function RecentDownloads() {
 }
 
 function RecentRow({ item, index }: { item: HistoryItem; index: number }) {
+  const t = useT()
   const path = item.exists ? item.path : null
-  const title = item.title ?? "Без названия"
+  const title = item.title ?? t("Без названия")
   return (
     <li
       style={{ animationDelay: `${Math.min(index, 9) * 25}ms` }}
@@ -57,8 +60,8 @@ function RecentRow({ item, index }: { item: HistoryItem; index: number }) {
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label="Показать в проводнике"
-            title="Показать в проводнике"
+            aria-label={t("Показать в проводнике")}
+            title={t("Показать в проводнике")}
             onClick={() => void revealPath(path)}
           >
             <FolderOpen />

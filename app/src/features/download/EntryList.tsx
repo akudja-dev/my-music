@@ -7,6 +7,7 @@ import { CoverArt } from "@/components/common/CoverArt"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { PlayButton } from "@/features/player/PlayButton"
+import { useT } from "@/i18n/useT"
 import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { duplicateHint, duplicateLabel } from "./duplicates"
@@ -31,8 +32,9 @@ export function EntryList(props: EntryListProps) {
 }
 
 function PlainEntries({ entries, selection, onToggle, probeId, duplicates }: EntryListProps) {
+  const t = useT()
   return (
-    <div role="list" aria-label="Треки" className={LIST}>
+    <div role="list" aria-label={t("Треки")} className={LIST}>
       {entries.map((entry, index) => (
         <EntryRow
           key={entry.id}
@@ -49,6 +51,7 @@ function PlainEntries({ entries, selection, onToggle, probeId, duplicates }: Ent
 }
 
 function VirtualEntries({ entries, selection, onToggle, probeId, duplicates }: EntryListProps) {
+  const t = useT()
   const parent = useRef<HTMLDivElement>(null)
   const virtualizer = useVirtualizer({
     count: entries.length,
@@ -58,7 +61,7 @@ function VirtualEntries({ entries, selection, onToggle, probeId, duplicates }: E
   })
 
   return (
-    <div ref={parent} role="list" aria-label="Треки" className={LIST}>
+    <div ref={parent} role="list" aria-label={t("Треки")} className={LIST}>
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((row) => {
           const entry = entries[row.index]
@@ -91,6 +94,7 @@ interface EntryRowProps {
 }
 
 function EntryRow({ entry, position, checked, onToggle, probeId, duplicate, style }: EntryRowProps) {
+  const t = useT()
   const id = useId()
   const title = entry.tags.title ?? entry.title
   const artist = entry.tags.artist ?? entry.uploader
@@ -118,7 +122,7 @@ function EntryRow({ entry, position, checked, onToggle, probeId, duplicate, styl
         <span className="block truncate font-medium">{title}</span>
         {artist && <span className="block truncate text-small text-muted-foreground">{artist}</span>}
       </label>
-      {entry.already_downloaded && <Badge variant="secondary">Уже скачано</Badge>}
+      {entry.already_downloaded && <Badge variant="secondary">{t("Уже скачано")}</Badge>}
       {duplicate && (
         <Badge variant="secondary" title={duplicateHint(duplicate)}>
           {duplicateLabel(duplicate)}
@@ -126,7 +130,7 @@ function EntryRow({ entry, position, checked, onToggle, probeId, duplicate, styl
       )}
       {!entry.available && (
         <Badge variant="outline" className="text-destructive">
-          Недоступно
+          {t("Недоступно")}
         </Badge>
       )}
       <span className="w-12 shrink-0 text-right text-small text-muted-foreground tabular-nums">

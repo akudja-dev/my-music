@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
+import { useT } from "@/i18n/useT"
 import { TRACKS, countLabel, formatDuration } from "@/lib/format"
 import { SOURCE_LABELS, sourceOf } from "@/lib/url"
 import { useNavigation } from "@/stores/navigation"
@@ -28,6 +29,7 @@ const SELECTED = "px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-f
 
 /** Превью плейлиста или альбома: выбор треков, режим, метаданные альбома, прогноз по кнопке. */
 export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
+  const t = useT()
   const [selection, setSelection] = useState(() => defaultSelection(probe.entries))
   const [filter, setFilter] = useState("")
   const [mode, setMode] = useState<JobMode>(probe.is_album ? "album" : "tracks")
@@ -76,12 +78,12 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
       },
       {
         onSuccess: (job) => {
-          toast.success(`«${job.title}» в очереди: ${countLabel(chosen.length, TRACKS)}`, {
-            action: { label: "Открыть очередь", onClick: () => navigate("queue") },
+          toast.success(t("«{title}» в очереди: {tracks}", { title: job.title, tracks: countLabel(chosen.length, TRACKS) }), {
+            action: { label: t("Открыть очередь"), onClick: () => navigate("queue") },
           })
           reset()
         },
-        onError: (error) => toast.error(errorMessage(error, "Не удалось поставить в очередь")),
+        onError: (error) => toast.error(errorMessage(error, t("Не удалось поставить в очередь"))),
       },
     )
 
@@ -94,29 +96,31 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
         subtitle={probe.album?.albumartist ?? probe.uploader}
         badges={
           <>
-            <Badge variant="secondary">{probe.is_album ? "Альбом" : "Плейлист"}</Badge>
+            <Badge variant="secondary">{probe.is_album ? t("Альбом") : t("Плейлист")}</Badge>
             <Badge variant="outline">{countLabel(probe.entries.length, TRACKS)}</Badge>
             <Badge variant="outline" className="tabular-nums">
               {formatDuration(probe.duration_total ?? totalDuration(probe.entries))}
             </Badge>
             <Badge variant="outline">{SOURCE_LABELS[sourceOf(probe.source_url)]}</Badge>
-            {duplicates.size > 0 && <Badge variant="outline">В медиатеке: {duplicates.size}</Badge>}
+            {duplicates.size > 0 && (
+              <Badge variant="outline">{t("В медиатеке: {count}", { count: duplicates.size })}</Badge>
+            )}
           </>
         }
       />
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <Input
-          aria-label="Фильтр треков"
-          placeholder="Фильтр по названию или исполнителю"
+          aria-label={t("Фильтр треков")}
+          placeholder={t("Фильтр по названию или исполнителю")}
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           className="w-72"
         />
         <Button variant="ghost" size="sm" onClick={() => setSelection(setVisible(selection, visible, true))}>
-          Выбрать всё
+          {t("Выбрать всё")}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setSelection(setVisible(selection, visible, false))}>
-          Снять всё
+          {t("Снять всё")}
         </Button>
         <div className="flex-1" />
         <ToggleGroup
@@ -124,15 +128,15 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
           variant="outline"
           size="sm"
           spacing={0}
-          aria-label="Режим загрузки"
+          aria-label={t("Режим загрузки")}
           value={mode}
           onValueChange={(value) => value && setMode(value as JobMode)}
         >
           <ToggleGroupItem value="album" className={SELECTED}>
-            Как альбом
+            {t("Как альбом")}
           </ToggleGroupItem>
           <ToggleGroupItem value="tracks" className={SELECTED}>
-            Отдельные треки
+            {t("Отдельные треки")}
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
@@ -150,15 +154,15 @@ export function PlaylistPreview({ probe }: { probe: ProbeResult }) {
           idle={!checkRequested}
           action={
             <Button size="sm" variant="outline" disabled={!chosen.length} onClick={() => setCheckRequested(true)}>
-              Проверить в MusicBrainz
+              {t("Проверить в MusicBrainz")}
             </Button>
           }
         />
         <OptionsCard state={download} formats={probe.formats} />
       </div>
       <DownloadBar
-        steps={downloadSteps(outcome.text, autoOrganize, mode === "album" ? ["одним альбомом"] : [])}
-        label={`Скачать ${chosen.length} из ${available}`}
+        steps={downloadSteps(outcome.text, autoOrganize, mode === "album" ? [t("одним альбомом")] : [])}
+        label={t("Скачать {chosen} из {available}", { chosen: chosen.length, available })}
         disabled={!chosen.length}
         busy={createJob.isPending}
         onDownload={start}
