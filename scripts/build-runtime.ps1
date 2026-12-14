@@ -7,6 +7,8 @@ param(
     [string]$MusicTidy = ""
 )
 $ErrorActionPreference = "Stop"
+# Консоль CI кодирует вывод в cp1252 и роняет print с кириллицей: держим Python в UTF-8.
+$env:PYTHONIOENCODING = "utf-8"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 if (-not $MusicTidy) {
     $sibling = Join-Path $root "..\music-files-app"
@@ -92,7 +94,7 @@ if ($hooks) { throw "пакеты принесли .pth ($($hooks -join ', ')): 
 # Проверка: встроенный Python видит свои пакеты, а не чужие, и запускает бэкенд.
 $python = Join-Path $target "python.exe"
 $env:PYTHONPATH = $null
-& $python -c "import sys, yt_dlp, yt_dlp_ejs, musictidy, mymusic, PIL, mutagen, fastapi, uvicorn; print('пакеты:', yt_dlp.version.__version__, sys.prefix)"
+& $python -c "import sys, yt_dlp, yt_dlp_ejs, musictidy, mymusic, PIL, mutagen, fastapi, uvicorn; print('packages:', yt_dlp.version.__version__, sys.prefix)"
 if ($LASTEXITCODE -ne 0) { throw "в рантайме не хватает пакетов" }
 # music-tidy берётся из чекаута или vendored-копии: сверяем, что в рантайме именно его версия.
 $tidyInstalled = (& $python -c "from importlib.metadata import version; print(version('music-tidy'))").Trim()
