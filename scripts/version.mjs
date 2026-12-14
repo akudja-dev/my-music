@@ -65,7 +65,7 @@ function tomlVersion(relative, section) {
 function setLockVersion(version) {
   const relative = "app/src-tauri/Cargo.lock"
   const text = read(relative)
-  const updated = text.replace(/(name = "my-music"\nversion = ")[^"]+(")/, `$1${version}$2`)
+  const updated = text.replace(/(name = "my-music"\r?\nversion = ")[^"]+(")/, `$1${version}$2`)
   if (updated === text && !text.includes(`name = "my-music"\nversion = "${version}"`)) {
     throw new Error(`${relative}: не найден пакет my-music`)
   }
@@ -73,7 +73,7 @@ function setLockVersion(version) {
 }
 
 function lockVersion() {
-  const match = read("app/src-tauri/Cargo.lock").match(/name = "my-music"\nversion = "([^"]+)"/)
+  const match = read("app/src-tauri/Cargo.lock").match(/name = "my-music"\r?\nversion = "([^"]+)"/)
   if (!match) throw new Error("Cargo.lock: не найден пакет my-music")
   return match[1]
 }
